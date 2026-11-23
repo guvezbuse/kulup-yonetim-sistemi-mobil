@@ -1,6 +1,15 @@
 import "./global.css";
-import React, { useState, useEffect, useCallback } from "react";
-import { View, Text, StatusBar, TouchableOpacity, BackHandler, Alert, LogBox } from "react-native";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
+import {
+  View,
+  Text,
+  StatusBar,
+  TouchableOpacity,
+  BackHandler,
+  Alert,
+  LogBox,
+  PanResponder,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { LoginScreen } from "./screens/LoginScreen";
@@ -58,6 +67,39 @@ type ScreenType =
 // Bildirimden yönlendirme için gereken en küçük veri.
 type NotificationTargetInfo = Pick<NotificationItem, "hedef_id" | "club_id">;
 
+// Alt sekmelerin soldan sağa sırası. Kaydırma hareketi bu sırayı takip eder.
+const TAB_SCREENS = ["profile", "clubs", "announcements", "events", "notifications"] as const;
+
+type TabScreen = (typeof TAB_SCREENS)[number];
+
+const TAB_ITEMS: { screen: TabScreen; label: string; icon: string }[] = [
+  { screen: "profile", label: "Profil", icon: "👤" },
+  { screen: "clubs", label: "Kulüpler", icon: "🏛️" },
+  { screen: "announcements", label: "Duyurular", icon: "📢" },
+  { screen: "events", label: "Etkinlikler", icon: "📅" },
+  { screen: "notifications", label: "Bildirimler", icon: "🔔" },
+];
+
+// Detay ekranlarında da ilgili alt sekme aktif görünsün.
+const TAB_BY_SCREEN: Partial<Record<ScreenType, TabScreen>> = {
+  profile: "profile",
+  "edit-profile": "profile",
+  "my-clubs": "profile",
+  "event-history": "profile",
+  "id-card": "profile",
+  "manage-users": "profile",
+  clubs: "clubs",
+  "club-detail": "clubs",
+  "manage-club": "clubs",
+  announcements: "announcements",
+  events: "events",
+  drafts: "events",
+  attendance: "events",
+  "create-event": "events",
+  "edit-event": "events",
+  notifications: "notifications",
+};
+
 export default function App() {
   const [screenHistory, setScreenHistory] = useState<ScreenType[]>(["login"]);
   const [selectedClub, setSelectedClub] = useState<Club | null>(null);
@@ -87,7 +129,7 @@ export default function App() {
     notificationService.registerForPushNotificationsAsync(user.uid);
   }, [user]);
 
-  // Üst menüdeki zil ikonunda canlı okunmamış sayısı
+  // Alt menüdeki Bildirimler sekmesinde canlı okunmamış sayısı
   useEffect(() => {
     if (!user?.uid) {
       setUnreadCount(0);
@@ -206,199 +248,52 @@ export default function App() {
     ]);
   };
 
+  // Alt sekme çubuğundan veya kaydırmayla sekme değiştir.
+  // Sekme köküne dönülür; detay ekranları kapanır ve odak kimlikleri temizlenir.
+  const openTab = useCallback((tab: TabScreen) => {
+    setFocusEventId("");
+    setFocusAnnouncementId("");
+    setScreenHistory([tab]);
+  }, []);
+
+  // Yatay kaydırma yalnızca ana sekme ekranlarında yakalanır.
+  const isTabRoot = (TAB_SCREENS as readonly string[]).includes(currentScreen);
+  const activeTab = TAB_BY_SCREEN[currentScreen];
+
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        // Dikey kaydırmayı (listeler) engellememek için sadece yatay hareket yakalanır.
+        onMoveShouldSetPanResponder: (_event, gesture) =>
+          isTabRoot &&
+          Math.abs(gesture.dx) > 24 &&
+          Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.4,
+        onMoveShouldSetPanResponderCapture: (_event, gesture) =>
+          isTabRoot &&
+          Math.abs(gesture.dx) > 24 &&
+          Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.4,
+        onPanResponderRelease: (_event, gesture) => {
+          if (!isTabRoot || Math.abs(gesture.dx) < 60) return;
+
+          const fromIndex = TAB_SCREENS.indexOf(currentScreen as TabScreen);
+          if (fromIndex < 0) return;
+
+          // Sola kaydırınca sıradaki, sağa kaydırınca önceki sekme açılır.
+          const nextIndex = gesture.dx < 0 ? fromIndex + 1 : fromIndex - 1;
+          if (nextIndex < 0 || nextIndex >= TAB_SCREENS.length) return;
+
+          openTab(TAB_SCREENS[nextIndex]);
+        },
+      }),
+    [isTabRoot, currentScreen, openTab],
+  );
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#0f172a" }}>
       <StatusBar barStyle="light-content" />
 
-      {/* SABİT, TAŞMAYAN ÜST MENÜ */}
-      {user && (
-        <View
-          style={{
-            backgroundColor: "#020617",
-            borderBottomWidth: 1,
-            borderBottomColor: "#1e293b",
-            paddingHorizontal: 6,
-            paddingVertical: 8,
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          {/* 1. Profil (Adam İkonu) */}
-          <TouchableOpacity
-            onPress={() => navigateTo("profile")}
-            style={{
-              paddingVertical: 6,
-              paddingHorizontal: 8,
-              borderRadius: 8,
-              backgroundColor:
-                currentScreen === "profile" ||
-                currentScreen === "edit-profile" ||
-                currentScreen === "my-clubs" ||
-                currentScreen === "event-history" ||
-                currentScreen === "manage-users"
-                  ? "#4f46e5"
-                  : "#0f172a",
-              borderWidth: 1,
-              borderColor:
-                currentScreen === "profile" ||
-                currentScreen === "edit-profile" ||
-                currentScreen === "my-clubs" ||
-                currentScreen === "event-history" ||
-                currentScreen === "manage-users"
-                  ? "#6366f1"
-                  : "#1e293b",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Text style={{ fontSize: 15 }}>👤</Text>
-          </TouchableOpacity>
-
-          {/* 2. Kulüpler */}
-          <TouchableOpacity
-            onPress={() => navigateTo("clubs")}
-            style={{
-              flex: 1,
-              marginHorizontal: 2,
-              paddingVertical: 7,
-              borderRadius: 8,
-              backgroundColor:
-                currentScreen === "clubs" ||
-                currentScreen === "club-detail" ||
-                currentScreen === "manage-club"
-                  ? "#2563eb"
-                  : "#0f172a",
-              borderWidth: 1,
-              borderColor:
-                currentScreen === "clubs" ||
-                currentScreen === "club-detail" ||
-                currentScreen === "manage-club"
-                  ? "#3b82f6"
-                  : "#1e293b",
-              alignItems: "center",
-            }}
-          >
-            <Text style={{ color: "#ffffff", fontSize: 10.5, fontWeight: "700" }}>Kulüpler</Text>
-          </TouchableOpacity>
-
-          {/* 3. Duyurular */}
-          <TouchableOpacity
-            onPress={() => {
-              setFocusAnnouncementId("");
-              navigateTo("announcements");
-            }}
-            style={{
-              flex: 1,
-              marginHorizontal: 2,
-              paddingVertical: 7,
-              borderRadius: 8,
-              backgroundColor: currentScreen === "announcements" ? "#059669" : "#0f172a",
-              borderWidth: 1,
-              borderColor: currentScreen === "announcements" ? "#10b981" : "#1e293b",
-              alignItems: "center",
-            }}
-          >
-            <Text style={{ color: "#ffffff", fontSize: 10.5, fontWeight: "700" }}>Duyurular</Text>
-          </TouchableOpacity>
-
-          {/* 4. Etkinlikler */}
-          <TouchableOpacity
-            onPress={() => {
-              setFocusEventId("");
-              navigateTo("events");
-            }}
-            style={{
-              flex: 1,
-              marginHorizontal: 2,
-              paddingVertical: 7,
-              borderRadius: 8,
-              backgroundColor:
-                currentScreen === "events" ||
-                currentScreen === "drafts" ||
-                currentScreen === "attendance" ||
-                currentScreen === "create-event" ||
-                currentScreen === "edit-event"
-                  ? "#7c3aed"
-                  : "#0f172a",
-              borderWidth: 1,
-              borderColor:
-                currentScreen === "events" ||
-                currentScreen === "drafts" ||
-                currentScreen === "attendance" ||
-                currentScreen === "create-event" ||
-                currentScreen === "edit-event"
-                  ? "#8b5cf6"
-                  : "#1e293b",
-              alignItems: "center",
-            }}
-          >
-            <Text style={{ color: "#ffffff", fontSize: 10.5, fontWeight: "700" }}>Etkinlikler</Text>
-          </TouchableOpacity>
-
-          {/* 5. Bildirimler İkonu */}
-          <TouchableOpacity
-            onPress={() => navigateTo("notifications")}
-            style={{
-              paddingVertical: 6,
-              paddingHorizontal: 8,
-              marginHorizontal: 2,
-              borderRadius: 8,
-              backgroundColor: currentScreen === "notifications" ? "#312e81" : "#0f172a",
-              borderWidth: 1,
-              borderColor: currentScreen === "notifications" ? "#6366f1" : "#1e293b",
-              alignItems: "center",
-              justifyContent: "center",
-              position: "relative",
-            }}
-          >
-            <Text style={{ fontSize: 14 }}>🔔</Text>
-
-            {unreadCount > 0 && (
-              <View
-                style={{
-                  position: "absolute",
-                  top: -5,
-                  right: -5,
-                  minWidth: 16,
-                  height: 16,
-                  paddingHorizontal: 4,
-                  borderRadius: 8,
-                  backgroundColor: "#ef4444",
-                  borderWidth: 1,
-                  borderColor: "#020617",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <Text style={{ color: "#ffffff", fontSize: 9, fontWeight: "700" }}>
-                  {unreadCount > 9 ? "9+" : unreadCount}
-                </Text>
-              </View>
-            )}
-          </TouchableOpacity>
-
-          {/* 6. Çıkış */}
-          <TouchableOpacity
-            onPress={handleLogout}
-            style={{
-              marginHorizontal: 2,
-              paddingVertical: 7,
-              paddingHorizontal: 7,
-              borderRadius: 8,
-              backgroundColor: "#991b1b",
-              borderWidth: 1,
-              borderColor: "#ef4444",
-              alignItems: "center",
-            }}
-          >
-            <Text style={{ color: "#ffffff", fontSize: 10.5, fontWeight: "700" }}>Çıkış</Text>
-          </TouchableOpacity>
-        </View>
-      )}
-
       {/* SAYFA YÖNLENDİRİCİ */}
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1 }} {...panResponder.panHandlers}>
         {currentScreen === "login" && (
           <LoginScreen
             onNavigateToRegister={() => navigateTo("register")}
@@ -425,6 +320,7 @@ export default function App() {
             onEditProfile={() => navigateTo("edit-profile")}
             onOpenMyClubs={() => navigateTo("my-clubs")}
             onOpenEventHistory={() => navigateTo("event-history")}
+            onLogout={handleLogout}
           />
         )}
 
@@ -541,6 +437,89 @@ export default function App() {
           <ClubManageScreen clubId={selectedClub.id} clubName={selectedClub.ad} onBack={goBack} />
         )}
       </View>
+
+      {/* ALT SEKME ÇUBUĞU */}
+      {user && activeTab && (
+        <View
+          style={{
+            flexDirection: "row",
+            backgroundColor: "#020617",
+            borderTopWidth: 1,
+            borderTopColor: "#1e293b",
+            paddingTop: 6,
+            paddingBottom: 6,
+            paddingHorizontal: 4,
+          }}
+        >
+          {TAB_ITEMS.map((item) => {
+            const isActive = activeTab === item.screen;
+
+            return (
+              <TouchableOpacity
+                key={item.screen}
+                onPress={() => openTab(item.screen)}
+                activeOpacity={0.7}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: isActive }}
+                accessibilityLabel={item.label}
+                style={{
+                  flex: 1,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  paddingVertical: 4,
+                }}
+              >
+                <View>
+                  <Text style={{ fontSize: 18, opacity: isActive ? 1 : 0.55 }}>{item.icon}</Text>
+
+                  {item.screen === "notifications" && unreadCount > 0 && (
+                    <View
+                      style={{
+                        position: "absolute",
+                        top: -3,
+                        right: -10,
+                        minWidth: 16,
+                        height: 16,
+                        paddingHorizontal: 4,
+                        borderRadius: 8,
+                        backgroundColor: "#ef4444",
+                        alignItems: "center",
+                        justifyContent: "center",
+                      }}
+                    >
+                      <Text style={{ color: "#ffffff", fontSize: 9, fontWeight: "700" }}>
+                        {unreadCount > 9 ? "9+" : unreadCount}
+                      </Text>
+                    </View>
+                  )}
+                </View>
+
+                <Text
+                  numberOfLines={1}
+                  style={{
+                    marginTop: 2,
+                    fontSize: 10,
+                    fontWeight: isActive ? "700" : "500",
+                    color: isActive ? "#818cf8" : "#64748b",
+                  }}
+                >
+                  {item.label}
+                </Text>
+
+                <View
+                  style={{
+                    marginTop: 3,
+                    width: 18,
+                    height: 2,
+                    borderRadius: 1,
+                    backgroundColor: isActive ? "#6366f1" : "transparent",
+                  }}
+                />
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      )}
     </SafeAreaView>
   );
 }

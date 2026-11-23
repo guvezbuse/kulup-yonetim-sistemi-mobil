@@ -21,6 +21,7 @@ interface ProfileScreenProps {
   onEditProfile?: () => void;
   onOpenMyClubs?: () => void;
   onOpenEventHistory?: () => void;
+  onLogout?: () => void;
 }
 
 interface InfoRowProps {
@@ -45,6 +46,7 @@ export default function ProfileScreen({
   onEditProfile,
   onOpenMyClubs,
   onOpenEventHistory,
+  onLogout,
 }: ProfileScreenProps) {
   const user = useAuthStore((state) => state.user);
   const profile = useAuthStore((state) => state.profile);
@@ -287,6 +289,16 @@ export default function ProfileScreen({
             <Text className="text-slate-400 text-[11px] mt-0.5">Katıldığınız etkinlikler</Text>
           </TouchableOpacity>
         </View>
+      )}
+
+      {onLogout && (
+        <TouchableOpacity
+          onPress={onLogout}
+          activeOpacity={0.8}
+          className="bg-rose-500/10 border border-rose-500/40 py-3 rounded-2xl items-center mt-1"
+        >
+          <Text className="text-rose-400 font-bold text-sm">🚪 Çıkış Yap</Text>
+        </TouchableOpacity>
       )}
     </ScrollView>
   );
