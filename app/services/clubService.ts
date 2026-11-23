@@ -4,6 +4,7 @@ import {
   updateDoc,
   deleteField,
   doc,
+  getDoc,
   getDocs,
   query,
   orderBy,
@@ -52,6 +53,14 @@ export const clubService = {
       id: docSnap.id,
       ...docSnap.data(),
     })) as Club[];
+  },
+
+  // 2b. Tek kulübü id ile getirme (bildirimden kulüp detayına gitmek için)
+  getClubById: async (clubId: string): Promise<Club | null> => {
+    const snapshot = await getDoc(doc(db, CLUBS_COLLECTION, clubId));
+    if (!snapshot.exists()) return null;
+
+    return { id: snapshot.id, ...snapshot.data() } as Club;
   },
 
   // 3. Kulübü aktif/pasif yapma

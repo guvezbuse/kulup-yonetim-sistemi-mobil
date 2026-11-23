@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -20,11 +20,18 @@ interface EventsScreenProps {
   navigation?: {
     navigate: (screen: string, params?: Record<string, unknown>) => void;
   };
+  // Bildirimden gelindiğinde ilgili etkinlik kartına odaklanmak için.
+  focusEventId?: string;
+  onFocusConsumed?: () => void;
 }
 
 type EventTab = "upcoming" | "past";
 
-export default function EventsScreen({ navigation }: EventsScreenProps) {
+export default function EventsScreen({
+  navigation,
+  focusEventId,
+  onFocusConsumed,
+}: EventsScreenProps) {
   const user = useAuthStore((state) => state.user);
   const profile = useAuthStore((state) => state.profile);
 
@@ -34,6 +41,8 @@ export default function EventsScreen({ navigation }: EventsScreenProps) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [tab, setTab] = useState<EventTab>("upcoming");
+  const [focusedId, setFocusedId] = useState<string | null>(null);
+  const listRef = useRef<FlatList<Event>>(null);
 
   useEffect(() => {
     const checkClubManager = async () => {
@@ -111,33 +120,63 @@ export default function EventsScreen({ navigation }: EventsScreenProps) {
     }
   };
 
-  const nowTime = Date.now();
+  const visibleEvents = useMemo(() => {
+    const nowTime = Date.now();
 
-  const visibleEvents = events
-    .filter((event) => {
-      // Taslaklar yalnızca Taslaklar ekranında görünür.
-      if (event.status === EVENT_STATUS.DRAFT) return false;
+    return events
+      .filter((event) => {
+        // Taslaklar yalnızca Taslaklar ekranında görünür.
+        if (event.status === EVENT_STATUS.DRAFT) return false;
 
-      if (event.hedef_kitle === TARGET_AUDIENCE.ALL_ADMINS && !isAdmin) return false;
-      if (event.hedef_kitle === TARGET_AUDIENCE.ALL_MANAGERS && !isAdmin && !isClubManager) {
-        return false;
-      }
+        if (event.hedef_kitle === TARGET_AUDIENCE.ALL_ADMINS && !isAdmin) return false;
+        if (event.hedef_kitle === TARGET_AUDIENCE.ALL_MANAGERS && !isAdmin && !isClubManager) {
+          return false;
+        }
 
-      const eventDate = toDate(event.tarih);
-      if (!eventDate) return tab === "upcoming";
+        const eventDate = toDate(event.tarih);
+        if (!eventDate) return tab === "upcoming";
 
-      return tab === "upcoming" ? eventDate.getTime() >= nowTime : eventDate.getTime() < nowTime;
-    })
-    .sort((a, b) => {
-      const aTime = toDate(a.tarih)?.getTime() ?? 0;
-      const bTime = toDate(b.tarih)?.getTime() ?? 0;
-      return tab === "upcoming" ? aTime - bTime : bTime - aTime;
-    });
+        return tab === "upcoming" ? eventDate.getTime() >= nowTime : eventDate.getTime() < nowTime;
+      })
+      .sort((a, b) => {
+        const aTime = toDate(a.tarih)?.getTime() ?? 0;
+        const bTime = toDate(b.tarih)?.getTime() ?? 0;
+        return tab === "upcoming" ? aTime - bTime : bTime - aTime;
+      });
+  }, [events, tab, isAdmin, isClubManager]);
+
+  // Bildirimden belirli bir etkinliğe gelindiyse doğru sekmeyi aç ve kartı vurgula.
+  useEffect(() => {
+    if (!focusEventId || events.length === 0) return;
+
+    const target = events.find((event) => event.id === focusEventId);
+    if (!target) return;
+
+    const targetDate = toDate(target.tarih);
+    setTab(targetDate && targetDate.getTime() < Date.now() ? "past" : "upcoming");
+    setFocusedId(focusEventId);
+    onFocusConsumed?.();
+  }, [focusEventId, events, onFocusConsumed]);
+
+  // Vurgulanan kartı listede görünür hale getir.
+  useEffect(() => {
+    if (!focusedId) return;
+
+    const index = visibleEvents.findIndex((event) => event.id === focusedId);
+    if (index < 0) return;
+
+    const timer = setTimeout(() => {
+      listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0.15 });
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [focusedId, visibleEvents]);
 
   const renderEventCard = ({ item }: { item: Event }) => {
     const participants = item.katilimcilar || [];
     const isAttending = participants.includes(user?.uid || "");
     const isClubEvent = !!item.club_id;
+    const isFocused = focusedId === item.id;
     const kontenjan = item.kontenjan ?? null;
     const isFull = kontenjan !== null && participants.length >= kontenjan;
 
@@ -160,7 +199,17 @@ export default function EventsScreen({ navigation }: EventsScreenProps) {
     }
 
     return (
-      <View className="bg-slate-800 p-4 rounded-xl mb-3 border border-slate-700">
+      <View
+        className={`p-4 rounded-xl mb-3 border ${
+          isFocused ? "bg-indigo-500/10 border-indigo-400" : "bg-slate-800 border-slate-700"
+        }`}
+      >
+        {isFocused && (
+          <View className="self-start px-2 py-0.5 rounded bg-indigo-500/20 border border-indigo-400/40 mb-2">
+            <Text className="text-indigo-300 text-[10px] font-bold">🔔 Bildirimden açıldı</Text>
+          </View>
+        )}
+
         {!!item.gorselUrl && (
           <Image
             source={{ uri: item.gorselUrl }}
@@ -317,11 +366,20 @@ export default function EventsScreen({ navigation }: EventsScreenProps) {
         <ActivityIndicator size="large" color="#6366f1" className="mt-10" />
       ) : (
         <FlatList
+          ref={listRef}
           data={visibleEvents}
           keyExtractor={(item) => item.id}
           renderItem={renderEventCard}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: 24 }}
+          onScrollToIndexFailed={(info) => {
+            setTimeout(() => {
+              listRef.current?.scrollToOffset({
+                offset: info.averageItemLength * info.index,
+                animated: true,
+              });
+            }, 120);
+          }}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}

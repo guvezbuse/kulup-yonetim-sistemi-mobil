@@ -1,5 +1,5 @@
 import "./global.css";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { View, Text, StatusBar, TouchableOpacity, BackHandler, Alert, LogBox } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -24,8 +24,9 @@ import NotificationsScreen from "./screens/NotificationsScreen";
 import AnnouncementsScreen from "./screens/AnnouncementsScreen";
 import ManageUsersScreen from "./screens/admin/ManageUsersScreen";
 import { useAuthStore } from "./store/authStore";
-import type { Club, NotificationTargetScreen } from "./types";
+import type { Club, NotificationItem, NotificationTargetScreen } from "./types";
 import { notificationService } from "./services/notificationService";
+import { clubService } from "./services/clubService";
 
 LogBox.ignoreAllLogs(true);
 LogBox.ignoreLogs(["expo-notifications: Android Push notifications functionality"]);
@@ -54,6 +55,9 @@ type ScreenType =
   | "manage-club"
   | "club-detail";
 
+// Bildirimden yönlendirme için gereken en küçük veri.
+type NotificationTargetInfo = Pick<NotificationItem, "hedef_id" | "club_id">;
+
 export default function App() {
   const [screenHistory, setScreenHistory] = useState<ScreenType[]>(["login"]);
   const [selectedClub, setSelectedClub] = useState<Club | null>(null);
@@ -61,6 +65,9 @@ export default function App() {
   const [attendanceEventId, setAttendanceEventId] = useState<string>("");
   const [attendanceEventTitle, setAttendanceEventTitle] = useState<string>("");
   const [unreadCount, setUnreadCount] = useState(0);
+  // Bildirimden belirli bir karta gitmek için odak kimlikleri.
+  const [focusEventId, setFocusEventId] = useState("");
+  const [focusAnnouncementId, setFocusAnnouncementId] = useState("");
 
   const user = useAuthStore((state) => state.user);
   const initializeAuthListener = useAuthStore((state) => state.initializeAuthListener);
@@ -91,17 +98,6 @@ export default function App() {
     return unsubscribe;
   }, [user?.uid]);
 
-  // Push bildirimine tıklanınca ilgili ekrana git
-  useEffect(() => {
-    if (!user?.uid) return;
-
-    const unsubscribe = notificationService.subscribeToNotificationResponses((target) => {
-      setScreenHistory((prev) => (prev[prev.length - 1] === target ? prev : [...prev, target]));
-    });
-
-    return unsubscribe;
-  }, [user?.uid]);
-
   // Oturum durumuna göre başlangıç ekranını eşitle
   useEffect(() => {
     if (user && AUTH_SCREENS.includes(currentScreen)) {
@@ -127,6 +123,60 @@ export default function App() {
     }
     return false;
   };
+
+  // Bildirime tıklandığında ilgili ekrana, mümkünse ilgili karta git.
+  const openNotificationTarget = useCallback(
+    async (target: NotificationTargetScreen, item: NotificationTargetInfo) => {
+      const pushScreen = (screen: ScreenType) => {
+        setScreenHistory((prev) => (prev[prev.length - 1] === screen ? prev : [...prev, screen]));
+      };
+
+      if (target === "events") {
+        setFocusAnnouncementId("");
+        setFocusEventId(item.hedef_id || "");
+        pushScreen("events");
+        return;
+      }
+
+      if (target === "announcements") {
+        setFocusEventId("");
+        setFocusAnnouncementId(item.hedef_id || "");
+        pushScreen("announcements");
+        return;
+      }
+
+      // Üyelik / başvuru / davet bildirimlerinde kulüp detayına git.
+      if (item.club_id) {
+        try {
+          const club = await clubService.getClubById(item.club_id);
+          if (club) {
+            setSelectedClub(club);
+            pushScreen("club-detail");
+            return;
+          }
+        } catch (error) {
+          console.log("Bildirimden kulüp açılamadı:", error);
+        }
+      }
+
+      pushScreen("clubs");
+    },
+    [],
+  );
+
+  // Push bildirimine tıklanınca ilgili ekrana git
+  useEffect(() => {
+    if (!user?.uid) return;
+
+    const unsubscribe = notificationService.subscribeToNotificationResponses((target, data) => {
+      void openNotificationTarget(target, {
+        hedef_id: typeof data.hedef_id === "string" ? data.hedef_id : "",
+        club_id: typeof data.club_id === "string" ? data.club_id : "",
+      });
+    });
+
+    return unsubscribe;
+  }, [user?.uid, openNotificationTarget]);
 
   useEffect(() => {
     const onBackPress = () => goBack();
@@ -234,7 +284,10 @@ export default function App() {
 
           {/* 3. Duyurular */}
           <TouchableOpacity
-            onPress={() => navigateTo("announcements")}
+            onPress={() => {
+              setFocusAnnouncementId("");
+              navigateTo("announcements");
+            }}
             style={{
               flex: 1,
               marginHorizontal: 2,
@@ -251,7 +304,10 @@ export default function App() {
 
           {/* 4. Etkinlikler */}
           <TouchableOpacity
-            onPress={() => navigateTo("events")}
+            onPress={() => {
+              setFocusEventId("");
+              navigateTo("events");
+            }}
             style={{
               flex: 1,
               marginHorizontal: 2,
@@ -403,17 +459,22 @@ export default function App() {
           />
         )}
 
-        {currentScreen === "announcements" && <AnnouncementsScreen onBack={goBack} />}
+        {currentScreen === "announcements" && (
+          <AnnouncementsScreen
+            onBack={goBack}
+            focusAnnouncementId={focusAnnouncementId}
+            onFocusConsumed={() => setFocusAnnouncementId("")}
+          />
+        )}
 
         {currentScreen === "notifications" && (
-          <NotificationsScreen
-            onBack={goBack}
-            onOpenTarget={(target: NotificationTargetScreen) => navigateTo(target)}
-          />
+          <NotificationsScreen onBack={goBack} onOpenTarget={openNotificationTarget} />
         )}
 
         {currentScreen === "events" && (
           <EventsScreen
+            focusEventId={focusEventId}
+            onFocusConsumed={() => setFocusEventId("")}
             navigation={{
               navigate: (screen: string, params?: Record<string, unknown>) => {
                 if (screen === "CreateEvent") {

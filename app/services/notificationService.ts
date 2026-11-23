@@ -253,13 +253,15 @@ export const notificationService = {
 
   // Push bildirimine tıklandığında gidilecek ekranı dinler.
   // Uygulama kapalıyken gelen bildirime tıklanarak açılma durumu da kapsanır.
-  subscribeToNotificationResponses: (onOpen: (target: NotificationTargetScreen) => void) => {
+  subscribeToNotificationResponses: (
+    onOpen: (target: NotificationTargetScreen, data: Record<string, unknown>) => void,
+  ) => {
     if (!Notifications) return () => {};
 
     const resolveTarget = (data: Record<string, unknown> | undefined) => {
       const hedef = data?.hedef_ekran;
       if (hedef === "announcements" || hedef === "events" || hedef === "clubs") {
-        onOpen(hedef);
+        onOpen(hedef, data ?? {});
       }
     };
 

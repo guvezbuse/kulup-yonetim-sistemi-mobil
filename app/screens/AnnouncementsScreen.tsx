@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useRef, useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -14,13 +14,25 @@ import { useAuthStore } from "../store/authStore";
 import CreateAnnouncementModal from "./admin/CreateAnnouncementModal";
 import EditAnnouncementModal from "./admin/EditAnnouncementModal";
 
-export default function AnnouncementsScreen({ onBack }: { onBack?: () => void }) {
+interface AnnouncementsScreenProps {
+  onBack?: () => void;
+  // Bildirimden gelindiğinde ilgili duyuru kartına odaklanmak için.
+  focusAnnouncementId?: string;
+  onFocusConsumed?: () => void;
+}
+
+export default function AnnouncementsScreen({
+  focusAnnouncementId,
+  onFocusConsumed,
+}: AnnouncementsScreenProps) {
   const user = useAuthStore((state) => state.user);
   const profile = useAuthStore((state) => state.profile);
 
   const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [focusedId, setFocusedId] = useState<string | null>(null);
+  const listRef = useRef<FlatList<AnnouncementItem>>(null);
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingAnnouncement, setEditingAnnouncement] = useState<AnnouncementItem | null>(null);
@@ -49,6 +61,29 @@ export default function AnnouncementsScreen({ onBack }: { onBack?: () => void })
   useEffect(() => {
     loadAnnouncements();
   }, [user?.uid]);
+
+  // Bildirimden belirli bir duyuruya gelindiyse kartı vurgula.
+  useEffect(() => {
+    if (!focusAnnouncementId || announcements.length === 0) return;
+    if (!announcements.some((item) => item.id === focusAnnouncementId)) return;
+
+    setFocusedId(focusAnnouncementId);
+    onFocusConsumed?.();
+  }, [focusAnnouncementId, announcements, onFocusConsumed]);
+
+  // Vurgulanan duyuru kartını listeye getir.
+  useEffect(() => {
+    if (!focusedId) return;
+
+    const index = announcements.findIndex((item) => item.id === focusedId);
+    if (index < 0) return;
+
+    const timer = setTimeout(() => {
+      listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0.15 });
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [focusedId, announcements]);
 
   const handleDeleteAnnouncement = (id: string, baslik: string) => {
     Alert.alert("Duyuruyu Sil", `"${baslik}" duyurusunu silmek istediğinizden emin misiniz?`, [
@@ -151,10 +186,19 @@ export default function AnnouncementsScreen({ onBack }: { onBack?: () => void })
         </View>
       ) : (
         <FlatList
+          ref={listRef}
           data={announcements}
-          keyExtractor={(item) => item.id || Math.random().toString()}
+          keyExtractor={(item) => item.id}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: 24 }}
+          onScrollToIndexFailed={(info) => {
+            setTimeout(() => {
+              listRef.current?.scrollToOffset({
+                offset: info.averageItemLength * info.index,
+                animated: true,
+              });
+            }, 120);
+          }}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -166,7 +210,21 @@ export default function AnnouncementsScreen({ onBack }: { onBack?: () => void })
             />
           }
           renderItem={({ item }) => (
-            <View className="p-4 rounded-xl mb-3 border bg-slate-800 border-slate-700/60">
+            <View
+              className={`p-4 rounded-xl mb-3 border ${
+                focusedId === item.id
+                  ? "bg-indigo-500/10 border-indigo-400"
+                  : "bg-slate-800 border-slate-700/60"
+              }`}
+            >
+              {focusedId === item.id && (
+                <View className="self-start px-2 py-0.5 rounded bg-indigo-500/20 border border-indigo-400/40 mb-2">
+                  <Text className="text-indigo-300 text-[10px] font-bold">
+                    🔔 Bildirimden açıldı
+                  </Text>
+                </View>
+              )}
+
               {/* Üst satır: hedef kitle etiketi solda, admin aksiyonları sağda */}
               <View className="flex-row items-start justify-between mb-2">
                 <View className="flex-row flex-wrap items-center gap-2 flex-1 mr-2">

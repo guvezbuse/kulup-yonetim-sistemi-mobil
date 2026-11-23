@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
-  ScrollView,
 } from "react-native";
 import { notificationService } from "../services/notificationService";
 import {
@@ -21,18 +20,10 @@ import { getErrorCode } from "../lib/errors";
 
 interface NotificationsScreenProps {
   onBack?: () => void;
-  onOpenTarget?: (screen: NotificationTargetScreen) => void;
+  onOpenTarget?: (target: NotificationTargetScreen, item: NotificationItem) => void;
 }
 
-type FilterKey = "all" | "unread" | "duyuru" | "etkinlik" | "uyelik";
-
-const FILTERS: { key: FilterKey; label: string }[] = [
-  { key: "all", label: "Tümü" },
-  { key: "unread", label: "Okunmamış" },
-  { key: "duyuru", label: "Duyurular" },
-  { key: "etkinlik", label: "Etkinlikler" },
-  { key: "uyelik", label: "Üyelik" },
-];
+type FilterKey = "all" | "unread";
 
 const TYPE_META: Record<
   NotificationType,
@@ -82,12 +73,6 @@ const TYPE_META: Record<
   },
 };
 
-const MEMBERSHIP_TYPES: NotificationType[] = [
-  NOTIFICATION_TYPE.APPLICATION,
-  NOTIFICATION_TYPE.DECISION,
-  NOTIFICATION_TYPE.INVITATION,
-];
-
 // Eski bildirimlerde tip alanı yok; başlıktan çıkarılır.
 const inferTip = (item: NotificationItem): NotificationType => {
   if (item.tip) return item.tip;
@@ -106,7 +91,13 @@ const resolveTarget = (item: NotificationItem): NotificationTargetScreen | null 
   const tip = inferTip(item);
   if (tip === NOTIFICATION_TYPE.ANNOUNCEMENT) return "announcements";
   if (tip === NOTIFICATION_TYPE.EVENT) return "events";
-  if (MEMBERSHIP_TYPES.includes(tip)) return "clubs";
+  if (
+    tip === NOTIFICATION_TYPE.APPLICATION ||
+    tip === NOTIFICATION_TYPE.DECISION ||
+    tip === NOTIFICATION_TYPE.INVITATION
+  ) {
+    return "clubs";
+  }
   return null;
 };
 
@@ -219,28 +210,12 @@ export default function NotificationsScreen({ onOpenTarget }: NotificationsScree
     [notifications],
   );
 
-  const todayCount = useMemo(() => {
-    const now = new Date();
-    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    return notifications.filter((item) => (toDate(item.createdAt)?.getTime() ?? 0) >= startOfToday)
-      .length;
-  }, [notifications]);
+  const filteredNotifications = useMemo(
+    () => (activeFilter === "unread" ? notifications.filter((item) => !item.read) : notifications),
+    [notifications, activeFilter],
+  );
 
-  const filteredNotifications = useMemo(() => {
-    switch (activeFilter) {
-      case "unread":
-        return notifications.filter((item) => !item.read);
-      case "duyuru":
-        return notifications.filter((item) => inferTip(item) === NOTIFICATION_TYPE.ANNOUNCEMENT);
-      case "etkinlik":
-        return notifications.filter((item) => inferTip(item) === NOTIFICATION_TYPE.EVENT);
-      case "uyelik":
-        return notifications.filter((item) => MEMBERSHIP_TYPES.includes(inferTip(item)));
-      default:
-        return notifications;
-    }
-  }, [notifications, activeFilter]);
-
+  // En yeni bildirim en üstte: servis zaten sıralı gelir, burada da garanti ediyoruz.
   const sections = useMemo(() => {
     const now = new Date();
     const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
@@ -254,32 +229,18 @@ export default function NotificationsScreen({ onOpenTarget }: NotificationsScree
       { title: "Daha Eski", data: [] },
     ];
 
-    filteredNotifications.forEach((item) => {
-      const millis = toDate(item.createdAt)?.getTime() ?? 0;
-      if (millis >= startOfToday) buckets[0].data.push(item);
-      else if (millis >= startOfYesterday) buckets[1].data.push(item);
-      else if (millis >= startOfWeek) buckets[2].data.push(item);
-      else buckets[3].data.push(item);
-    });
+    [...filteredNotifications]
+      .sort((a, b) => (toDate(b.createdAt)?.getTime() ?? 0) - (toDate(a.createdAt)?.getTime() ?? 0))
+      .forEach((item) => {
+        const millis = toDate(item.createdAt)?.getTime() ?? 0;
+        if (millis >= startOfToday) buckets[0].data.push(item);
+        else if (millis >= startOfYesterday) buckets[1].data.push(item);
+        else if (millis >= startOfWeek) buckets[2].data.push(item);
+        else buckets[3].data.push(item);
+      });
 
     return buckets.filter((bucket) => bucket.data.length > 0);
   }, [filteredNotifications]);
-
-  const filterCount = (key: FilterKey): number => {
-    switch (key) {
-      case "unread":
-        return unreadCount;
-      case "duyuru":
-        return notifications.filter((item) => inferTip(item) === NOTIFICATION_TYPE.ANNOUNCEMENT)
-          .length;
-      case "etkinlik":
-        return notifications.filter((item) => inferTip(item) === NOTIFICATION_TYPE.EVENT).length;
-      case "uyelik":
-        return notifications.filter((item) => MEMBERSHIP_TYPES.includes(inferTip(item))).length;
-      default:
-        return notifications.length;
-    }
-  };
 
   const handleNotificationPress = async (item: NotificationItem) => {
     if (!item.read) {
@@ -299,7 +260,7 @@ export default function NotificationsScreen({ onOpenTarget }: NotificationsScree
 
     const target = resolveTarget(item);
     if (target) {
-      onOpenTarget?.(target);
+      onOpenTarget?.(target, item);
     }
   };
 
@@ -316,78 +277,73 @@ export default function NotificationsScreen({ onOpenTarget }: NotificationsScree
     }
   };
 
-  const emptyTitle =
-    activeFilter === "unread"
-      ? "Okunmamış bildirim yok"
-      : activeFilter === "all"
-        ? "Henüz bildiriminiz yok"
-        : "Bu kategoride bildirim yok";
-
   return (
     <View className="flex-1 bg-slate-900 px-4 pt-4">
-      <View className="flex-row items-center justify-between mb-1">
-        <View className="flex-1 mr-2">
-          <Text className="text-2xl font-bold text-white">Bildirimler</Text>
-          <Text className="text-slate-400 text-xs mt-0.5">
-            Duyuru, etkinlik ve üyelik hareketleri
-          </Text>
-        </View>
+      <View className="mb-3">
+        <Text className="text-2xl font-bold text-white">Bildirimler</Text>
+        <Text className="text-slate-400 text-xs mt-0.5">
+          {unreadCount > 0 ? `${unreadCount} okunmamış bildirim` : "Tüm bildirimler okundu"}
+        </Text>
+      </View>
 
-        {unreadCount > 0 && (
-          <TouchableOpacity
-            onPress={handleMarkAllAsRead}
-            activeOpacity={0.7}
-            className="bg-indigo-600/20 border border-indigo-500/40 px-3 py-1.5 rounded-xl"
+      {/* Filtreler: Tümü / Okunmamış */}
+      <View className="flex-row gap-2 mb-2">
+        <TouchableOpacity
+          onPress={() => setActiveFilter("all")}
+          activeOpacity={0.7}
+          className={`px-3.5 py-1.5 rounded-full border ${
+            activeFilter === "all"
+              ? "bg-indigo-600 border-indigo-500"
+              : "bg-slate-800/70 border-slate-700"
+          }`}
+        >
+          <Text
+            className={`text-[11px] font-bold ${
+              activeFilter === "all" ? "text-white" : "text-slate-300"
+            }`}
           >
-            <Text className="text-indigo-300 text-[11px] font-bold">Tümünü Okundu</Text>
-          </TouchableOpacity>
-        )}
+            Tümü ({notifications.length})
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          onPress={() => setActiveFilter("unread")}
+          activeOpacity={0.7}
+          className={`px-3.5 py-1.5 rounded-full border ${
+            activeFilter === "unread"
+              ? "bg-indigo-600 border-indigo-500"
+              : "bg-slate-800/70 border-slate-700"
+          }`}
+        >
+          <Text
+            className={`text-[11px] font-bold ${
+              activeFilter === "unread" ? "text-white" : "text-slate-300"
+            }`}
+          >
+            Okunmamış ({unreadCount})
+          </Text>
+        </TouchableOpacity>
       </View>
 
-      {/* Özet kartları */}
-      <View className="flex-row gap-2 mt-3 mb-3">
-        <View className="flex-1 bg-indigo-500/10 border border-indigo-500/25 rounded-xl p-3">
-          <Text className="text-indigo-300/80 text-[10px] uppercase font-semibold">Okunmamış</Text>
-          <Text className="text-indigo-200 text-xl font-bold mt-0.5">{unreadCount}</Text>
-        </View>
-        <View className="flex-1 bg-slate-800 border border-slate-700 rounded-xl p-3">
-          <Text className="text-slate-400 text-[10px] uppercase font-semibold">Toplam</Text>
-          <Text className="text-white text-xl font-bold mt-0.5">{notifications.length}</Text>
-        </View>
-        <View className="flex-1 bg-emerald-500/10 border border-emerald-500/25 rounded-xl p-3">
-          <Text className="text-emerald-300/80 text-[10px] uppercase font-semibold">Bugün</Text>
-          <Text className="text-emerald-200 text-xl font-bold mt-0.5">{todayCount}</Text>
-        </View>
-      </View>
-
-      {/* Filtreler */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        className="mb-3 max-h-9"
-        contentContainerStyle={{ gap: 8 }}
+      {/* Hepsini okundu işaretle */}
+      <TouchableOpacity
+        onPress={handleMarkAllAsRead}
+        disabled={unreadCount === 0}
+        activeOpacity={0.7}
+        className={`mb-3 py-2 rounded-xl border items-center ${
+          unreadCount === 0
+            ? "bg-slate-800/40 border-slate-800"
+            : "bg-emerald-500/10 border-emerald-500/30"
+        }`}
       >
-        {FILTERS.map((filter) => {
-          const active = activeFilter === filter.key;
-          const count = filterCount(filter.key);
-
-          return (
-            <TouchableOpacity
-              key={filter.key}
-              onPress={() => setActiveFilter(filter.key)}
-              activeOpacity={0.7}
-              className={`px-3 py-1.5 rounded-full border ${
-                active ? "bg-indigo-600 border-indigo-500" : "bg-slate-800/70 border-slate-700"
-              }`}
-            >
-              <Text className={`text-[11px] font-bold ${active ? "text-white" : "text-slate-300"}`}>
-                {filter.label}
-                {count > 0 ? ` (${count})` : ""}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
+        <Text
+          className={`text-[11px] font-bold ${
+            unreadCount === 0 ? "text-slate-600" : "text-emerald-300"
+          }`}
+        >
+          ✓ Hepsini Okundu İşaretle
+        </Text>
+      </TouchableOpacity>
 
       {loading ? (
         <ActivityIndicator color="#6366f1" size="large" className="mt-8" />
@@ -435,11 +391,11 @@ export default function NotificationsScreen({ onOpenTarget }: NotificationsScree
           ListEmptyComponent={
             <View className="items-center justify-center py-16 px-8">
               <Text className="text-4xl mb-3">{activeFilter === "unread" ? "✅" : "🔔"}</Text>
-              <Text className="text-slate-300 text-sm font-semibold">{emptyTitle}</Text>
+              <Text className="text-slate-300 text-sm font-semibold">
+                {activeFilter === "unread" ? "Okunmamış bildirim yok" : "Henüz bildiriminiz yok"}
+              </Text>
               <Text className="text-slate-500 text-xs text-center mt-1 leading-5">
-                {activeFilter === "all"
-                  ? "Yeni duyurular, etkinlikler ve üyelik hareketleri burada listelenecek."
-                  : "Farklı bir filtre seçerek tüm bildirimlerinizi görebilirsiniz."}
+                Yeni duyurular, etkinlikler ve üyelik hareketleri burada listelenecek.
               </Text>
             </View>
           }
