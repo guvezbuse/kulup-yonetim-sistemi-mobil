@@ -2,7 +2,7 @@ import { initializeApp, getApps, getApp } from "firebase/app";
 // @ts-expect-error - getReactNativePersistence çalışma zamanında var, firebase/auth tip tanımında yok
 import { initializeAuth, getReactNativePersistence, getAuth } from "firebase/auth";
 import ReactNativeAsyncStorage from "@react-native-async-storage/async-storage";
-import { getFirestore } from "firebase/firestore";
+import { initializeFirestore, getFirestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 
 const firebaseConfig = {
@@ -43,7 +43,18 @@ try {
   auth = getAuth(app);
 }
 
-const db = getFirestore(app);
+const db = (() => {
+  try {
+    // Bazı ağlar (okul/kurum Wi-Fi, proxy) Firestore'un WebChannel akışını engelliyor.
+    // Long polling'e zorlayınca istekler dakikalarca askıda kalmak yerine normal sürede döner.
+    return initializeFirestore(app, {
+      experimentalForceLongPolling: true,
+    });
+  } catch {
+    // Firestore daha önce başlatıldıysa (Fast Refresh) mevcut örneği kullan.
+    return getFirestore(app);
+  }
+})();
 const storage = getStorage(app);
 
 export { app, auth, db, storage };
