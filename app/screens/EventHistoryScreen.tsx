@@ -108,10 +108,7 @@ export default function EventHistoryScreen({ onBack }: EventHistoryScreenProps) 
 
   return (
     <View className="flex-1 bg-slate-900 p-4">
-      <View className="flex-row items-center justify-between mb-4">
-        <TouchableOpacity onPress={onBack}>
-          <Text className="text-indigo-400 font-semibold">← Geri Dön</Text>
-        </TouchableOpacity>
+      <View className="flex-row items-center justify-end mb-4">
         <Text className="text-slate-400 text-xs font-bold uppercase">Kişisel Geçmiş</Text>
       </View>
 

@@ -22,6 +22,7 @@ interface AnnouncementsScreenProps {
 }
 
 export default function AnnouncementsScreen({
+  onBack,
   focusAnnouncementId,
   onFocusConsumed,
 }: AnnouncementsScreenProps) {

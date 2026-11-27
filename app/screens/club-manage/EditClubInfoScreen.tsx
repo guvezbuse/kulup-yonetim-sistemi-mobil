@@ -84,11 +84,20 @@ export default function EditClubInfoScreen({ clubId, clubName, onBack, onDataUpd
 
   return (
     <ScrollView className="flex-1 bg-slate-900 px-4 pt-4" showsVerticalScrollIndicator={false}>
-      <TouchableOpacity onPress={onBack} className="mb-4">
-        <Text className="text-indigo-400 font-semibold">← Menüye Dön</Text>
-      </TouchableOpacity>
-
-      <Text className="text-2xl font-bold text-white mb-4">⚙️ Kulüp Bilgilerini Düzenle</Text>
+      <View className="flex-row items-center justify-between mb-4">
+        <Text className="text-2xl font-bold text-white flex-1 mr-3">
+          ⚙️ Kulüp Bilgilerini Düzenle
+        </Text>
+        <TouchableOpacity
+          onPress={onBack}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel="Vazgeç"
+          className="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 items-center justify-center"
+        >
+          <Text className="text-slate-300 text-base font-bold">✕</Text>
+        </TouchableOpacity>
+      </View>
 
       <Card className="mb-6 border border-emerald-500/40 bg-emerald-950/10">
         <Input

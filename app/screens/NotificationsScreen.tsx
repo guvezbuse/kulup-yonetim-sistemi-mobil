@@ -152,7 +152,7 @@ function NotificationCard({ item, onPress }: { item: NotificationItem; onPress: 
   );
 }
 
-export default function NotificationsScreen({ onOpenTarget }: NotificationsScreenProps) {
+export default function NotificationsScreen({ onBack, onOpenTarget }: NotificationsScreenProps) {
   const user = useAuthStore((state) => state.user);
 
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);

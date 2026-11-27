@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  BackHandler,
   ScrollView,
   Text,
   TouchableOpacity,
@@ -11,11 +12,9 @@ import { CameraView, useCameraPermissions, type BarcodeScanningResult } from "ex
 import { getErrorMessage } from "../lib/errors";
 import { parseAttendanceQrValue } from "../lib/attendanceQr";
 import { formatShortDateTime } from "../lib/eventDate";
-import {
-  attendanceService,
-  AttendanceRecord,
-  CheckInResult,
-} from "../services/attendanceService";
+import { attendanceService, AttendanceRecord, CheckInResult } from "../services/attendanceService";
+import { getEventById } from "../services/eventService";
+import { membershipService } from "../services/membershipService";
 import { useAuthStore } from "../store/authStore";
 
 interface AttendanceScreenProps {
@@ -57,7 +56,46 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
   const [feedback, setFeedback] = useState<ScanFeedback | null>(null);
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
   const [loadingRecords, setLoadingRecords] = useState(true);
+  const [authorized, setAuthorized] = useState<boolean | null>(null);
   const scanLockRef = useRef(false);
+
+  // Yoklama yetkisi: sistem yöneticisi veya etkinliğin kulübünün aktif yöneticisi.
+  useEffect(() => {
+    let active = true;
+
+    const checkAuthorization = async () => {
+      if (!eventId || !user) {
+        if (active) setAuthorized(false);
+        return;
+      }
+
+      if (isAdmin) {
+        if (active) setAuthorized(true);
+        return;
+      }
+
+      try {
+        const event = await getEventById(eventId);
+        const clubId = event?.club_id || "";
+
+        if (!clubId) {
+          if (active) setAuthorized(false);
+          return;
+        }
+
+        const isManager = await membershipService.isClubManager(clubId, user.uid);
+        if (active) setAuthorized(isManager);
+      } catch (error) {
+        console.log("Yoklama yetki kontrolü hatası:", error);
+        if (active) setAuthorized(false);
+      }
+    };
+
+    checkAuthorization();
+    return () => {
+      active = false;
+    };
+  }, [eventId, isAdmin, user]);
 
   const loadRecords = useCallback(async () => {
     if (!eventId) return;
@@ -72,8 +110,8 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
   }, [eventId]);
 
   useEffect(() => {
-    if (isAdmin) loadRecords();
-  }, [isAdmin, loadRecords]);
+    if (authorized) loadRecords();
+  }, [authorized, loadRecords]);
 
   const handleBarcodeScanned = async (result: BarcodeScanningResult) => {
     if (!scanning || processing || scanLockRef.current || !user) return;
@@ -131,34 +169,45 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
     setScanning(true);
   };
 
-  if (!isAdmin) {
+  useEffect(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      onBack();
+      return true;
+    });
+    return () => sub.remove();
+  }, [onBack]);
+
+  if (!eventId) {
     return (
       <View className="flex-1 bg-slate-900 p-4">
-        <TouchableOpacity onPress={onBack} className="mb-6">
-          <Text className="text-indigo-400 font-semibold">← Geri Dön</Text>
-        </TouchableOpacity>
         <View className="flex-1 items-center justify-center">
-          <Text className="text-4xl mb-3">🔒</Text>
-          <Text className="text-white font-bold text-lg">Yetkisiz Erişim</Text>
+          <Text className="text-4xl mb-3">⚠️</Text>
+          <Text className="text-white font-bold text-lg">Etkinlik Bulunamadı</Text>
           <Text className="text-slate-400 text-xs text-center mt-1">
-            Yoklama almak yalnızca sistem yöneticilerine açıktır.
+            Yoklama almak için etkinlikler ekranından bir etkinlik seçin.
           </Text>
         </View>
       </View>
     );
   }
 
-  if (!eventId) {
+  if (authorized === null) {
+    return (
+      <View className="flex-1 bg-slate-900 items-center justify-center">
+        <ActivityIndicator size="large" color="#6366f1" />
+        <Text className="text-slate-400 text-xs mt-3">Yetki kontrol ediliyor...</Text>
+      </View>
+    );
+  }
+
+  if (!authorized) {
     return (
       <View className="flex-1 bg-slate-900 p-4">
-        <TouchableOpacity onPress={onBack} className="mb-6">
-          <Text className="text-indigo-400 font-semibold">← Geri Dön</Text>
-        </TouchableOpacity>
         <View className="flex-1 items-center justify-center">
-          <Text className="text-4xl mb-3">⚠️</Text>
-          <Text className="text-white font-bold text-lg">Etkinlik Bulunamadı</Text>
+          <Text className="text-4xl mb-3">🔒</Text>
+          <Text className="text-white font-bold text-lg">Yetkisiz Erişim</Text>
           <Text className="text-slate-400 text-xs text-center mt-1">
-            Yoklama almak için etkinlikler ekranından bir etkinlik seçin.
+            Yoklama almak yalnızca sistem yöneticilerine ve ilgili kulübün yöneticisine açıktır.
           </Text>
         </View>
       </View>
@@ -177,9 +226,6 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
   if (!permission.granted) {
     return (
       <View className="flex-1 bg-slate-900 p-4">
-        <TouchableOpacity onPress={onBack} className="mb-6">
-          <Text className="text-indigo-400 font-semibold">← Geri Dön</Text>
-        </TouchableOpacity>
         <View className="flex-1 items-center justify-center px-6">
           <Text className="text-4xl mb-3">📷</Text>
           <Text className="text-white font-bold text-lg text-center">Kamera İzni Gerekli</Text>
@@ -205,10 +251,7 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
       contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
       showsVerticalScrollIndicator={false}
     >
-      <View className="flex-row items-center justify-between mb-4">
-        <TouchableOpacity onPress={onBack}>
-          <Text className="text-indigo-400 font-semibold">← Geri Dön</Text>
-        </TouchableOpacity>
+      <View className="flex-row items-center justify-end mb-4">
         <View className="bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 rounded-full">
           <Text className="text-emerald-400 text-[11px] font-bold">{records.length} katılım</Text>
         </View>
@@ -279,9 +322,7 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
         {loadingRecords ? (
           <ActivityIndicator color="#6366f1" className="my-4" />
         ) : records.length === 0 ? (
-          <Text className="text-slate-500 text-xs text-center py-4">
-            Henüz yoklama kaydı yok.
-          </Text>
+          <Text className="text-slate-500 text-xs text-center py-4">Henüz yoklama kaydı yok.</Text>
         ) : (
           records.slice(0, 12).map((record) => (
             <View

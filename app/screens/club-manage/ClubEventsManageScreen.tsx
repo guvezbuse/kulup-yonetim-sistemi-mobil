@@ -1,26 +1,29 @@
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  View,
+  ActivityIndicator,
+  Alert,
+  BackHandler,
+  FlatList,
+  Image,
+  RefreshControl,
   Text,
   TouchableOpacity,
-  Alert,
-  ActivityIndicator,
-  ScrollView,
-  Modal,
+  View,
 } from "react-native";
-import { Input } from "../../components/Input";
-import { Card } from "../../components/Card";
+import AttendanceScreen from "../AttendanceScreen";
+import EditEventScreen from "../EditEventScreen";
+import CreateEventScreen from "../admin/CreateEventScreen";
+import { getErrorMessage } from "../../lib/errors";
+import { formatEventDate, formatShortDateTime, toDate, toMillis } from "../../lib/eventDate";
+import { attendanceService, AttendanceRecord } from "../../services/attendanceService";
 import {
-  createEvent,
   deleteEvent,
   getClubEvents,
   getEventApplications,
+  updateEvent,
 } from "../../services/eventService";
 import { notificationService } from "../../services/notificationService";
-import { useAuthStore } from "../../store/authStore";
-import { getErrorMessage } from "../../lib/errors";
-import { Timestamp } from "firebase/firestore";
-import { EVENT_STATUS, Event, EventApplication, TARGET_AUDIENCE } from "../../types";
+import { EVENT_STATUS, Event, EventApplication } from "../../types";
 
 interface Props {
   clubId: string;
@@ -31,325 +34,684 @@ interface Props {
   isAdminView?: boolean;
 }
 
+type TabKey = "upcoming" | "past";
+type DetailTabKey = "applications" | "attended" | "absent";
+type ViewMode = "list" | "drafts" | "create";
+
+const STATUS_META: Record<string, { label: string; bg: string; text: string }> = {
+  [EVENT_STATUS.PUBLISHED]: { label: "Yayında", bg: "bg-emerald-500/20", text: "text-emerald-400" },
+  [EVENT_STATUS.DRAFT]: { label: "Taslak", bg: "bg-amber-500/20", text: "text-amber-400" },
+  [EVENT_STATUS.COMPLETED]: { label: "Tamamlandı", bg: "bg-slate-600/30", text: "text-slate-300" },
+  [EVENT_STATUS.CANCELLED]: { label: "İptal", bg: "bg-rose-500/20", text: "text-rose-400" },
+};
+
+const DETAIL_TABS: { key: DetailTabKey; label: string }[] = [
+  { key: "applications", label: "Başvurular" },
+  { key: "attended", label: "Katılanlar" },
+  { key: "absent", label: "Gelmeyenler" },
+];
+
+const PersonRow = ({ name, email, meta }: { name: string; email?: string; meta?: string }) => (
+  <View className="flex-row items-center justify-between py-2 border-b border-slate-700/50 last:border-b-0">
+    <View className="flex-1 mr-2">
+      <Text className="text-slate-200 text-xs font-semibold" numberOfLines={1}>
+        {name || "Kullanıcı"}
+      </Text>
+      {!!email && (
+        <Text className="text-slate-500 text-[10px]" numberOfLines={1}>
+          {email}
+        </Text>
+      )}
+    </View>
+    {!!meta && <Text className="text-slate-500 text-[10px]">{meta}</Text>}
+  </View>
+);
+
+const DetailEmpty = ({ text }: { text: string }) => (
+  <Text className="text-slate-500 text-xs text-center py-4">{text}</Text>
+);
+
 export default function ClubEventsManageScreen({
   clubId,
   clubName,
   onBack,
   isAdminView = false,
 }: Props) {
-  const user = useAuthStore((state) => state.user);
-
   const [events, setEvents] = useState<Event[]>([]);
-  const [loadingEvents, setLoadingEvents] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const [eventTitle, setEventTitle] = useState("");
-  const [eventDesc, setEventDesc] = useState("");
-  const [eventDateTime, setEventDateTime] = useState("");
-  const [eventLocation, setEventLocation] = useState("");
-  const [eventQuota, setEventQuota] = useState("");
-  const [eventCreating, setEventCreating] = useState(false);
+  const [tab, setTab] = useState<TabKey>("upcoming");
+  const [mode, setMode] = useState<ViewMode>("list");
 
-  const [selectedEventApps, setSelectedEventApps] = useState<EventApplication[]>([]);
-  const [appModalVisible, setAppModalVisible] = useState(false);
-  const [selectedEventTitle, setSelectedEventTitle] = useState("");
-  const [loadingApps, setLoadingApps] = useState(false);
+  const [editingEventId, setEditingEventId] = useState("");
+  const [attendanceTarget, setAttendanceTarget] = useState<{ id: string; title: string } | null>(
+    null,
+  );
+  const [publishingId, setPublishingId] = useState<string | null>(null);
 
-  // Sadece Rakam ve Tarih Karakterlerine (0-9 . - : Boşluk) İzin Verir
-  const handleDateChange = (text: string) => {
-    const cleaned = text.replace(/[^0-9.\-:\s]/g, "");
-    setEventDateTime(cleaned);
-  };
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [detailTab, setDetailTab] = useState<DetailTabKey>("applications");
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [applications, setApplications] = useState<EventApplication[]>([]);
+  const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([]);
 
-  const parseInputToDate = (input: string): Date | null => {
-    const trimmed = input.trim();
-    if (!trimmed) return null;
+  const loadEvents = useCallback(
+    async (showSpinner = true) => {
+      if (showSpinner) setLoading(true);
 
-    // 1. YYYY-MM-DD HH:mm
-    let d = new Date(trimmed.replace(" ", "T"));
-    if (!isNaN(d.getTime())) return d;
-
-    // 2. DD.MM.YYYY HH:mm
-    const parts = trimmed.split(/[\s.:/-]+/);
-    if (parts.length >= 3) {
-      const day = parseInt(parts[0], 10);
-      const month = parseInt(parts[1], 10) - 1;
-      const year = parseInt(parts[2], 10);
-      const hour = parts[3] ? parseInt(parts[3], 10) : 0;
-      const minute = parts[4] ? parseInt(parts[4], 10) : 0;
-
-      d = new Date(year, month, day, hour, minute);
-      if (!isNaN(d.getTime())) return d;
-    }
-    return null;
-  };
-
-  const loadEvents = async () => {
-    try {
-      setLoadingEvents(true);
-      const eventData = await getClubEvents(clubId);
-      setEvents(eventData);
-    } catch (e) {
-      console.log("Etkinlik yükleme hatası:", e);
-    } finally {
-      setLoadingEvents(false);
-    }
-  };
+      try {
+        setEvents(await getClubEvents(clubId));
+      } catch (error) {
+        Alert.alert("Hata", getErrorMessage(error, "Etkinlikler yüklenemedi."));
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [clubId],
+  );
 
   useEffect(() => {
     loadEvents();
-  }, [clubId]);
+  }, [loadEvents]);
 
-  const handleCreateEvent = async (asDraft: boolean = false) => {
-    if (!eventTitle.trim() || !eventDesc.trim() || !eventLocation.trim() || !eventDateTime.trim()) {
-      Alert.alert("Hata", "Lütfen gerekli tüm alanları doldurun.");
-      return;
-    }
-
-    const eventDateObj = parseInputToDate(eventDateTime);
-    if (!eventDateObj) {
-      Alert.alert(
-        "Geçersiz Tarih",
-        "Lütfen tarihi rakamlarla doğru biçimde girin:\n\nÖrn: 2026-11-15 14:00 veya 15.11.2026 14:00",
-      );
-      return;
-    }
-
-    setEventCreating(true);
+  const loadDetail = useCallback(async (eventId: string) => {
+    setDetailLoading(true);
     try {
-      const payload: Omit<Event, "id"> = {
-        club_id: clubId,
-        club_ad: clubName,
-        baslik: eventTitle.trim(),
-        aciklama: eventDesc.trim(),
-        konum: eventLocation.trim(),
-        tarih: Timestamp.fromDate(eventDateObj),
-        kontenjan: eventQuota.trim() ? parseInt(eventQuota, 10) : null,
-        gorselUrl: "",
-        hedef_kitle: TARGET_AUDIENCE.CLUB_MEMBERS,
-        olusturan_id: user?.uid || "",
-        status: asDraft ? EVENT_STATUS.DRAFT : EVENT_STATUS.PUBLISHED,
-        katilimcilar: [],
-        createdAt: Timestamp.now(),
-      };
-
-      const createdEventId = await createEvent(payload);
-
-      if (!asDraft) {
-        try {
-          await notificationService.notifyEventPublished(
-            clubId,
-            clubName,
-            createdEventId,
-            eventTitle,
-            eventDateTime,
-          );
-        } catch (pushErr) {
-          console.log("Etkinlik bildirimi gönderilemedi:", pushErr);
-        }
-      }
-
-      Alert.alert("Başarılı", asDraft ? "Etkinlik taslak kaydedildi." : "Etkinlik yayınlandı!");
-      setEventTitle("");
-      setEventDesc("");
-      setEventDateTime("");
-      setEventLocation("");
-      setEventQuota("");
-      loadEvents();
-    } catch (err) {
-      Alert.alert("Hata", getErrorMessage(err, "Etkinlik oluşturulamadı."));
+      const [apps, records] = await Promise.all([
+        getEventApplications(eventId),
+        attendanceService.getEventAttendance(eventId),
+      ]);
+      setApplications(apps);
+      setAttendanceRecords(records);
+    } catch (error) {
+      console.log("Etkinlik detayı yüklenemedi:", error);
     } finally {
-      setEventCreating(false);
+      setDetailLoading(false);
     }
+  }, []);
+
+  const handleToggleDetail = (event: Event) => {
+    if (expandedId === event.id) {
+      setExpandedId(null);
+      return;
+    }
+
+    setExpandedId(event.id);
+    setDetailTab("applications");
+    setApplications([]);
+    setAttendanceRecords([]);
+    loadDetail(event.id);
   };
 
-  const handleDeleteEvent = (eventId: string, title: string) => {
-    Alert.alert("Etkinliği Sil", `"${title}" silinecek. Emin misiniz?`, [
+  const drafts = useMemo(
+    () =>
+      events
+        .filter((event) => event.status === EVENT_STATUS.DRAFT)
+        .sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt)),
+    [events],
+  );
+
+  const visibleEvents = useMemo(() => {
+    const now = Date.now();
+
+    return events
+      .filter((event) => event.status !== EVENT_STATUS.DRAFT)
+      .filter((event) => {
+        const eventDate = toDate(event.tarih);
+        if (!eventDate) return tab === "upcoming";
+        return tab === "upcoming" ? eventDate.getTime() >= now : eventDate.getTime() < now;
+      })
+      .sort((a, b) => {
+        const aTime = toDate(a.tarih)?.getTime() ?? 0;
+        const bTime = toDate(b.tarih)?.getTime() ?? 0;
+        return tab === "upcoming" ? aTime - bTime : bTime - aTime;
+      });
+  }, [events, tab]);
+
+  const attendedIds = useMemo(
+    () => new Set(attendanceRecords.map((record) => record.user_id)),
+    [attendanceRecords],
+  );
+
+  const absentApplications = useMemo(
+    () => applications.filter((app) => !attendedIds.has(app.user_id)),
+    [applications, attendedIds],
+  );
+
+  const handleDelete = (event: Event) => {
+    Alert.alert("Etkinliği Sil", `"${event.baslik}" kalıcı olarak silinecek. Emin misiniz?`, [
       { text: "Vazgeç", style: "cancel" },
       {
         text: "Sil",
         style: "destructive",
         onPress: async () => {
           try {
-            await deleteEvent(eventId);
-            loadEvents();
-          } catch (err) {
-            Alert.alert("Hata", "Etkinlik silinemedi.");
+            await deleteEvent(event.id);
+            if (expandedId === event.id) setExpandedId(null);
+            await loadEvents(false);
+          } catch (error) {
+            Alert.alert("Hata", getErrorMessage(error, "Etkinlik silinemedi."));
           }
         },
       },
     ]);
   };
 
-  const handleViewApplications = async (eventId: string, title: string) => {
-    setSelectedEventTitle(title);
-    setLoadingApps(true);
-    setAppModalVisible(true);
-    try {
-      const data = await getEventApplications(eventId);
-      setSelectedEventApps(data);
-    } catch (e) {
-      Alert.alert("Hata", "Başvurular çekilemedi.");
-    } finally {
-      setLoadingApps(false);
-    }
+  const handlePublish = (event: Event) => {
+    Alert.alert(
+      "Taslağı Yayınla",
+      `"${event.baslik}" etkinliği kulüp üyelerine görünür hale gelecek.`,
+      [
+        { text: "Vazgeç", style: "cancel" },
+        {
+          text: "Yayınla",
+          onPress: async () => {
+            try {
+              setPublishingId(event.id);
+              await updateEvent(event.id, { status: EVENT_STATUS.PUBLISHED });
+
+              try {
+                await notificationService.notifyEventPublished(
+                  event.club_id || clubId,
+                  event.club_ad || clubName,
+                  event.id,
+                  event.baslik,
+                  formatEventDate(event.tarih),
+                );
+              } catch (notifyError) {
+                console.log("Etkinlik bildirimi gönderilemedi:", notifyError);
+              }
+
+              await loadEvents(false);
+              Alert.alert("Başarılı", "Etkinlik yayınlandı.");
+            } catch (error) {
+              Alert.alert("Hata", getErrorMessage(error, "Taslak yayınlanamadı."));
+            } finally {
+              setPublishingId(null);
+            }
+          },
+        },
+      ],
+    );
+  };
+
+  // Telefonun geri tuşu iç görünümlerden listeye, listeden kulüp menüsüne döner.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (attendanceTarget) {
+        setAttendanceTarget(null);
+        loadEvents(false);
+        return true;
+      }
+
+      if (editingEventId) {
+        setEditingEventId("");
+        loadEvents(false);
+        return true;
+      }
+
+      if (mode !== "list") {
+        setMode("list");
+        loadEvents(false);
+        return true;
+      }
+
+      onBack();
+      return true;
+    });
+
+    return () => sub.remove();
+  }, [attendanceTarget, editingEventId, mode, loadEvents, onBack]);
+
+  // Yoklama ekranı sayfa içinde açılır; geri dönüldüğünde liste ve detay tazelenir.
+  if (attendanceTarget) {
+    const targetId = attendanceTarget.id;
+
+    return (
+      <AttendanceScreen
+        eventId={targetId}
+        eventTitle={attendanceTarget.title}
+        onBack={() => {
+          setAttendanceTarget(null);
+          loadEvents(false);
+          if (expandedId === targetId) loadDetail(targetId);
+        }}
+      />
+    );
+  }
+
+  if (editingEventId) {
+    return (
+      <EditEventScreen
+        route={{ params: { eventId: editingEventId } }}
+        clubMode
+        onBack={() => {
+          setEditingEventId("");
+          loadEvents(false);
+        }}
+      />
+    );
+  }
+
+  if (mode === "create") {
+    return (
+      <CreateEventScreen
+        route={{ params: { clubId, clubName } }}
+        onBack={() => {
+          setMode("list");
+          loadEvents(false);
+        }}
+      />
+    );
+  }
+
+  if (mode === "drafts") {
+    return (
+      <View className="flex-1 bg-slate-900 p-4">
+        <View className="flex-row items-center justify-end mb-2">
+          <Text className="text-slate-400 text-[11px] font-bold uppercase" numberOfLines={1}>
+            {clubName}
+          </Text>
+        </View>
+
+        <View className="flex-row items-end justify-between mb-4 mt-1">
+          <View>
+            <Text className="text-2xl font-bold text-white">Taslaklar</Text>
+            <Text className="text-slate-400 text-xs mt-0.5">Yayınlanmayı bekleyen etkinlikler</Text>
+          </View>
+          <View className="bg-amber-500/15 border border-amber-500/30 px-3 py-1.5 rounded-full">
+            <Text className="text-amber-400 text-xs font-bold">{drafts.length} taslak</Text>
+          </View>
+        </View>
+
+        {loading ? (
+          <ActivityIndicator size="large" color="#f59e0b" className="mt-10" />
+        ) : (
+          <FlatList
+            data={drafts}
+            keyExtractor={(item) => item.id}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: 24 }}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                tintColor="#f59e0b"
+                onRefresh={() => {
+                  setRefreshing(true);
+                  loadEvents(false);
+                }}
+              />
+            }
+            ListEmptyComponent={
+              <View className="items-center justify-center py-16">
+                <Text className="text-4xl mb-3">📝</Text>
+                <Text className="text-white font-bold text-base">Henüz taslak yok</Text>
+                <Text className="text-slate-400 text-xs text-center mt-1">
+                  Yeni etkinlik oluştururken &quot;Taslak&quot; seçeneğini kullanabilirsiniz.
+                </Text>
+              </View>
+            }
+            renderItem={({ item }) => {
+              const isPublishing = publishingId === item.id;
+
+              return (
+                <View className="bg-slate-800 p-4 rounded-2xl mb-3 border border-amber-500/30">
+                  <View className="flex-row items-center gap-2 mb-1">
+                    <View className="px-2 py-0.5 rounded bg-amber-500/20">
+                      <Text className="text-[10px] font-bold text-amber-400">TASLAK</Text>
+                    </View>
+                    {!!item.createdAt && (
+                      <Text className="text-slate-500 text-[10px]">
+                        {formatShortDateTime(item.createdAt)}
+                      </Text>
+                    )}
+                  </View>
+
+                  <Text className="text-white font-bold text-base" numberOfLines={2}>
+                    {item.baslik}
+                  </Text>
+
+                  {!!item.aciklama && (
+                    <Text className="text-slate-400 text-xs mt-1 leading-4" numberOfLines={2}>
+                      {item.aciklama}
+                    </Text>
+                  )}
+
+                  <Text className="text-slate-400 text-xs mt-2">
+                    📅 {formatEventDate(item.tarih)}
+                  </Text>
+                  <Text className="text-slate-400 text-xs mt-0.5">
+                    📍 {item.konum || "Konum belirtilmedi"}
+                  </Text>
+
+                  <View className="flex-row gap-2 mt-3">
+                    <TouchableOpacity
+                      onPress={() => setEditingEventId(item.id)}
+                      className="flex-1 bg-slate-700 border border-slate-600 py-2.5 rounded-lg items-center active:opacity-80"
+                    >
+                      <Text className="text-slate-100 text-[11px] font-bold">✏️ Düzenle</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      onPress={() => handlePublish(item)}
+                      disabled={isPublishing}
+                      className="flex-1 bg-emerald-600 py-2.5 rounded-lg items-center active:opacity-80"
+                    >
+                      {isPublishing ? (
+                        <ActivityIndicator size="small" color="#ffffff" />
+                      ) : (
+                        <Text className="text-white text-[11px] font-bold">🚀 Yayınla</Text>
+                      )}
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      onPress={() => handleDelete(item)}
+                      className="bg-rose-500/15 border border-rose-500/30 px-3.5 py-2.5 rounded-lg items-center active:opacity-80"
+                    >
+                      <Text className="text-rose-400 text-[11px] font-bold">🗑️</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              );
+            }}
+          />
+        )}
+      </View>
+    );
+  }
+
+  const renderEventCard = ({ item }: { item: Event }) => {
+    const isExpanded = expandedId === item.id;
+    const statusMeta = STATUS_META[item.status] || STATUS_META[EVENT_STATUS.PUBLISHED];
+    const participantCount = (item.katilimcilar || []).length;
+    const kontenjan = item.kontenjan ?? null;
+
+    return (
+      <View
+        className={`rounded-2xl mb-3 border overflow-hidden ${
+          isExpanded ? "bg-slate-800 border-indigo-500/50" : "bg-slate-800 border-slate-700"
+        }`}
+      >
+        <TouchableOpacity onPress={() => handleToggleDetail(item)} activeOpacity={0.85}>
+          {!!item.gorselUrl && (
+            <Image
+              source={{ uri: item.gorselUrl }}
+              className="w-full h-32 bg-slate-700"
+              resizeMode="cover"
+            />
+          )}
+
+          <View className="p-4">
+            <View className="flex-row items-center justify-between mb-1.5">
+              <View className="flex-row items-center gap-2 flex-1 mr-2">
+                <View className={`px-2 py-0.5 rounded ${statusMeta.bg}`}>
+                  <Text className={`text-[10px] font-bold ${statusMeta.text}`}>
+                    {statusMeta.label}
+                  </Text>
+                </View>
+                {!!item.club_ad && (
+                  <Text className="text-slate-500 text-[10px] flex-1" numberOfLines={1}>
+                    {item.club_ad}
+                  </Text>
+                )}
+              </View>
+              <Text className="text-slate-400 text-[11px] font-bold">{isExpanded ? "▲" : "▼"}</Text>
+            </View>
+
+            <Text className="text-white font-bold text-base" numberOfLines={2}>
+              {item.baslik}
+            </Text>
+
+            {!!item.aciklama && (
+              <Text className="text-slate-400 text-xs mt-1 leading-4" numberOfLines={2}>
+                {item.aciklama}
+              </Text>
+            )}
+
+            <View className="mt-2">
+              <Text className="text-slate-400 text-xs">📅 {formatEventDate(item.tarih)}</Text>
+              <Text className="text-slate-400 text-xs mt-0.5">
+                📍 {item.konum || "Konum belirtilmedi"}
+              </Text>
+              <Text className="text-indigo-300 text-xs mt-1">
+                👥 {participantCount} başvuru
+                {kontenjan !== null ? ` / ${kontenjan} kontenjan` : ""}
+              </Text>
+            </View>
+
+            {isExpanded && (
+              <View className="mt-3 pt-3 border-t border-slate-700">
+                {detailLoading ? (
+                  <ActivityIndicator color="#6366f1" className="my-4" />
+                ) : (
+                  <>
+                    <View className="flex-row gap-2 mb-3">
+                      <View className="flex-1 bg-slate-900 rounded-xl p-2.5 items-center">
+                        <Text className="text-slate-400 text-[10px]">Başvuru</Text>
+                        <Text className="text-white font-bold text-base">
+                          {applications.length}
+                        </Text>
+                      </View>
+                      <View className="flex-1 bg-emerald-500/10 border border-emerald-500/25 rounded-xl p-2.5 items-center">
+                        <Text className="text-emerald-300 text-[10px]">Katılan</Text>
+                        <Text className="text-emerald-300 font-bold text-base">
+                          {attendanceRecords.length}
+                        </Text>
+                      </View>
+                      <View className="flex-1 bg-rose-500/10 border border-rose-500/25 rounded-xl p-2.5 items-center">
+                        <Text className="text-rose-300 text-[10px]">Gelmedi</Text>
+                        <Text className="text-rose-300 font-bold text-base">
+                          {absentApplications.length}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <View className="flex-row bg-slate-900 p-1 rounded-lg mb-1">
+                      {DETAIL_TABS.map((detailItem) => (
+                        <TouchableOpacity
+                          key={detailItem.key}
+                          onPress={() => setDetailTab(detailItem.key)}
+                          className={`flex-1 py-2 rounded-md items-center ${
+                            detailTab === detailItem.key ? "bg-indigo-600" : ""
+                          }`}
+                        >
+                          <Text
+                            className={`text-[10px] font-bold ${
+                              detailTab === detailItem.key ? "text-white" : "text-slate-400"
+                            }`}
+                          >
+                            {detailItem.label}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+
+                    <View className="bg-slate-900/60 rounded-xl px-3 py-1">
+                      {detailTab === "applications" &&
+                        (applications.length === 0 ? (
+                          <DetailEmpty text="Henüz başvuru yok." />
+                        ) : (
+                          applications.map((app) => (
+                            <PersonRow key={app.user_id} name={app.ad_soyad} email={app.email} />
+                          ))
+                        ))}
+
+                      {detailTab === "attended" &&
+                        (attendanceRecords.length === 0 ? (
+                          <DetailEmpty text="Henüz yoklama alınmadı." />
+                        ) : (
+                          attendanceRecords.map((record) => (
+                            <PersonRow
+                              key={record.id}
+                              name={record.user_ad}
+                              email={record.user_email}
+                              meta={formatShortDateTime(record.zaman_damgasi)}
+                            />
+                          ))
+                        ))}
+
+                      {detailTab === "absent" &&
+                        (absentApplications.length === 0 ? (
+                          <DetailEmpty text="Gelmeyen katılımcı yok." />
+                        ) : (
+                          absentApplications.map((app) => (
+                            <PersonRow key={app.user_id} name={app.ad_soyad} email={app.email} />
+                          ))
+                        ))}
+                    </View>
+                  </>
+                )}
+              </View>
+            )}
+          </View>
+        </TouchableOpacity>
+
+        {!isAdminView && (
+          <View className="flex-row gap-2 px-4 pb-4">
+            {item.status !== EVENT_STATUS.CANCELLED && (
+              <TouchableOpacity
+                onPress={() => setAttendanceTarget({ id: item.id, title: item.baslik })}
+                className="flex-1 bg-emerald-500/15 border border-emerald-500/30 py-2.5 rounded-lg items-center active:opacity-80"
+              >
+                <Text className="text-emerald-400 text-[11px] font-bold">📷 Yoklama Al</Text>
+              </TouchableOpacity>
+            )}
+
+            <TouchableOpacity
+              onPress={() => setEditingEventId(item.id)}
+              className="flex-1 bg-slate-700 border border-slate-600 py-2.5 rounded-lg items-center active:opacity-80"
+            >
+              <Text className="text-slate-100 text-[11px] font-bold">✏️ Düzenle</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={() => handleDelete(item)}
+              className="bg-rose-500/15 border border-rose-500/30 px-3.5 py-2.5 rounded-lg items-center active:opacity-80"
+            >
+              <Text className="text-rose-400 text-[11px] font-bold">🗑️</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+      </View>
+    );
   };
 
   return (
-    <ScrollView className="flex-1 bg-slate-900 px-4 pt-4" showsVerticalScrollIndicator={false}>
-      <TouchableOpacity onPress={onBack} className="mb-4">
-        <Text className="text-indigo-400 font-semibold">← Menüye Dön</Text>
-      </TouchableOpacity>
-
-      <Text className="text-2xl font-bold text-white mb-4">🗓️ Etkinlik Yönetimi</Text>
-
-      {isAdminView && (
-        <View className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 mb-4">
-          <Text className="text-amber-400 text-[11px] font-bold">🛡️ Salt Görüntüleme</Text>
-          <Text className="text-slate-400 text-[11px] mt-1 leading-4">
-            Sistem yöneticisi olarak kulüp etkinliği oluşturamaz veya silemezsiniz. Mevcut
-            etkinlikleri ve başvuruları inceleyebilirsiniz.
+    <View className="flex-1 bg-slate-900">
+      <View className="px-4 pt-4">
+        <View className="flex-row items-center justify-end mb-3">
+          <Text
+            className="text-slate-400 text-[11px] font-bold uppercase flex-1 text-right"
+            numberOfLines={1}
+          >
+            {clubName}
           </Text>
         </View>
-      )}
 
-      {!isAdminView && (
-        <Card className="mb-6 border border-purple-500/40">
-          <Input
-            label="Etkinlik Başlığı"
-            placeholder="Örn: Yapay Zeka Atölyesi"
-            value={eventTitle}
-            onChangeText={setEventTitle}
-          />
-
-          {/* Klavye Rakam Modu Zorlaması */}
-          <Input
-            label="Tarih ve Saat (Sadece Rakam)"
-            placeholder="Örn: 2026-11-15 14:00 veya 15.11.2026 14:00"
-            value={eventDateTime}
-            onChangeText={handleDateChange}
-            keyboardType="numbers-and-punctuation"
-          />
-
-          <Input
-            label="Konum / Salon"
-            placeholder="Örn: D-Block Konferans Salonu"
-            value={eventLocation}
-            onChangeText={setEventLocation}
-          />
-          <Input
-            label="Kontenjan (Opsiyonel)"
-            placeholder="Limitsiz için boş bırakın"
-            keyboardType="numeric"
-            value={eventQuota}
-            onChangeText={setEventQuota}
-          />
-          <Input
-            label="Açıklama"
-            placeholder="Etkinlik akışı..."
-            value={eventDesc}
-            onChangeText={setEventDesc}
-            multiline
-          />
-
-          <View className="flex-row gap-2 mt-2">
+        {!isAdminView && (
+          <View className="flex-row items-center gap-3 mb-4">
             <TouchableOpacity
-              onPress={() => handleCreateEvent(true)}
-              disabled={eventCreating}
-              className="flex-1 bg-slate-800 border border-slate-700 py-3 rounded-xl items-center"
+              onPress={() => setMode("drafts")}
+              activeOpacity={0.7}
+              className="flex-1 bg-slate-800 border border-slate-700 py-3.5 rounded-xl items-center justify-center"
             >
-              <Text className="text-slate-300 font-bold text-xs">Taslak Kaydet</Text>
+              <Text className="text-slate-200 font-bold text-xs">
+                📋 Taslaklar{drafts.length > 0 ? ` (${drafts.length})` : ""}
+              </Text>
             </TouchableOpacity>
+
             <TouchableOpacity
-              onPress={() => handleCreateEvent(false)}
-              disabled={eventCreating}
-              className="flex-1 bg-purple-600 py-3 rounded-xl items-center"
+              onPress={() => setMode("create")}
+              activeOpacity={0.7}
+              className="flex-1 bg-indigo-600 py-3.5 rounded-xl items-center justify-center shadow-md"
             >
-              {eventCreating ? (
-                <ActivityIndicator color="#ffffff" size="small" />
-              ) : (
-                <Text className="text-white font-bold text-xs">Etkinliği Yayınla</Text>
-              )}
+              <Text className="text-white font-bold text-xs">+ Yeni Etkinlik</Text>
             </TouchableOpacity>
           </View>
-        </Card>
-      )}
+        )}
 
-      <Text className="text-base font-bold text-white mb-2">
-        Kulüp Etkinlikleri ({events.length})
-      </Text>
-      {loadingEvents ? (
-        <ActivityIndicator color="#8b5cf6" />
-      ) : (
-        events.map((ev, idx) => {
-          const title = ev.baslik || "İsimsiz Etkinlik";
-          const desc = ev.aciklama || "";
-          const status = ev.status;
+        <Text className="text-2xl font-bold text-white">🗓️ Etkinlik Yönetimi</Text>
+        <Text className="text-slate-400 text-xs mt-0.5">
+          Etkinlik oluşturun, başvuruları ve yoklamayı yönetin
+        </Text>
 
-          return (
-            <View
-              key={ev.id || idx.toString()}
-              className="bg-slate-800 p-3.5 rounded-xl mb-3 border border-slate-700"
-            >
-              <View className="flex-row justify-between items-start mb-1.5">
-                <Text className="text-white font-bold text-sm flex-1 mr-2">{title}</Text>
-                <Text className="text-purple-400 text-[10px] font-bold uppercase">{status}</Text>
-              </View>
-              {!!desc && <Text className="text-slate-400 text-xs mb-2">{desc}</Text>}
-              <View className="flex-row gap-1.5 justify-end items-center pt-1 border-t border-slate-700/50">
-                <TouchableOpacity
-                  onPress={() => handleViewApplications(ev.id, title)}
-                  className="bg-indigo-600/80 px-2.5 py-1.5 rounded-lg mr-auto"
-                >
-                  <Text className="text-white text-[10px] font-bold">📋 Başvuruları Gör</Text>
-                </TouchableOpacity>
-                {!isAdminView && (
-                  <TouchableOpacity
-                    onPress={() => handleDeleteEvent(ev.id, title)}
-                    className="bg-rose-950/60 border border-rose-600/60 px-2 py-1.5 rounded-lg"
-                  >
-                    <Text className="text-rose-400 text-[10px] font-bold">Sil</Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-            </View>
-          );
-        })
-      )}
-
-      <Modal visible={appModalVisible} transparent animationType="fade">
-        <View className="flex-1 bg-black/75 justify-center px-4">
-          <View className="bg-slate-800 p-5 rounded-2xl border border-slate-700 max-h-[80%]">
-            <View className="flex-row justify-between items-center mb-3">
-              <Text className="text-white font-bold text-sm">{selectedEventTitle}</Text>
-              <TouchableOpacity
-                onPress={() => setAppModalVisible(false)}
-                className="bg-slate-700 p-1.5 rounded-full"
-              >
-                <Text className="text-slate-300 font-bold text-xs">✕</Text>
-              </TouchableOpacity>
-            </View>
-            {loadingApps ? (
-              <ActivityIndicator color="#6366f1" className="py-6" />
-            ) : selectedEventApps.length === 0 ? (
-              <Text className="text-slate-400 text-xs text-center py-6">Başvuru yok.</Text>
-            ) : (
-              <ScrollView>
-                {selectedEventApps.map((app, index) => (
-                  <View
-                    key={app.user_id}
-                    className="bg-slate-900 p-3 rounded-xl mb-2 border border-slate-700"
-                  >
-                    <Text className="text-white font-bold text-xs">
-                      #{index + 1} {app.ad_soyad || "Kullanıcı"}
-                    </Text>
-                    <Text className="text-slate-400 text-[10px]">{app.email}</Text>
-                  </View>
-                ))}
-              </ScrollView>
-            )}
+        {isAdminView && (
+          <View className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 mt-4">
+            <Text className="text-amber-400 text-[11px] font-bold">🛡️ Salt Görüntüleme</Text>
+            <Text className="text-slate-400 text-[11px] mt-1 leading-4">
+              Sistem yöneticisi olarak kulüp etkinliği oluşturamaz veya silemezsiniz. Mevcut
+              etkinlikleri, başvuruları ve yoklama kayıtlarını inceleyebilirsiniz.
+            </Text>
           </View>
+        )}
+
+        <View className="flex-row bg-slate-800 p-1 rounded-xl mt-4 mb-4">
+          <TouchableOpacity
+            onPress={() => setTab("upcoming")}
+            className={`flex-1 py-2.5 rounded-lg items-center ${
+              tab === "upcoming" ? "bg-indigo-600" : ""
+            }`}
+          >
+            <Text
+              className={`font-semibold text-xs ${
+                tab === "upcoming" ? "text-white" : "text-slate-400"
+              }`}
+            >
+              Yaklaşan Etkinlikler
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => setTab("past")}
+            className={`flex-1 py-2.5 rounded-lg items-center ${
+              tab === "past" ? "bg-indigo-600" : ""
+            }`}
+          >
+            <Text
+              className={`font-semibold text-xs ${tab === "past" ? "text-white" : "text-slate-400"}`}
+            >
+              Etkinlik Geçmişi
+            </Text>
+          </TouchableOpacity>
         </View>
-      </Modal>
-    </ScrollView>
+      </View>
+
+      {loading ? (
+        <ActivityIndicator size="large" color="#6366f1" className="mt-10" />
+      ) : (
+        <FlatList
+          data={visibleEvents}
+          keyExtractor={(item) => item.id}
+          renderItem={renderEventCard}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              tintColor="#6366f1"
+              onRefresh={() => {
+                setRefreshing(true);
+                loadEvents(false);
+              }}
+            />
+          }
+          ListEmptyComponent={
+            <View className="items-center justify-center py-16">
+              <Text className="text-4xl mb-3">📅</Text>
+              <Text className="text-white font-bold text-base">
+                {tab === "upcoming" ? "Yaklaşan etkinlik yok" : "Geçmiş etkinlik yok"}
+              </Text>
+              <Text className="text-slate-400 text-xs text-center mt-1">
+                {tab === "upcoming"
+                  ? "Yeni bir kulüp etkinliği oluşturduğunuzda burada görünecek."
+                  : "Tarihi geçen etkinlikler burada listelenir."}
+              </Text>
+            </View>
+          }
+        />
+      )}
+    </View>
   );
 }

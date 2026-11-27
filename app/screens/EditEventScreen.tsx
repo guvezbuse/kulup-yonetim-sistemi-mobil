@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -6,9 +6,7 @@ import {
   TouchableOpacity,
   Alert,
   ActivityIndicator,
-  BackHandler,
   ScrollView,
-  SafeAreaView,
 } from "react-native";
 import { Timestamp } from "firebase/firestore";
 import { getEventById, updateEvent } from "../services/eventService";
@@ -24,15 +22,17 @@ interface EditEventScreenProps {
       eventId?: string;
     };
   };
+  // Kulüp yönetim panelinden açıldığında hedef kitle seçimi gizlenir;
+  // etkinlik her zaman kulüp üyelerine yönelik kalır.
+  clubMode?: boolean;
 }
 
-const AUDIENCE_OPTIONS: { label: string; value: TargetAudience }[] = [
-  { label: "Genel", value: TARGET_AUDIENCE.EVERYONE },
-  { label: "Admin", value: TARGET_AUDIENCE.ALL_ADMINS },
-  { label: "Yönetici", value: TARGET_AUDIENCE.ALL_MANAGERS },
-];
-
-export default function EditEventScreen({ onBack, navigation, route }: EditEventScreenProps) {
+export default function EditEventScreen({
+  onBack,
+  navigation,
+  route,
+  clubMode = false,
+}: EditEventScreenProps) {
   const eventId = route?.params?.eventId;
 
   const [baslik, setBaslik] = useState("");
@@ -43,6 +43,7 @@ export default function EditEventScreen({ onBack, navigation, route }: EditEvent
   const [gorselUrl, setGorselUrl] = useState("");
   const [hedefKitle, setHedefKitle] = useState<TargetAudience>(TARGET_AUDIENCE.EVERYONE);
   const [status, setStatus] = useState<EventStatus>(EVENT_STATUS.PUBLISHED);
+  const [isClubEvent, setIsClubEvent] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -66,8 +67,11 @@ export default function EditEventScreen({ onBack, navigation, route }: EditEvent
         setAciklama(event.aciklama || "");
         setKonum(event.konum || "");
         setGorselUrl(event.gorselUrl || "");
-        setHedefKitle(event.hedef_kitle || TARGET_AUDIENCE.EVERYONE);
+        setHedefKitle(
+          clubMode ? TARGET_AUDIENCE.CLUB_MEMBERS : event.hedef_kitle || TARGET_AUDIENCE.EVERYONE,
+        );
         setStatus(event.status || EVENT_STATUS.PUBLISHED);
+        setIsClubEvent(Boolean(event.club_id));
         setKontenjan(
           event.kontenjan !== null && event.kontenjan !== undefined ? String(event.kontenjan) : "",
         );
@@ -96,16 +100,7 @@ export default function EditEventScreen({ onBack, navigation, route }: EditEvent
     };
 
     loadEvent();
-  }, [eventId]);
-
-  useEffect(() => {
-    const backAction = () => {
-      handleGoBack();
-      return true;
-    };
-    const backHandler = BackHandler.addEventListener("hardwareBackPress", backAction);
-    return () => backHandler.remove();
-  }, []);
+  }, [eventId, clubMode]);
 
   const handleGoBack = () => {
     if (onBack) {
@@ -114,6 +109,22 @@ export default function EditEventScreen({ onBack, navigation, route }: EditEvent
       navigation.goBack();
     }
   };
+
+  // Kulüp etkinliklerinde "Kulüp Üyeleri" hedefi de seçilebilir olmalı;
+  // aksi hâlde mevcut değer ekranda hiç seçili görünmez.
+  const audienceOptions = useMemo(() => {
+    const options: { label: string; value: TargetAudience }[] = [
+      { label: "Genel", value: TARGET_AUDIENCE.EVERYONE },
+      { label: "Admin", value: TARGET_AUDIENCE.ALL_ADMINS },
+      { label: "Yönetici", value: TARGET_AUDIENCE.ALL_MANAGERS },
+    ];
+
+    if (isClubEvent) {
+      options.push({ label: "Kulüp Üyeleri", value: TARGET_AUDIENCE.CLUB_MEMBERS });
+    }
+
+    return options;
+  }, [isClubEvent]);
 
   const convertToDateObject = (input: string): Date | null => {
     const trimmed = input.trim();
@@ -128,6 +139,7 @@ export default function EditEventScreen({ onBack, navigation, route }: EditEvent
       const year = parseInt(parts[2], 10);
       const hour = parts[3] ? parseInt(parts[3], 10) : 0;
       const minute = parts[4] ? parseInt(parts[4], 10) : 0;
+
       d = new Date(year, month, day, hour, minute);
       if (!isNaN(d.getTime())) return d;
     }
@@ -157,7 +169,7 @@ export default function EditEventScreen({ onBack, navigation, route }: EditEvent
         tarih: Timestamp.fromDate(eventDateObj),
         kontenjan: kontenjan.trim() ? parseInt(kontenjan, 10) : null,
         gorselUrl: gorselUrl.trim(),
-        hedef_kitle: hedefKitle,
+        hedef_kitle: clubMode ? TARGET_AUDIENCE.CLUB_MEMBERS : hedefKitle,
         status,
       });
 
@@ -180,46 +192,72 @@ export default function EditEventScreen({ onBack, navigation, route }: EditEvent
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-slate-900">
+    <View className="flex-1 bg-slate-900">
       <ScrollView
         className="flex-1 px-4 py-4"
         contentContainerStyle={{ paddingBottom: 40 }}
         showsVerticalScrollIndicator={false}
+        // Klavye açıkken butonlara ilk dokunuşun yutulmasını engeller.
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
       >
-        {/* Ortalanmış Başlık (Geri Dön Butonu Kaldırıldı) */}
-        <View className="items-center mb-6 pt-2">
-          <Text className="text-white font-bold text-lg">Etkinliği Düzenle</Text>
+        <View className="flex-row items-center mb-6">
+          <View className="w-9" />
+          <Text className="text-white font-bold text-lg text-center flex-1" numberOfLines={1}>
+            Etkinliği Düzenle
+          </Text>
+          <TouchableOpacity
+            onPress={handleGoBack}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Vazgeç"
+            className="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 items-center justify-center"
+          >
+            <Text className="text-slate-300 text-base font-bold">✕</Text>
+          </TouchableOpacity>
         </View>
 
-        {/* Form İçerik Grubu */}
-        <View className="space-y-5">
-          {/* Hedef Kitle */}
-          <View>
-            <Text className="text-slate-300 text-xs font-semibold mb-2">Hedef Kitle</Text>
-            <View className="flex-row gap-2">
-              {AUDIENCE_OPTIONS.map((item) => (
-                <TouchableOpacity
-                  key={item.value}
-                  onPress={() => setHedefKitle(item.value)}
-                  className={`flex-1 py-3 px-3 rounded-xl border items-center ${
-                    hedefKitle === item.value
-                      ? "bg-indigo-600 border-indigo-500 shadow-md"
-                      : "bg-slate-800 border-slate-700"
-                  }`}
-                >
-                  <Text className="text-white text-xs font-semibold">{item.label}</Text>
-                </TouchableOpacity>
-              ))}
+        <View className="gap-4">
+          {/* Hedef Kitle — yalnızca sistem yöneticisi düzenlemesinde gösterilir */}
+          {!clubMode && (
+            <View>
+              <Text className="text-slate-300 text-xs font-semibold mb-2">Hedef Kitle</Text>
+              <View className="flex-row flex-wrap gap-2">
+                {audienceOptions.map((item) => {
+                  const isSelected = hedefKitle === item.value;
+
+                  return (
+                    <TouchableOpacity
+                      key={item.value}
+                      onPress={() => setHedefKitle(item.value)}
+                      activeOpacity={0.7}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: isSelected }}
+                      className={`py-3 px-3 rounded-xl border items-center ${
+                        isSelected
+                          ? "bg-indigo-600 border-indigo-500"
+                          : "bg-slate-800 border-slate-700"
+                      }`}
+                      style={{ minWidth: "30%", flexGrow: 1 }}
+                    >
+                      <Text className="text-white text-xs font-semibold">{item.label}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
             </View>
-          </View>
+          )}
 
           {/* Durum (Yayınla / Taslak) */}
           <View className="flex-row gap-3">
             <TouchableOpacity
               onPress={() => setStatus(EVENT_STATUS.PUBLISHED)}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityState={{ selected: status === EVENT_STATUS.PUBLISHED }}
               className={`flex-1 py-3 rounded-xl border items-center ${
                 status === EVENT_STATUS.PUBLISHED
-                  ? "bg-emerald-600 border-emerald-500 shadow-md"
+                  ? "bg-emerald-600 border-emerald-500"
                   : "bg-slate-800 border-slate-700"
               }`}
             >
@@ -227,9 +265,12 @@ export default function EditEventScreen({ onBack, navigation, route }: EditEvent
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => setStatus(EVENT_STATUS.DRAFT)}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityState={{ selected: status === EVENT_STATUS.DRAFT }}
               className={`flex-1 py-3 rounded-xl border items-center ${
                 status === EVENT_STATUS.DRAFT
-                  ? "bg-amber-600 border-amber-500 shadow-md"
+                  ? "bg-amber-600 border-amber-500"
                   : "bg-slate-800 border-slate-700"
               }`}
             >
@@ -321,7 +362,8 @@ export default function EditEventScreen({ onBack, navigation, route }: EditEvent
         <TouchableOpacity
           onPress={handleUpdate}
           disabled={saving}
-          className="bg-indigo-600 py-3.5 rounded-xl items-center mt-8 shadow-lg active:opacity-90"
+          activeOpacity={0.8}
+          className="bg-indigo-600 py-3.5 rounded-xl items-center mt-8"
         >
           {saving ? (
             <ActivityIndicator color="#fff" size="small" />
@@ -330,6 +372,6 @@ export default function EditEventScreen({ onBack, navigation, route }: EditEvent
           )}
         </TouchableOpacity>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }

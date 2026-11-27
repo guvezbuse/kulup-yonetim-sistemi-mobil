@@ -16,6 +16,7 @@ import { LoginScreen } from "./screens/LoginScreen";
 import { RegisterScreen } from "./screens/RegisterScreen";
 import { ForgotPasswordScreen } from "./screens/ForgotPasswordScreen";
 import ClubsScreen from "./screens/ClubsScreen";
+import HomeScreen from "./screens/HomeScreen";
 import CreateEventScreen from "./screens/admin/CreateEventScreen";
 import EditEventScreen from "./screens/EditEventScreen";
 import ClubManageScreen from "./screens/club-manage/ClubManageScreen";
@@ -27,8 +28,6 @@ import MemberIdCardScreen from "./screens/MemberIdCardScreen";
 import EventsScreen from "./screens/EventsScreen";
 import DraftsScreen from "./screens/DraftsScreen";
 import AttendanceScreen from "./screens/AttendanceScreen";
-import MyClubsScreen from "./screens/MyClubsScreen";
-import EventHistoryScreen from "./screens/EventHistoryScreen";
 import NotificationsScreen from "./screens/NotificationsScreen";
 import AnnouncementsScreen from "./screens/AnnouncementsScreen";
 import ManageUsersScreen from "./screens/admin/ManageUsersScreen";
@@ -47,6 +46,7 @@ type ScreenType =
   | "register"
   | "forgot-password"
   | "accept-invite"
+  | "home"
   | "profile"
   | "edit-profile"
   | "id-card"
@@ -57,8 +57,6 @@ type ScreenType =
   | "attendance"
   | "create-event"
   | "edit-event"
-  | "my-clubs"
-  | "event-history"
   | "notifications"
   | "manage-users"
   | "manage-club"
@@ -68,36 +66,35 @@ type ScreenType =
 type NotificationTargetInfo = Pick<NotificationItem, "hedef_id" | "club_id">;
 
 // Alt sekmelerin soldan sağa sırası. Kaydırma hareketi bu sırayı takip eder.
-const TAB_SCREENS = ["profile", "clubs", "announcements", "events", "notifications"] as const;
+const TAB_SCREENS = ["home", "clubs", "events", "announcements", "profile"] as const;
 
 type TabScreen = (typeof TAB_SCREENS)[number];
 
 const TAB_ITEMS: { screen: TabScreen; label: string; icon: string }[] = [
-  { screen: "profile", label: "Profil", icon: "👤" },
+  { screen: "home", label: "Ana Sayfa", icon: "🏠" },
   { screen: "clubs", label: "Kulüpler", icon: "🏛️" },
-  { screen: "announcements", label: "Duyurular", icon: "📢" },
   { screen: "events", label: "Etkinlikler", icon: "📅" },
-  { screen: "notifications", label: "Bildirimler", icon: "🔔" },
+  { screen: "announcements", label: "Duyurular", icon: "📢" },
+  { screen: "profile", label: "Profil", icon: "👤" },
 ];
 
 // Detay ekranlarında da ilgili alt sekme aktif görünsün.
 const TAB_BY_SCREEN: Partial<Record<ScreenType, TabScreen>> = {
-  profile: "profile",
-  "edit-profile": "profile",
-  "my-clubs": "profile",
-  "event-history": "profile",
-  "id-card": "profile",
-  "manage-users": "profile",
+  home: "home",
+  notifications: "home",
   clubs: "clubs",
   "club-detail": "clubs",
   "manage-club": "clubs",
-  announcements: "announcements",
   events: "events",
   drafts: "events",
   attendance: "events",
   "create-event": "events",
   "edit-event": "events",
-  notifications: "notifications",
+  announcements: "announcements",
+  profile: "profile",
+  "edit-profile": "profile",
+  "id-card": "profile",
+  "manage-users": "profile",
 };
 
 export default function App() {
@@ -110,6 +107,8 @@ export default function App() {
   // Bildirimden belirli bir karta gitmek için odak kimlikleri.
   const [focusEventId, setFocusEventId] = useState("");
   const [focusAnnouncementId, setFocusAnnouncementId] = useState("");
+  // Bildirimden kulüp yönetimine gidildiğinde doğrudan açılacak sekme.
+  const [manageClubInitialTab, setManageClubInitialTab] = useState<"menu" | "members">("menu");
 
   const user = useAuthStore((state) => state.user);
   const initializeAuthListener = useAuthStore((state) => state.initializeAuthListener);
@@ -143,7 +142,7 @@ export default function App() {
   // Oturum durumuna göre başlangıç ekranını eşitle
   useEffect(() => {
     if (user && AUTH_SCREENS.includes(currentScreen)) {
-      setScreenHistory(["clubs"]);
+      setScreenHistory(["home"]);
     } else if (
       !user &&
       !AUTH_SCREENS.includes(currentScreen) &&
@@ -163,6 +162,27 @@ export default function App() {
       setScreenHistory((prev) => prev.slice(0, -1));
       return true;
     }
+
+    // Sekme kökündeyken geri tuşu ana sayfaya döner.
+    if (currentScreen !== "home" && (TAB_SCREENS as readonly string[]).includes(currentScreen)) {
+      setScreenHistory(["home"]);
+      return true;
+    }
+
+    // Ana sayfada geri tuşu uygulamayı doğrudan kapatmak yerine onay ister.
+    if (currentScreen === "home") {
+      Alert.alert(
+        "Uygulama kapatılsın mı?",
+        undefined,
+        [
+          { text: "İptal", style: "cancel" },
+          { text: "Çıkış", style: "destructive", onPress: () => BackHandler.exitApp() },
+        ],
+        { cancelable: true },
+      );
+      return true;
+    }
+
     return false;
   };
 
@@ -172,21 +192,34 @@ export default function App() {
       const pushScreen = (screen: ScreenType) => {
         setScreenHistory((prev) => (prev[prev.length - 1] === screen ? prev : [...prev, screen]));
       };
-
       if (target === "events") {
         setFocusAnnouncementId("");
         setFocusEventId(item.hedef_id || "");
         pushScreen("events");
         return;
       }
-
       if (target === "announcements") {
         setFocusEventId("");
         setFocusAnnouncementId(item.hedef_id || "");
         pushScreen("announcements");
         return;
       }
-
+      // Üyelik başvurusu bildirimi: ilgili kulübün onay sayfasını aç.
+      if (target === "manage-members" && item.club_id) {
+        try {
+          const club = await clubService.getClubById(item.club_id);
+          if (club) {
+            setSelectedClub(club);
+            setManageClubInitialTab("members");
+            pushScreen("manage-club");
+            return;
+          }
+        } catch (error) {
+          console.log("Bildirimden kulüp yönetimi açılamadı:", error);
+        }
+        pushScreen("clubs");
+        return;
+      }
       // Üyelik / başvuru / davet bildirimlerinde kulüp detayına git.
       if (item.club_id) {
         try {
@@ -200,7 +233,6 @@ export default function App() {
           console.log("Bildirimden kulüp açılamadı:", error);
         }
       }
-
       pushScreen("clubs");
     },
     [],
@@ -227,7 +259,7 @@ export default function App() {
   }, [screenHistory]);
 
   const handleLoginSuccess = () => {
-    setScreenHistory(["clubs"]);
+    setScreenHistory(["home"]);
   };
 
   const handleLogout = () => {
@@ -313,30 +345,35 @@ export default function App() {
           <InviteAcceptScreen onSuccess={goBack} onCancel={goBack} />
         )}
 
+        {currentScreen === "home" && (
+          <HomeScreen
+            unreadCount={unreadCount}
+            onOpenNotifications={() => navigateTo("notifications")}
+            onOpenAnnouncements={() => openTab("announcements")}
+            onOpenClubs={() => openTab("clubs")}
+            onOpenEvents={() => openTab("events")}
+            onOpenEvent={(eventId: string) => {
+              setFocusAnnouncementId("");
+              setFocusEventId(eventId);
+              setScreenHistory(["events"]);
+            }}
+            onOpenClub={(club) => {
+              setSelectedClub(club);
+              navigateTo("club-detail");
+            }}
+            onOpenManageUsers={() => navigateTo("manage-users")}
+          />
+        )}
+
         {currentScreen === "profile" && (
           <ProfileScreen
-            onOpenManageUsers={() => navigateTo("manage-users")}
             onOpenIdCard={() => navigateTo("id-card")}
             onEditProfile={() => navigateTo("edit-profile")}
-            onOpenMyClubs={() => navigateTo("my-clubs")}
-            onOpenEventHistory={() => navigateTo("event-history")}
             onLogout={handleLogout}
           />
         )}
 
         {currentScreen === "edit-profile" && <EditProfileScreen onBack={goBack} />}
-
-        {currentScreen === "my-clubs" && (
-          <MyClubsScreen
-            onBack={goBack}
-            onSelectClub={(club: Club) => {
-              setSelectedClub(club);
-              navigateTo("club-detail");
-            }}
-          />
-        )}
-
-        {currentScreen === "event-history" && <EventHistoryScreen onBack={goBack} />}
 
         {currentScreen === "id-card" && <MemberIdCardScreen onBack={goBack} />}
 
@@ -350,14 +387,20 @@ export default function App() {
             }}
             onManageClub={(club: Club) => {
               setSelectedClub(club);
+              setManageClubInitialTab("menu");
               navigateTo("manage-club");
+            }}
+            onOpenAttendance={(eventId: string, eventTitle: string) => {
+              setAttendanceEventId(eventId);
+              setAttendanceEventTitle(eventTitle);
+              navigateTo("attendance");
             }}
           />
         )}
 
         {currentScreen === "announcements" && (
           <AnnouncementsScreen
-            onBack={goBack}
+            onBack={screenHistory.length > 1 ? goBack : undefined}
             focusAnnouncementId={focusAnnouncementId}
             onFocusConsumed={() => setFocusAnnouncementId("")}
           />
@@ -429,12 +472,20 @@ export default function App() {
           <ClubDetailScreen
             club={selectedClub}
             onBack={goBack}
-            onManage={() => navigateTo("manage-club")}
+            onManage={() => {
+              setManageClubInitialTab("menu");
+              navigateTo("manage-club");
+            }}
           />
         )}
 
         {currentScreen === "manage-club" && selectedClub && (
-          <ClubManageScreen clubId={selectedClub.id} clubName={selectedClub.ad} onBack={goBack} />
+          <ClubManageScreen
+            clubId={selectedClub.id}
+            clubName={selectedClub.ad}
+            initialTab={manageClubInitialTab}
+            onBack={goBack}
+          />
         )}
       </View>
 
@@ -471,27 +522,6 @@ export default function App() {
               >
                 <View>
                   <Text style={{ fontSize: 18, opacity: isActive ? 1 : 0.55 }}>{item.icon}</Text>
-
-                  {item.screen === "notifications" && unreadCount > 0 && (
-                    <View
-                      style={{
-                        position: "absolute",
-                        top: -3,
-                        right: -10,
-                        minWidth: 16,
-                        height: 16,
-                        paddingHorizontal: 4,
-                        borderRadius: 8,
-                        backgroundColor: "#ef4444",
-                        alignItems: "center",
-                        justifyContent: "center",
-                      }}
-                    >
-                      <Text style={{ color: "#ffffff", fontSize: 9, fontWeight: "700" }}>
-                        {unreadCount > 9 ? "9+" : unreadCount}
-                      </Text>
-                    </View>
-                  )}
                 </View>
 
                 <Text

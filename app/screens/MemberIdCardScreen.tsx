@@ -1,5 +1,5 @@
 import React from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import { Text, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 import { buildAttendanceQrValue } from "../lib/attendanceQr";
 import { Card } from "../components/Card";
@@ -20,9 +20,6 @@ export default function MemberIdCardScreen({ onBack }: MemberIdCardScreenProps) 
   if (isAdmin) {
     return (
       <View className="flex-1 bg-slate-900 px-4 pt-4">
-        <TouchableOpacity onPress={onBack} className="mb-6">
-          <Text className="text-indigo-400 font-semibold">← Geri Dön</Text>
-        </TouchableOpacity>
         <View className="flex-1 items-center justify-center">
           <Text className="text-4xl mb-3">🔒</Text>
           <Text className="text-white font-bold text-lg">Üyelere Özel Ekran</Text>
@@ -36,10 +33,7 @@ export default function MemberIdCardScreen({ onBack }: MemberIdCardScreenProps) 
 
   return (
     <View className="flex-1 bg-slate-900 px-4 pt-4">
-      <View className="flex-row justify-between items-center mb-6">
-        <TouchableOpacity onPress={onBack}>
-          <Text className="text-indigo-400 font-semibold">← Geri Dön</Text>
-        </TouchableOpacity>
+      <View className="flex-row justify-end items-center mb-6">
         <Text className="text-slate-400 text-xs font-bold uppercase">Dijital Kimlik</Text>
       </View>
 

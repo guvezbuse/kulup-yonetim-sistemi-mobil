@@ -100,10 +100,7 @@ export default function MyClubsScreen({ onBack, onSelectClub }: MyClubsScreenPro
 
   return (
     <View className="flex-1 bg-slate-900 p-4">
-      <View className="flex-row items-center justify-between mb-4">
-        <TouchableOpacity onPress={onBack}>
-          <Text className="text-indigo-400 font-semibold">← Geri Dön</Text>
-        </TouchableOpacity>
+      <View className="flex-row items-center justify-end mb-4">
         <View className="bg-indigo-500/15 border border-indigo-500/30 px-3 py-1 rounded-full">
           <Text className="text-indigo-300 text-[11px] font-bold">{clubs.length} kulüp</Text>
         </View>

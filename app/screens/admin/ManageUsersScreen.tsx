@@ -60,10 +60,6 @@ export default function ManageUsersScreen({ onBack }: Props) {
 
   return (
     <ScrollView className="flex-1 bg-slate-900 px-4 pt-4" showsVerticalScrollIndicator={false}>
-      <TouchableOpacity onPress={onBack} className="mb-4">
-        <Text className="text-indigo-400 font-semibold">← Menüye Dön</Text>
-      </TouchableOpacity>
-
       <Text className="text-2xl font-bold text-white mb-2">👥 Kullanıcı Yönetimi</Text>
       <Text className="text-slate-400 text-xs mb-6">
         Sistemde kayıtlı tüm kullanıcıları ve yetkilerini buradan listeleyebilirsiniz.

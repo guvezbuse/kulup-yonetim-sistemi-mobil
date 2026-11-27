@@ -219,7 +219,7 @@ export const NOTIFICATION_TYPE = {
 export type NotificationType = (typeof NOTIFICATION_TYPE)[keyof typeof NOTIFICATION_TYPE];
 
 // Bildirime tıklandığında gidilecek üst seviye ekran.
-export type NotificationTargetScreen = "announcements" | "events" | "clubs";
+export type NotificationTargetScreen = "announcements" | "events" | "clubs" | "manage-members";
 
 export interface NotificationExtra {
   tip?: NotificationType;

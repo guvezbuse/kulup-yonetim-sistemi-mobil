@@ -121,10 +121,16 @@ export default function EditProfileScreen({ onBack }: EditProfileScreenProps) {
       contentContainerStyle={{ paddingBottom: 40 }}
     >
       <View className="flex-row items-center justify-between mb-5">
-        <TouchableOpacity onPress={onBack}>
-          <Text className="text-indigo-400 font-semibold">← Geri Dön</Text>
-        </TouchableOpacity>
         <Text className="text-slate-400 text-xs font-bold uppercase">Hesap Ayarları</Text>
+        <TouchableOpacity
+          onPress={onBack}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel="Vazgeç"
+          className="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 items-center justify-center"
+        >
+          <Text className="text-slate-300 text-base font-bold">✕</Text>
+        </TouchableOpacity>
       </View>
 
       <Text className="text-2xl font-bold text-white">Profil Bilgilerini Düzenle</Text>
@@ -173,8 +179,8 @@ export default function EditProfileScreen({ onBack }: EditProfileScreenProps) {
         <View className="bg-amber-500/10 border border-amber-500/25 rounded-xl p-3 mt-1">
           <Text className="text-amber-300 text-[11px] font-semibold">Güvenlik notu</Text>
           <Text className="text-slate-400 text-[11px] mt-1 leading-4">
-            E-posta adresinizi değiştirdiğinizde giriş adresiniz de güncellenir. Firebase
-            güvenlik kuralı gerektirirse çıkış yapıp yeniden giriş yapmanız istenebilir.
+            E-posta adresinizi değiştirdiğinizde giriş adresiniz de güncellenir. Firebase güvenlik
+            kuralı gerektirirse çıkış yapıp yeniden giriş yapmanız istenebilir.
           </Text>
         </View>
       </View>
@@ -189,10 +195,6 @@ export default function EditProfileScreen({ onBack }: EditProfileScreenProps) {
         ) : (
           <Text className="text-white font-bold text-sm">Değişiklikleri Kaydet</Text>
         )}
-      </TouchableOpacity>
-
-      <TouchableOpacity onPress={onBack} className="items-center py-4">
-        <Text className="text-slate-400 text-xs font-semibold">Vazgeç</Text>
       </TouchableOpacity>
     </ScrollView>
   );

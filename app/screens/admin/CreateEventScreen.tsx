@@ -6,11 +6,12 @@ import {
   TouchableOpacity,
   Alert,
   ActivityIndicator,
-  BackHandler,
   ScrollView,
 } from "react-native";
 import { createEvent } from "../../services/eventService";
+import { formatEventDate } from "../../lib/eventDate";
 import { membershipService } from "../../services/membershipService";
+import { notificationService } from "../../services/notificationService";
 import { useAuthStore } from "../../store/authStore";
 import { Timestamp } from "firebase/firestore";
 import {
@@ -30,6 +31,7 @@ interface CreateEventScreenProps {
   route?: {
     params?: {
       clubId?: string;
+      clubName?: string;
     };
   };
 }
@@ -44,17 +46,22 @@ export default function CreateEventScreen({ onBack, navigation, route }: CreateE
   const user = useAuthStore((state) => state.user);
   const profile = useAuthStore((state) => state.profile);
 
+  // Kulüp yönetim ekranından açıldığında hedef kitle kulüp üyelerine sabitlenir.
+  const isClubMode = Boolean(route?.params?.clubId);
+
   const [baslik, setBaslik] = useState("");
   const [aciklama, setAciklama] = useState("");
   const [konum, setKonum] = useState("");
   const [tarihGirdi, setTarihGirdi] = useState("");
   const [kontenjan, setKontenjan] = useState("");
   const [gorselUrl, setGorselUrl] = useState("");
-  const [hedefKitle, setHedefKitle] = useState<TargetAudience>(TARGET_AUDIENCE.EVERYONE);
+  const [hedefKitle, setHedefKitle] = useState<TargetAudience>(
+    isClubMode ? TARGET_AUDIENCE.CLUB_MEMBERS : TARGET_AUDIENCE.EVERYONE,
+  );
   const [status, setStatus] = useState<EventStatus>(EVENT_STATUS.PUBLISHED);
 
   const [clubId, setClubId] = useState<string>(route?.params?.clubId || "");
-  const [clubAd, setClubAd] = useState<string>("");
+  const [clubAd, setClubAd] = useState<string>(route?.params?.clubName || "");
   const [managedClubs, setManagedClubs] = useState<Club[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -76,21 +83,17 @@ export default function CreateEventScreen({ onBack, navigation, route }: CreateE
     };
 
     loadManagedClubs();
-  }, [user, isAdmin]);
+  }, [user, isAdmin, clubId]);
 
   useEffect(() => {
     const selected = managedClubs.find((club) => club.id === clubId);
-    setClubAd(selected?.ad || "");
+    if (selected?.ad) setClubAd(selected.ad);
   }, [clubId, managedClubs]);
 
   useEffect(() => {
-    const backAction = () => {
-      handleGoBack();
-      return true;
-    };
-    const backHandler = BackHandler.addEventListener("hardwareBackPress", backAction);
-    return () => backHandler.remove();
-  }, []);
+    // Kulüp modunda hedef kitle her zaman kulüp üyeleri olmalı.
+    if (isClubMode) setHedefKitle(TARGET_AUDIENCE.CLUB_MEMBERS);
+  }, [isClubMode]);
 
   const handleGoBack = () => {
     if (onBack) {
@@ -138,6 +141,7 @@ export default function CreateEventScreen({ onBack, navigation, route }: CreateE
 
     try {
       setLoading(true);
+      const finalHedefKitle = isClubMode ? TARGET_AUDIENCE.CLUB_MEMBERS : hedefKitle;
       const eventPayload: Omit<Event, "id"> = {
         baslik: baslik.trim(),
         aciklama: aciklama.trim(),
@@ -145,7 +149,7 @@ export default function CreateEventScreen({ onBack, navigation, route }: CreateE
         tarih: Timestamp.fromDate(eventDateObj),
         kontenjan: kontenjan.trim() ? parseInt(kontenjan, 10) : null,
         gorselUrl: gorselUrl.trim(),
-        hedef_kitle: hedefKitle,
+        hedef_kitle: finalHedefKitle,
         club_id: clubId || null,
         club_ad: clubAd || null,
         olusturan_id: user?.uid || "",
@@ -154,7 +158,23 @@ export default function CreateEventScreen({ onBack, navigation, route }: CreateE
         createdAt: Timestamp.now(),
       };
 
-      await createEvent(eventPayload);
+      const eventId = await createEvent(eventPayload);
+
+      // Kulüp yöneticisi etkinliği doğrudan yayınlarsa üyelere bildirim gönder.
+      if (isClubMode && status === EVENT_STATUS.PUBLISHED) {
+        try {
+          await notificationService.notifyEventPublished(
+            clubId || null,
+            clubAd || null,
+            eventId,
+            eventPayload.baslik,
+            formatEventDate(eventPayload.tarih),
+          );
+        } catch (notifyError) {
+          console.log("Etkinlik bildirimi gönderilemedi:", notifyError);
+        }
+      }
+
       Alert.alert("Başarılı", "Etkinlik başarıyla oluşturuldu.");
       handleGoBack();
     } catch (error) {
@@ -166,28 +186,52 @@ export default function CreateEventScreen({ onBack, navigation, route }: CreateE
   };
 
   return (
-    <ScrollView className="flex-1 bg-slate-900 p-4" showsVerticalScrollIndicator={false}>
-      <Text className="text-white font-bold text-xl mb-4 text-center">Yeni Etkinlik Oluştur</Text>
-
-      {/* Hedef Kitle */}
-      <View className="mb-3">
-        <Text className="text-slate-300 text-xs font-semibold mb-1">Hedef Kitle</Text>
-        <View className="flex-row gap-2">
-          {AUDIENCE_OPTIONS.map((item) => (
-            <TouchableOpacity
-              key={item.value}
-              onPress={() => setHedefKitle(item.value)}
-              className={`flex-1 py-2 rounded-lg border items-center ${
-                hedefKitle === item.value
-                  ? "bg-indigo-600 border-indigo-500"
-                  : "bg-slate-800 border-slate-700"
-              }`}
-            >
-              <Text className="text-white text-xs font-semibold">{item.label}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+    <ScrollView
+      className="flex-1 bg-slate-900 p-4"
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+    >
+      <View className="flex-row items-center mb-4">
+        <View className="w-9" />
+        <Text
+          className="text-white font-bold text-xl text-center flex-1"
+          numberOfLines={1}
+        >
+          {isClubMode && clubAd ? `${clubAd} · Yeni Etkinlik` : "Yeni Etkinlik Oluştur"}
+        </Text>
+        <TouchableOpacity
+          onPress={handleGoBack}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel="Vazgeç"
+          className="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 items-center justify-center"
+        >
+          <Text className="text-slate-300 text-base font-bold">✕</Text>
+        </TouchableOpacity>
       </View>
+
+      {/* Hedef Kitle — yalnızca sistem yöneticisi etkinlik oluştururken gösterilir */}
+      {!isClubMode && (
+        <View className="mb-3">
+          <Text className="text-slate-300 text-xs font-semibold mb-1">Hedef Kitle</Text>
+          <View className="flex-row gap-2">
+            {AUDIENCE_OPTIONS.map((item) => (
+              <TouchableOpacity
+                key={item.value}
+                onPress={() => setHedefKitle(item.value)}
+                className={`flex-1 py-2 rounded-lg border items-center ${
+                  hedefKitle === item.value
+                    ? "bg-indigo-600 border-indigo-500"
+                    : "bg-slate-800 border-slate-700"
+                }`}
+              >
+                <Text className="text-white text-xs font-semibold">{item.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+      )}
 
       {/* Durum (Yayınla / Taslak) */}
       <View className="flex-row gap-2 mb-3">

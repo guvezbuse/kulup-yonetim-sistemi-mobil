@@ -103,16 +103,9 @@ export default function ClubAnnounceManageScreen({
     <View className="flex-1 bg-slate-900 px-4 pt-4">
       {/* ÜST BAR VE YENİ DUYURU BUTONU */}
       <View className="flex-row items-center justify-between mb-4">
-        <View className="flex-row items-center gap-2">
-          {onBack && (
-            <TouchableOpacity onPress={onBack}>
-              <Text className="text-indigo-400 font-semibold mr-2">← Geri</Text>
-            </TouchableOpacity>
-          )}
-          <View>
-            <Text className="text-xl font-bold text-white">Kulüp Duyuruları</Text>
-            <Text className="text-slate-400 text-xs mt-0.5">{clubName} duyurularını yönetin</Text>
-          </View>
+        <View>
+          <Text className="text-xl font-bold text-white">Kulüp Duyuruları</Text>
+          <Text className="text-slate-400 text-xs mt-0.5">{clubName} duyurularını yönetin</Text>
         </View>
 
         {!isAdminView && (

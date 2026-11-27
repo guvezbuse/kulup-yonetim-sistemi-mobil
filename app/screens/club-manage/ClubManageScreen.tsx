@@ -1,5 +1,13 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, TouchableOpacity, ScrollView, Alert, ActivityIndicator } from "react-native";
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  ScrollView,
+  Alert,
+  ActivityIndicator,
+  BackHandler,
+} from "react-native";
 import { Card } from "../../components/Card";
 import { membershipService } from "../../services/membershipService";
 import { clubService } from "../../services/clubService";
@@ -16,14 +24,21 @@ interface ClubManageScreenProps {
   clubId: string;
   clubName: string;
   onBack: () => void;
+  // Bildirimden gelindiğinde doğrudan açılacak alt ekran (örn. üyelik onayları).
+  initialTab?: ActiveTab;
 }
 
 type ActiveTab = "menu" | "edit-info" | "events" | "announcements" | "members";
 
-export default function ClubManageScreen({ clubId, clubName, onBack }: ClubManageScreenProps) {
+export default function ClubManageScreen({
+  clubId,
+  clubName,
+  onBack,
+  initialTab = "menu",
+}: ClubManageScreenProps) {
   const user = useAuthStore((state) => state.user);
   const profile = useAuthStore((state) => state.profile);
-  const [activeTab, setActiveTab] = useState<ActiveTab>("menu");
+  const [activeTab, setActiveTab] = useState<ActiveTab>(initialTab);
   const [authorized, setAuthorized] = useState<boolean | null>(null);
   const [isClubManager, setIsClubManager] = useState(false);
   const [deletingClub, setDeletingClub] = useState(false);
@@ -64,6 +79,18 @@ export default function ClubManageScreen({ clubId, clubName, onBack }: ClubManag
       onBack();
     }
   }, [authorized, onBack]);
+
+  // Telefonun geri tuşu önce kulüp yönetim menüsüne döner.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (activeTab !== "menu") {
+        setActiveTab("menu");
+        return true;
+      }
+      return false;
+    });
+    return () => sub.remove();
+  }, [activeTab]);
 
   const handleDeleteClub = () => {
     Alert.alert(
@@ -147,10 +174,7 @@ export default function ClubManageScreen({ clubId, clubName, onBack }: ClubManag
   return (
     <ScrollView className="flex-1 bg-slate-900 px-4 pt-4" showsVerticalScrollIndicator={false}>
       {/* Üst Bar */}
-      <View className="flex-row justify-between items-center mb-6">
-        <TouchableOpacity onPress={onBack}>
-          <Text className="text-indigo-400 font-semibold">← Geri Dön</Text>
-        </TouchableOpacity>
+      <View className="flex-row justify-end items-center mb-6">
         <Text className="text-slate-400 text-xs font-bold uppercase">
           {isClubManager ? "Kulüp Yöneticisi" : "Sistem Yöneticisi"}
         </Text>

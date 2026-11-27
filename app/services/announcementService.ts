@@ -22,6 +22,18 @@ import {
 
 export type AnnouncementItem = Announcement;
 
+// Firestore'da tarih alanı Timestamp, ISO metin veya boş olabilir.
+// Tek bir ISO metnine indirgeyerek ekranların tutarlı çalışmasını sağlar.
+const toIsoString = (value: unknown): string | null => {
+  if (!value) return null;
+  if (typeof value === "string") return value;
+  if (typeof value === "object" && value !== null && "toDate" in value) {
+    const date = (value as { toDate: () => Date }).toDate();
+    return isNaN(date.getTime()) ? null : date.toISOString();
+  }
+  return null;
+};
+
 export const announcementService = {
   // 1. Sistem Geneli Duyuru Oluşturma (Admin)
   createSystemAnnouncement: async (
@@ -117,10 +129,9 @@ export const announcementService = {
 
       const all: AnnouncementItem[] = snap.docs.map((d) => {
         const data = d.data();
-        let rawDate = data.tarih;
-        if (!rawDate && data.createdAt?.toDate) {
-          rawDate = data.createdAt.toDate().toISOString();
-        }
+        // Oluşturulma tarihi için önce createdAt, yoksa eski kayıtlardaki tarih alanı kullanılır.
+        const createdAtIso = toIsoString(data.createdAt);
+        const tarihIso = toIsoString(data.tarih);
 
         return {
           id: d.id,
@@ -132,7 +143,7 @@ export const announcementService = {
           hedef_kitle: (data.hedef_kitle || TARGET_AUDIENCE.ALL_MEMBERS) as TargetAudience,
           club_id: data.club_id || null,
           club_ad: data.club_ad || null,
-          tarih: rawDate || new Date().toISOString(),
+          tarih: createdAtIso || tarihIso || new Date().toISOString(),
         };
       });
 

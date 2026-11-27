@@ -250,9 +250,6 @@ export const notificationService = {
       },
     );
   },
-
-  // Push bildirimine tıklandığında gidilecek ekranı dinler.
-  // Uygulama kapalıyken gelen bildirime tıklanarak açılma durumu da kapsanır.
   subscribeToNotificationResponses: (
     onOpen: (target: NotificationTargetScreen, data: Record<string, unknown>) => void,
   ) => {
@@ -260,7 +257,12 @@ export const notificationService = {
 
     const resolveTarget = (data: Record<string, unknown> | undefined) => {
       const hedef = data?.hedef_ekran;
-      if (hedef === "announcements" || hedef === "events" || hedef === "clubs") {
+      if (
+        hedef === "announcements" ||
+        hedef === "events" ||
+        hedef === "clubs" ||
+        hedef === "manage-members"
+      ) {
         onOpen(hedef, data ?? {});
       }
     };
@@ -430,7 +432,8 @@ export const notificationService = {
           tip: NOTIFICATION_TYPE.APPLICATION,
           club_id: clubId,
           club_ad: clubName ?? null,
-          hedef_ekran: "clubs",
+          hedef_ekran: "manage-members",
+          hedef_id: clubId,
           data: { basvuran: applicantName },
         },
       );
@@ -457,6 +460,7 @@ export const notificationService = {
         club_id: clubId ?? null,
         club_ad: clubName,
         hedef_ekran: "clubs",
+        hedef_id: clubId ?? null,
         data: { durum: status },
       });
     } catch (err) {

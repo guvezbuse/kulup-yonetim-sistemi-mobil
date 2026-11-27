@@ -29,9 +29,7 @@ export default function CreateAnnouncementModal({
 
   const [baslik, setBaslik] = useState("");
   const [icerik, setIcerik] = useState("");
-  const [hedefKitle, setHedefKitle] = useState<HedefKitleOption>(
-    TARGET_AUDIENCE.ALL_MEMBERS,
-  );
+  const [hedefKitle, setHedefKitle] = useState<HedefKitleOption>(TARGET_AUDIENCE.ALL_MEMBERS);
   const [loading, setLoading] = useState(false);
 
   const handleCreateAnnouncement = async () => {

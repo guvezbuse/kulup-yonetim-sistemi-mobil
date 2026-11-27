@@ -119,10 +119,6 @@ export default function ClubDetailScreen({ club, onBack, onManage }: ClubDetailS
 
   return (
     <View className="flex-1 bg-slate-900 px-4 pt-4">
-      <TouchableOpacity onPress={onBack} className="mb-3">
-        <Text className="text-indigo-400 font-semibold text-sm">← Geri Dön</Text>
-      </TouchableOpacity>
-
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 24 }}

@@ -146,10 +146,6 @@ export function InviteAcceptScreen({
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <TouchableOpacity onPress={onCancel} className="mb-4">
-          <Text className="text-indigo-400 font-semibold">← Girişe Dön</Text>
-        </TouchableOpacity>
-
         <Text className="text-2xl font-bold text-white mb-1">Kulüp Daveti Kabulü</Text>
         <Text className="text-slate-400 text-xs mb-6">
           Size iletilen davet kodu veya bağlantısı ile doğrudan kulübe kayıt olun.

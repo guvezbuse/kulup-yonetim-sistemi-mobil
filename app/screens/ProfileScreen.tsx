@@ -16,11 +16,8 @@ import { avatarService } from "../services/avatarService";
 import { useAuthStore } from "../store/authStore";
 
 interface ProfileScreenProps {
-  onOpenManageUsers?: () => void;
   onOpenIdCard?: () => void;
   onEditProfile?: () => void;
-  onOpenMyClubs?: () => void;
-  onOpenEventHistory?: () => void;
   onLogout?: () => void;
 }
 
@@ -41,11 +38,8 @@ const InfoRow = ({ icon, label, value }: InfoRowProps) => (
 );
 
 export default function ProfileScreen({
-  onOpenManageUsers,
   onOpenIdCard,
   onEditProfile,
-  onOpenMyClubs,
-  onOpenEventHistory,
   onLogout,
 }: ProfileScreenProps) {
   const user = useAuthStore((state) => state.user);
@@ -220,17 +214,6 @@ export default function ProfileScreen({
         ) : null}
       </View>
 
-      {isSystemAdmin && onOpenManageUsers && (
-        <TouchableOpacity
-          onPress={onOpenManageUsers}
-          activeOpacity={0.8}
-          className="bg-amber-500/10 border border-amber-500/40 p-4 rounded-2xl mb-4"
-        >
-          <Text className="text-amber-400 font-bold text-sm">👥 Kullanıcı Yönetimi</Text>
-          <Text className="text-slate-400 text-xs mt-0.5">Kullanıcıları listeleyin.</Text>
-        </TouchableOpacity>
-      )}
-
       {!isSystemAdmin && (
         <TouchableOpacity
           onPress={onOpenIdCard}
@@ -254,41 +237,6 @@ export default function ProfileScreen({
             Dijital kimlik kartını aç →
           </Text>
         </TouchableOpacity>
-      )}
-
-      {isSystemAdmin ? (
-        <TouchableOpacity
-          onPress={onOpenEventHistory}
-          activeOpacity={0.8}
-          className="bg-slate-800 border border-slate-700 p-4 rounded-2xl mb-4"
-        >
-          <Text className="text-white font-bold text-sm">📜 Etkinliklerim</Text>
-          <Text className="text-slate-400 text-xs mt-0.5">
-            Katıldığınız etkinlikleri ve yoklama durumlarını görüntüleyin.
-          </Text>
-        </TouchableOpacity>
-      ) : (
-        <View className="flex-row gap-3 mb-4">
-          <TouchableOpacity
-            onPress={onOpenMyClubs}
-            activeOpacity={0.8}
-            className="flex-1 bg-slate-800 border border-slate-700 p-4 rounded-2xl"
-          >
-            <Text className="text-xl mb-1">🏛️</Text>
-            <Text className="text-white font-bold text-sm">Kulüplerim</Text>
-            <Text className="text-slate-400 text-[11px] mt-0.5">Aktif üyelikleriniz</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            onPress={onOpenEventHistory}
-            activeOpacity={0.8}
-            className="flex-1 bg-slate-800 border border-slate-700 p-4 rounded-2xl"
-          >
-            <Text className="text-xl mb-1">📜</Text>
-            <Text className="text-white font-bold text-sm">Etkinlik Geçmişi</Text>
-            <Text className="text-slate-400 text-[11px] mt-0.5">Katıldığınız etkinlikler</Text>
-          </TouchableOpacity>
-        </View>
       )}
 
       {onLogout && (

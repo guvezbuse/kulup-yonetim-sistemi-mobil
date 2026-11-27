@@ -71,36 +71,29 @@ export default function DraftsScreen({ onBack, onEditEvent }: DraftsScreenProps)
   };
 
   const handlePublish = (event: Event) => {
-    Alert.alert(
-      "Taslağı Yayınla",
-      `"${event.baslik}" etkinliği üyelere görünür hale gelecek.`,
-      [
-        { text: "Vazgeç", style: "cancel" },
-        {
-          text: "Yayınla",
-          onPress: async () => {
-            try {
-              setPublishingId(event.id);
-              await updateEvent(event.id, { status: EVENT_STATUS.PUBLISHED });
-              setDrafts((previous) => previous.filter((item) => item.id !== event.id));
-              Alert.alert("Başarılı", "Etkinlik yayınlandı.");
-            } catch (error) {
-              Alert.alert("Hata", getErrorMessage(error, "Taslak yayınlanamadı."));
-            } finally {
-              setPublishingId(null);
-            }
-          },
+    Alert.alert("Taslağı Yayınla", `"${event.baslik}" etkinliği üyelere görünür hale gelecek.`, [
+      { text: "Vazgeç", style: "cancel" },
+      {
+        text: "Yayınla",
+        onPress: async () => {
+          try {
+            setPublishingId(event.id);
+            await updateEvent(event.id, { status: EVENT_STATUS.PUBLISHED });
+            setDrafts((previous) => previous.filter((item) => item.id !== event.id));
+            Alert.alert("Başarılı", "Etkinlik yayınlandı.");
+          } catch (error) {
+            Alert.alert("Hata", getErrorMessage(error, "Taslak yayınlanamadı."));
+          } finally {
+            setPublishingId(null);
+          }
         },
-      ],
-    );
+      },
+    ]);
   };
 
   if (!isAdmin) {
     return (
       <View className="flex-1 bg-slate-900 p-4">
-        <TouchableOpacity onPress={onBack} className="mb-6">
-          <Text className="text-indigo-400 font-semibold">← Geri Dön</Text>
-        </TouchableOpacity>
         <View className="flex-1 items-center justify-center">
           <Text className="text-4xl mb-3">🔒</Text>
           <Text className="text-white font-bold text-lg">Yetkisiz Erişim</Text>
@@ -183,19 +176,14 @@ export default function DraftsScreen({ onBack, onEditEvent }: DraftsScreenProps)
 
   return (
     <View className="flex-1 bg-slate-900 p-4">
-      <View className="flex-row items-center justify-between mb-1">
-        <TouchableOpacity onPress={onBack}>
-          <Text className="text-indigo-400 font-semibold">← Geri Dön</Text>
-        </TouchableOpacity>
+      <View className="flex-row items-center justify-end mb-1">
         <Text className="text-slate-400 text-xs font-bold uppercase">Admin Paneli</Text>
       </View>
 
       <View className="flex-row items-end justify-between mb-1 mt-2">
         <View>
           <Text className="text-2xl font-bold text-white">Taslaklar</Text>
-          <Text className="text-slate-400 text-xs mt-0.5">
-            En yeni taslak en üstte listelenir
-          </Text>
+          <Text className="text-slate-400 text-xs mt-0.5">En yeni taslak en üstte listelenir</Text>
         </View>
         <View className="bg-amber-500/15 border border-amber-500/30 px-3 py-1.5 rounded-full">
           <Text className="text-amber-400 text-xs font-bold">{drafts.length} taslak</Text>
