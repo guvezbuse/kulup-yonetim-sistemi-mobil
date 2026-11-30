@@ -223,10 +223,7 @@ export default function HomeScreen({
               )}
 
               <View className="p-3">
-                <Text
-                  className="text-indigo-300 text-[10px] font-bold uppercase"
-                  numberOfLines={1}
-                >
+                <Text className="text-indigo-300 text-[10px] font-bold uppercase" numberOfLines={1}>
                   {event.club_ad || "Etkinlik"}
                 </Text>
                 <Text className="text-white font-bold text-sm mt-1" numberOfLines={2}>
@@ -247,9 +244,7 @@ export default function HomeScreen({
       ) : (
         <View className="bg-slate-800/60 border border-slate-700 rounded-2xl p-4 mb-5">
           <Text className="text-slate-400 text-xs">
-            {isAdmin
-              ? "Adminlere özel yaklaşan bir etkinlik yok."
-              : "Yaklaşan bir etkinlik yok."}
+            {isAdmin ? "Adminlere özel yaklaşan bir etkinlik yok." : "Yaklaşan bir etkinlik yok."}
           </Text>
         </View>
       )}

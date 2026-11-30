@@ -10,6 +10,8 @@ import {
   serverTimestamp,
 } from "firebase/firestore";
 import { db } from "../lib/firebase";
+import { MAX_ATTACHMENT_BYTES, LocalAttachment } from "../lib/announcementFiles";
+import { uploadFileToStorage } from "../lib/storageUpload";
 import { notificationService } from "./notificationService";
 import {
   ANNOUNCEMENT_SCOPE,
@@ -21,6 +23,43 @@ import {
 } from "../types";
 
 export type AnnouncementItem = Announcement;
+
+// Duyuruya eklenen görsel ve PDF bilgileri.
+// Görsel ve PDF aynı duyuruda birlikte bulunabilir.
+export interface AnnouncementAttachment {
+  gorselUrl?: string | null;
+  dosyaUrl?: string | null;
+  dosya_ad?: string | null;
+  dosya_tipi?: "pdf" | null;
+}
+
+const emptyAttachment: AnnouncementAttachment = {
+  gorselUrl: null,
+  dosyaUrl: null,
+  dosya_ad: null,
+  dosya_tipi: null,
+};
+
+// Dosya adını Storage'da güvenli olacak şekilde sadeleştirir.
+const sanitizeFileName = (name: string): string => {
+  const turkishMap: Record<string, string> = {
+    ç: "c",
+    ğ: "g",
+    ı: "i",
+    ö: "o",
+    ş: "s",
+    ü: "u",
+  };
+
+  const normalized = name
+    .toLocaleLowerCase("tr-TR")
+    .replace(/[çğıöşü]/g, (char) => turkishMap[char] ?? char)
+    .replace(/[^a-z0-9._-]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+
+  return normalized || `dosya-${Date.now()}`;
+};
 
 // Firestore'da tarih alanı Timestamp, ISO metin veya boş olabilir.
 // Tek bir ISO metnine indirgeyerek ekranların tutarlı çalışmasını sağlar.
@@ -35,6 +74,22 @@ const toIsoString = (value: unknown): string | null => {
 };
 
 export const announcementService = {
+  // 0. Duyuru Ekini Firebase Storage'a Yükleme
+  // Not: Firebase JS SDK'nın uploadString yolu React Native'de Blob üretemediği
+  // için dosya Storage REST API'sine doğrudan gönderilir.
+  uploadAnnouncementFile: async (file: LocalAttachment): Promise<string> => {
+    const path = `duyurular/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${sanitizeFileName(file.name)}`;
+
+    return uploadFileToStorage({
+      uri: file.uri,
+      base64: file.base64,
+      filePath: path,
+      contentType: file.mimeType,
+      maxBytes: MAX_ATTACHMENT_BYTES,
+      fallbackMessage: "Duyuru eki yüklenemedi.",
+    });
+  },
+
   // 1. Sistem Geneli Duyuru Oluşturma (Admin)
   createSystemAnnouncement: async (
     baslik: string,
@@ -42,6 +97,7 @@ export const announcementService = {
     adminId: string,
     adminName: string,
     hedefKitle: TargetAudience,
+    ek: AnnouncementAttachment = emptyAttachment,
   ) => {
     if (!baslik.trim() || !icerik.trim()) {
       throw new Error("Başlık ve içerik boş bırakılamaz.");
@@ -56,6 +112,10 @@ export const announcementService = {
       hedef_kitle: hedefKitle,
       club_id: null,
       club_ad: null,
+      gorselUrl: ek.gorselUrl ?? null,
+      dosyaUrl: ek.dosyaUrl ?? null,
+      dosya_ad: ek.dosya_ad ?? null,
+      dosya_tipi: ek.dosya_tipi ?? null,
       tarih: new Date().toISOString(),
       createdAt: serverTimestamp(),
     });
@@ -84,6 +144,7 @@ export const announcementService = {
     icerik: string,
     managerId: string,
     managerName: string,
+    ek: AnnouncementAttachment = emptyAttachment,
   ) => {
     if (!baslik.trim() || !icerik.trim()) {
       throw new Error("Başlık ve içerik boş bırakılamaz.");
@@ -98,6 +159,10 @@ export const announcementService = {
       hedef_kitle: TARGET_AUDIENCE.CLUB_MEMBERS,
       club_id: clubId,
       club_ad: clubName,
+      gorselUrl: ek.gorselUrl ?? null,
+      dosyaUrl: ek.dosyaUrl ?? null,
+      dosya_ad: ek.dosya_ad ?? null,
+      dosya_tipi: ek.dosya_tipi ?? null,
       tarih: new Date().toISOString(),
       createdAt: serverTimestamp(),
     });
@@ -143,6 +208,10 @@ export const announcementService = {
           hedef_kitle: (data.hedef_kitle || TARGET_AUDIENCE.ALL_MEMBERS) as TargetAudience,
           club_id: data.club_id || null,
           club_ad: data.club_ad || null,
+          gorselUrl: data.gorselUrl || null,
+          dosyaUrl: data.dosyaUrl || null,
+          dosya_ad: data.dosya_ad || null,
+          dosya_tipi: data.dosya_tipi === "pdf" ? "pdf" : null,
           tarih: createdAtIso || tarihIso || new Date().toISOString(),
         };
       });
@@ -199,16 +268,31 @@ export const announcementService = {
   },
 
   // 4. Duyuru Güncelleme
-  updateAnnouncement: async (announcementId: string, baslik: string, icerik: string) => {
+  updateAnnouncement: async (
+    announcementId: string,
+    baslik: string,
+    icerik: string,
+    ek?: AnnouncementAttachment,
+  ) => {
     if (!baslik.trim() || !icerik.trim()) {
       throw new Error("Başlık ve içerik boş bırakılamaz.");
     }
 
-    await updateDoc(doc(db, "announcements", announcementId), {
+    const payload: Record<string, unknown> = {
       baslik: baslik.trim(),
       icerik: icerik.trim(),
       updatedAt: serverTimestamp(),
-    });
+    };
+
+    // Ekler yalnızca düzenleme ekranından gönderildiyse güncellenir.
+    if (ek) {
+      payload.gorselUrl = ek.gorselUrl ?? null;
+      payload.dosyaUrl = ek.dosyaUrl ?? null;
+      payload.dosya_ad = ek.dosya_ad ?? null;
+      payload.dosya_tipi = ek.dosya_tipi ?? null;
+    }
+
+    await updateDoc(doc(db, "announcements", announcementId), payload);
   },
 
   // 5. Duyuru Silme

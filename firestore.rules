@@ -231,11 +231,19 @@ service cloud.firestore {
             && request.resource.data.club_id is string)
         );
 
-      // Yalnızca içerik alanları güncellenebilir.
+      // Yalnızca içerik ve ek alanları güncellenebilir.
       allow update: if isSuperAdmin()
         || (isSignedIn()
             && resource.data.get('yayinlayan_id', '') == request.auth.uid
-            && changedKeysOnly(['baslik', 'icerik', 'updatedAt']));
+            && changedKeysOnly([
+              'baslik',
+              'icerik',
+              'updatedAt',
+              'gorselUrl',
+              'dosyaUrl',
+              'dosya_ad',
+              'dosya_tipi',
+            ]));
 
       allow delete: if isSuperAdmin()
         || (isSignedIn() && resource.data.get('yayinlayan_id', '') == request.auth.uid);

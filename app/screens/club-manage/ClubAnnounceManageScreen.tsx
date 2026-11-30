@@ -7,9 +7,12 @@ import {
   ActivityIndicator,
   RefreshControl,
   Alert,
+  Image,
+  Linking,
 } from "react-native";
 import { announcementService, AnnouncementItem } from "../../services/announcementService";
 import { useAuthStore } from "../../store/authStore";
+import LinkifiedText from "../../components/LinkifiedText";
 import CreateClubAnnouncementModal from "./CreateClubAnnouncementModal";
 import EditAnnouncementModal from "../admin/EditAnnouncementModal";
 
@@ -99,6 +102,19 @@ export default function ClubAnnounceManageScreen({
     }
   };
 
+  const openPdf = async (url: string) => {
+    try {
+      const supported = await Linking.canOpenURL(url);
+      if (!supported) {
+        Alert.alert("Dosya açılamadı", url);
+        return;
+      }
+      await Linking.openURL(url);
+    } catch {
+      Alert.alert("Dosya açılamadı", url);
+    }
+  };
+
   return (
     <View className="flex-1 bg-slate-900 px-4 pt-4">
       {/* ÜST BAR VE YENİ DUYURU BUTONU */}
@@ -185,7 +201,29 @@ export default function ClubAnnounceManageScreen({
                 </View>
               </View>
 
-              <Text className="text-slate-300 text-xs leading-5 mt-1">{item.icerik}</Text>
+              {item.gorselUrl && (
+                <Image
+                  source={{ uri: item.gorselUrl }}
+                  className="w-full h-32 rounded-xl bg-slate-700 mt-2"
+                  resizeMode="cover"
+                />
+              )}
+
+              <LinkifiedText text={item.icerik} className="text-slate-300 text-xs leading-5 mt-1" />
+
+              {item.dosyaUrl && (
+                <TouchableOpacity
+                  onPress={() => openPdf(item.dosyaUrl as string)}
+                  activeOpacity={0.8}
+                  className="flex-row items-center bg-slate-700/40 border border-slate-600 rounded-lg px-3 py-2 mt-2"
+                >
+                  <Text className="text-base mr-2">📄</Text>
+                  <Text className="text-slate-200 text-[11px] flex-1 mr-2" numberOfLines={1}>
+                    {item.dosya_ad || "Duyuru dosyası (PDF)"}
+                  </Text>
+                  <Text className="text-indigo-300 text-[11px] font-bold">Aç →</Text>
+                </TouchableOpacity>
+              )}
 
               {item.tarih && (
                 <Text className="text-slate-500 text-[10px] mt-2 text-right">

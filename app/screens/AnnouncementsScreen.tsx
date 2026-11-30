@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect } from "react";
+import React, { useRef, useState, useEffect, useMemo } from "react";
 import {
   View,
   Text,
@@ -7,10 +7,16 @@ import {
   ActivityIndicator,
   RefreshControl,
   Alert,
+  Image,
+  Linking,
+  TextInput,
 } from "react-native";
 import { announcementService, AnnouncementItem } from "../services/announcementService";
 import { ANNOUNCEMENT_SCOPE, TARGET_AUDIENCE } from "../types";
 import { useAuthStore } from "../store/authStore";
+import LinkifiedText from "../components/LinkifiedText";
+import OptionPickerModal from "../components/OptionPickerModal";
+import DateRangePickerModal from "../components/DateRangePickerModal";
 import CreateAnnouncementModal from "./admin/CreateAnnouncementModal";
 import EditAnnouncementModal from "./admin/EditAnnouncementModal";
 
@@ -20,6 +26,20 @@ interface AnnouncementsScreenProps {
   focusAnnouncementId?: string;
   onFocusConsumed?: () => void;
 }
+
+type AnnouncementFilter = "all" | "system" | `club:${string}`;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const normalizeText = (value?: string | null): string =>
+  (value || "").toLocaleLowerCase("tr-TR");
+
+const formatFilterDate = (ms: number): string =>
+  new Date(ms).toLocaleDateString("tr-TR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
 
 export default function AnnouncementsScreen({
   onBack,
@@ -34,6 +54,13 @@ export default function AnnouncementsScreen({
   const [refreshing, setRefreshing] = useState(false);
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const listRef = useRef<FlatList<AnnouncementItem>>(null);
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [activeFilter, setActiveFilter] = useState<AnnouncementFilter>("all");
+  const [rangeStart, setRangeStart] = useState<number | null>(null);
+  const [rangeEnd, setRangeEnd] = useState<number | null>(null);
+  const [typePickerOpen, setTypePickerOpen] = useState(false);
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingAnnouncement, setEditingAnnouncement] = useState<AnnouncementItem | null>(null);
@@ -64,19 +91,100 @@ export default function AnnouncementsScreen({
   }, [user?.uid]);
 
   // Bildirimden belirli bir duyuruya gelindiyse kartı vurgula.
+  // Arama/filtre kartı gizlemesin diye önce varsayılan görünüme dönülür.
   useEffect(() => {
     if (!focusAnnouncementId || announcements.length === 0) return;
     if (!announcements.some((item) => item.id === focusAnnouncementId)) return;
 
+    setSearchQuery("");
+    setActiveFilter("all");
+    setRangeStart(null);
+    setRangeEnd(null);
+    setTypePickerOpen(false);
+    setDatePickerOpen(false);
     setFocusedId(focusAnnouncementId);
     onFocusConsumed?.();
   }, [focusAnnouncementId, announcements, onFocusConsumed]);
+
+  // Filtre çipleri: "Üniversite Geneli" ve kullanıcının gördüğü kulüpler.
+  const clubFilters = useMemo(() => {
+    const map = new Map<string, string>();
+    announcements.forEach((item) => {
+      if (item.kapsam === ANNOUNCEMENT_SCOPE.CLUB && item.club_id) {
+        map.set(item.club_id, item.club_ad || "Kulüp");
+      }
+    });
+    return Array.from(map, ([id, label]) => ({ id, label }));
+  }, [announcements]);
+
+  const filteredAnnouncements = useMemo(() => {
+    const term = normalizeText(searchQuery.trim());
+    const rangeEndMs = rangeStart == null ? null : (rangeEnd ?? rangeStart) + DAY_MS - 1;
+
+    return announcements.filter((item) => {
+      if (activeFilter === "system" && item.kapsam !== ANNOUNCEMENT_SCOPE.SYSTEM) {
+        return false;
+      }
+
+      if (activeFilter.startsWith("club:")) {
+        const clubId = activeFilter.slice("club:".length);
+        if (item.club_id !== clubId) return false;
+      }
+
+      if (rangeStart != null) {
+        const itemMs = new Date(item.tarih).getTime();
+        if (isNaN(itemMs) || itemMs < rangeStart || itemMs > (rangeEndMs as number)) {
+          return false;
+        }
+      }
+
+      if (!term) return true;
+
+      return [item.baslik, item.icerik, item.club_ad, item.yayinlayan_ad].some((value) =>
+        normalizeText(value).includes(term),
+      );
+    });
+  }, [announcements, activeFilter, rangeStart, rangeEnd, searchQuery]);
+
+  const hasActiveFilter =
+    activeFilter !== "all" || rangeStart != null || searchQuery.trim().length > 0;
+
+  const clearFilters = () => {
+    setSearchQuery("");
+    setActiveFilter("all");
+    setRangeStart(null);
+    setRangeEnd(null);
+  };
+
+  const typeLabel = useMemo(() => {
+    if (activeFilter === "all") return "Tüm Türler";
+    if (activeFilter === "system") return "Üniversite Geneli";
+
+    const clubId = activeFilter.slice("club:".length);
+    return clubFilters.find((club) => club.id === clubId)?.label ?? "Kulüp";
+  }, [activeFilter, clubFilters]);
+
+  const dateLabel =
+    rangeStart == null
+      ? "Tüm Zamanlar"
+      : rangeEnd == null || rangeEnd === rangeStart
+        ? formatFilterDate(rangeStart)
+        : `${formatFilterDate(rangeStart)} - ${formatFilterDate(rangeEnd)}`;
+
+  const typeOptions = useMemo(
+    () => [
+      { value: "all", label: "Tüm Türler" },
+      { value: "system", label: "Üniversite Geneli" },
+      ...clubFilters.map((club) => ({ value: `club:${club.id}`, label: club.label })),
+    ],
+    [clubFilters],
+  );
 
   // Vurgulanan duyuru kartını listeye getir.
   useEffect(() => {
     if (!focusedId) return;
 
-    const index = announcements.findIndex((item) => item.id === focusedId);
+    const index = filteredAnnouncements.findIndex((item) => item.id === focusedId);
     if (index < 0) return;
 
     const timer = setTimeout(() => {
@@ -84,7 +192,7 @@ export default function AnnouncementsScreen({
     }, 300);
 
     return () => clearTimeout(timer);
-  }, [focusedId, announcements]);
+  }, [focusedId, filteredAnnouncements]);
 
   const handleDeleteAnnouncement = (id: string, baslik: string) => {
     Alert.alert("Duyuruyu Sil", `"${baslik}" duyurusunu silmek istediğinizden emin misiniz?`, [
@@ -102,6 +210,19 @@ export default function AnnouncementsScreen({
         },
       },
     ]);
+  };
+
+  const openPdf = async (url: string) => {
+    try {
+      const supported = await Linking.canOpenURL(url);
+      if (!supported) {
+        Alert.alert("Dosya açılamadı", url);
+        return;
+      }
+      await Linking.openURL(url);
+    } catch {
+      Alert.alert("Dosya açılamadı", url);
+    }
   };
 
   const formatDate = (dateStr?: string) => {
@@ -160,7 +281,7 @@ export default function AnnouncementsScreen({
 
   return (
     <View className="flex-1 bg-slate-900 px-4 pt-4">
-      <View className="flex-row items-center justify-between mb-4">
+      <View className="flex-row items-center justify-between mb-3">
         <View>
           <Text className="text-2xl font-bold text-white">Duyurular</Text>
           <Text className="text-slate-400 text-xs mt-0.5">
@@ -179,16 +300,91 @@ export default function AnnouncementsScreen({
         )}
       </View>
 
+      {/* Arama çubuğu */}
+      <View className="flex-row items-center bg-slate-800 border border-slate-700 rounded-xl px-3 mb-3">
+        <Text className="text-slate-400 mr-2">🔍</Text>
+        <TextInput
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          placeholder="Duyuru başlığı veya içeriğinde ara"
+          placeholderTextColor="#64748b"
+          returnKeyType="search"
+          className="flex-1 text-white text-sm py-2.5"
+        />
+        {searchQuery.length > 0 && (
+          <TouchableOpacity
+            onPress={() => setSearchQuery("")}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Aramayı temizle"
+          >
+            <Text className="text-slate-400 text-base">✕</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+
+      {/* Filtreler: açılabilir tür listesi ve takvimden tarih aralığı */}
+      <View className="flex-row gap-2 mb-2">
+        <TouchableOpacity
+          onPress={() => setTypePickerOpen(true)}
+          activeOpacity={0.8}
+          className="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5"
+        >
+          <Text className="text-slate-500 text-[10px] font-bold uppercase">Tür</Text>
+          <View className="flex-row items-center justify-between mt-1">
+            <Text className="text-white text-xs font-semibold flex-1 mr-1" numberOfLines={1}>
+              {typeLabel}
+            </Text>
+            <Text className="text-slate-400 text-xs">▾</Text>
+          </View>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          onPress={() => setDatePickerOpen(true)}
+          activeOpacity={0.8}
+          className="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5"
+        >
+          <Text className="text-slate-500 text-[10px] font-bold uppercase">Tarih</Text>
+          <View className="flex-row items-center justify-between mt-1">
+            <Text className="text-white text-xs font-semibold flex-1 mr-1" numberOfLines={1}>
+              {dateLabel}
+            </Text>
+            <Text className="text-slate-400 text-xs">▾</Text>
+          </View>
+        </TouchableOpacity>
+      </View>
+
+      {hasActiveFilter && (
+        <TouchableOpacity onPress={clearFilters} activeOpacity={0.7} className="self-end mb-2">
+          <Text className="text-indigo-400 text-[11px] font-bold">Filtreleri Temizle</Text>
+        </TouchableOpacity>
+      )}
+
       {loading ? (
         <ActivityIndicator color="#6366f1" size="large" className="mt-8" />
       ) : announcements.length === 0 ? (
         <View className="flex-1 justify-center items-center">
           <Text className="text-slate-400 text-sm">Henüz yayınlanmış bir duyuru bulunmuyor.</Text>
         </View>
+      ) : filteredAnnouncements.length === 0 ? (
+        <View className="flex-1 justify-center items-center px-6">
+          <Text className="text-slate-400 text-sm text-center">
+            Arama ve filtrelere uygun duyuru bulunamadı.
+          </Text>
+          {hasActiveFilter && (
+            <TouchableOpacity
+              onPress={clearFilters}
+              activeOpacity={0.8}
+              className="mt-3 bg-indigo-600 px-4 py-2 rounded-xl"
+            >
+              <Text className="text-white text-xs font-bold">Filtreleri Temizle</Text>
+            </TouchableOpacity>
+          )}
+        </View>
       ) : (
         <FlatList
           ref={listRef}
-          data={announcements}
+          data={filteredAnnouncements}
           keyExtractor={(item) => item.id}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: 24 }}
@@ -253,7 +449,32 @@ export default function AnnouncementsScreen({
 
               <Text className="text-white font-bold text-base">{item.baslik}</Text>
 
-              <Text className="text-slate-300 text-xs leading-5 mt-1.5">{item.icerik}</Text>
+              {item.gorselUrl && (
+                <Image
+                  source={{ uri: item.gorselUrl }}
+                  className="w-full h-36 rounded-xl bg-slate-700 mt-2"
+                  resizeMode="cover"
+                />
+              )}
+
+              <LinkifiedText
+                text={item.icerik}
+                className="text-slate-300 text-xs leading-5 mt-1.5"
+              />
+
+              {item.dosyaUrl && (
+                <TouchableOpacity
+                  onPress={() => openPdf(item.dosyaUrl as string)}
+                  activeOpacity={0.8}
+                  className="flex-row items-center bg-slate-700/40 border border-slate-600 rounded-lg px-3 py-2 mt-2"
+                >
+                  <Text className="text-base mr-2">📄</Text>
+                  <Text className="text-slate-200 text-[11px] flex-1 mr-2" numberOfLines={1}>
+                    {item.dosya_ad || "Duyuru dosyası (PDF)"}
+                  </Text>
+                  <Text className="text-indigo-300 text-[11px] font-bold">Aç →</Text>
+                </TouchableOpacity>
+              )}
 
               {item.tarih && (
                 <Text className="text-slate-500 text-[10px] mt-2 text-right">
@@ -264,6 +485,31 @@ export default function AnnouncementsScreen({
           )}
         />
       )}
+
+      <OptionPickerModal
+        visible={typePickerOpen}
+        title="Duyuru Türü"
+        options={typeOptions}
+        selectedValue={activeFilter}
+        onSelect={(value) => setActiveFilter(value as AnnouncementFilter)}
+        onClose={() => setTypePickerOpen(false)}
+      />
+
+      <DateRangePickerModal
+        visible={datePickerOpen}
+        initialStart={rangeStart}
+        initialEnd={rangeEnd}
+        onClose={() => setDatePickerOpen(false)}
+        onApply={(start, end) => {
+          setRangeStart(start);
+          setRangeEnd(end);
+          setDatePickerOpen(false);
+        }}
+        onClear={() => {
+          setRangeStart(null);
+          setRangeEnd(null);
+        }}
+      />
 
       <CreateAnnouncementModal
         visible={isCreateModalOpen}

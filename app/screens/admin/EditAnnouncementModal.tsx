@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from "react";
-import { View, Text, Modal, Alert } from "react-native";
+import { View, Text, Modal, Alert, ScrollView } from "react-native";
 import { Input } from "../../components/Input";
 import { Button } from "../../components/Button";
+import AnnouncementAttachmentPicker from "../../components/AnnouncementAttachmentPicker";
 import { announcementService, AnnouncementItem } from "../../services/announcementService";
+import { useAnnouncementAttachments } from "../../hooks/useAnnouncementAttachments";
 import { getErrorMessage } from "../../lib/errors";
 
 interface EditAnnouncementModalProps {
@@ -21,6 +23,7 @@ export default function EditAnnouncementModal({
   const [baslik, setBaslik] = useState("");
   const [icerik, setIcerik] = useState("");
   const [loading, setLoading] = useState(false);
+  const attachments = useAnnouncementAttachments(announcement);
 
   useEffect(() => {
     if (announcement) {
@@ -38,7 +41,14 @@ export default function EditAnnouncementModal({
 
     setLoading(true);
     try {
-      await announcementService.updateAnnouncement(announcement.id, baslik.trim(), icerik.trim());
+      const ek = await attachments.buildAttachment();
+
+      await announcementService.updateAnnouncement(
+        announcement.id,
+        baslik.trim(),
+        icerik.trim(),
+        ek,
+      );
 
       Alert.alert("Başarılı", "Duyuru güncellendi.");
       onSuccess();
@@ -51,24 +61,40 @@ export default function EditAnnouncementModal({
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent={true}>
+    <Modal visible={visible} animationType="slide" transparent={true} onRequestClose={onClose}>
       <View className="flex-1 justify-center items-center bg-slate-950/80 px-4">
-        <View className="bg-slate-900 border border-slate-800 w-full rounded-2xl p-5 shadow-xl">
-          <Text className="text-xl font-bold text-white mb-4">Duyuruyu Düzenle</Text>
+        <View
+          className="bg-slate-900 border border-slate-800 w-full rounded-2xl p-5 shadow-xl"
+          style={{ maxHeight: "92%" }}
+        >
+          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+            <Text className="text-xl font-bold text-white mb-4">Duyuruyu Düzenle</Text>
 
-          <Input label="Duyuru Başlığı" value={baslik} onChangeText={setBaslik} />
+            <Input label="Duyuru Başlığı" value={baslik} onChangeText={setBaslik} />
 
-          <Input label="Duyuru İçeriği" value={icerik} onChangeText={setIcerik} multiline />
+            <Input label="Duyuru İçeriği" value={icerik} onChangeText={setIcerik} multiline />
 
-          <View className="flex-row justify-end gap-3 mt-4">
-            <Button title="İptal" onPress={onClose} className="bg-slate-700 flex-1" />
-            <Button
-              title="Kaydet"
-              onPress={handleUpdate}
-              loading={loading}
-              className="bg-indigo-600 flex-1"
+            <AnnouncementAttachmentPicker
+              imageUri={attachments.imagePreviewUri}
+              pdfName={attachments.pdfPreviewName}
+              pdfSize={attachments.pdfPreviewSize}
+              onPickImage={attachments.pickImage}
+              onPickPdf={attachments.pickPdf}
+              onRemoveImage={attachments.removeImage}
+              onRemovePdf={attachments.removePdf}
+              disabled={loading}
             />
-          </View>
+
+            <View className="flex-row justify-end gap-3 mt-4">
+              <Button title="İptal" onPress={onClose} className="bg-slate-700 flex-1" />
+              <Button
+                title="Kaydet"
+                onPress={handleUpdate}
+                loading={loading}
+                className="bg-indigo-600 flex-1"
+              />
+            </View>
+          </ScrollView>
         </View>
       </View>
     </Modal>

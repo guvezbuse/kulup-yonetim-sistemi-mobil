@@ -151,6 +151,10 @@ export interface Announcement {
   baslik: string;
   icerik: string;
   tarih: string;
+  gorselUrl?: string | null;
+  dosyaUrl?: string | null;
+  dosya_ad?: string | null;
+  dosya_tipi?: "pdf" | null;
 }
 
 // 7. Etkinlik Modeli
