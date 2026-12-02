@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { formatEventDate, formatShortDateTime, toDate, toMillis } from "../lib/eventDate";
 import { announcementService, AnnouncementItem } from "../services/announcementService";
 import { getEvents } from "../services/eventService";
@@ -18,6 +19,7 @@ import { ANNOUNCEMENT_SCOPE, CLUB_ROLE, EVENT_STATUS, Event, TARGET_AUDIENCE } f
 interface HomeScreenProps {
   unreadCount: number;
   onOpenNotifications: () => void;
+  onOpenIdCard: () => void;
   onOpenAnnouncements: () => void;
   onOpenClubs: () => void;
   onOpenEvents: () => void;
@@ -29,6 +31,7 @@ interface HomeScreenProps {
 export default function HomeScreen({
   unreadCount,
   onOpenNotifications,
+  onOpenIdCard,
   onOpenAnnouncements,
   onOpenClubs,
   onOpenEvents,
@@ -169,22 +172,36 @@ export default function HomeScreen({
           </Text>
         </View>
 
-        <TouchableOpacity
-          onPress={onOpenNotifications}
-          activeOpacity={0.7}
-          accessibilityRole="button"
-          accessibilityLabel="Bildirimler"
-          className="relative bg-slate-800 border border-slate-700 w-11 h-11 rounded-2xl items-center justify-center"
-        >
-          <Text className="text-lg">🔔</Text>
-          {unreadCount > 0 && (
-            <View className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 items-center justify-center border border-slate-900">
-              <Text className="text-white text-[9px] font-bold">
-                {unreadCount > 9 ? "9+" : unreadCount}
-              </Text>
-            </View>
+        <View className="flex-row items-center gap-2">
+          {!isAdmin && (
+            <TouchableOpacity
+              onPress={onOpenIdCard}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="Dijital kimlik QR kodu"
+              className="bg-slate-800 border border-slate-700 w-11 h-11 rounded-2xl items-center justify-center"
+            >
+              <Ionicons name="qr-code-outline" size={20} color="#a5b4fc" />
+            </TouchableOpacity>
           )}
-        </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={onOpenNotifications}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Bildirimler"
+            className="relative bg-slate-800 border border-slate-700 w-11 h-11 rounded-2xl items-center justify-center"
+          >
+            <Text className="text-lg">🔔</Text>
+            {unreadCount > 0 && (
+              <View className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 items-center justify-center border border-slate-900">
+                <Text className="text-white text-[9px] font-bold">
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </Text>
+              </View>
+            )}
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Sıradaki etkinlikler */}

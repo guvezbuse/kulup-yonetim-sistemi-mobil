@@ -1,5 +1,4 @@
 import {
-  arrayUnion,
   collection,
   doc,
   getDoc,
@@ -23,8 +22,33 @@ export interface AttendanceRecord extends Attendance {
 
 export interface CheckInResult {
   status: "basarili" | "mukerrer";
+  /** Kullanıcı etkinliğe "katılacağım" işaretlemiş miydi? */
+  kayitli: boolean;
+  /** Katılım listesi kontenjanı doldurmuş muydu? (kapıda katılım uyarısı) */
+  kontenjanDolu: boolean;
   user_ad: string;
   user_email: string;
+}
+
+// Katılım listesi ile yoklama kayıtlarının birleştirilmiş satırı.
+export interface RosterEntry {
+  user_id: string;
+  ad: string;
+  email: string;
+  /** Etkinliğe "katılacağım" işaretlemiş miydi? */
+  kayitli: boolean;
+  /** QR okutup yoklama vermiş miydi? */
+  geldi: boolean;
+  zaman_damgasi?: FirestoreDate;
+}
+
+export interface EventRoster {
+  kontenjan: number | null;
+  kayitliSayisi: number;
+  gelenSayisi: number;
+  gelmeyenSayisi: number;
+  kayitsizGelenSayisi: number;
+  entries: RosterEntry[];
 }
 
 const toMillis = (value: FirestoreDate | undefined): number => {
@@ -69,13 +93,23 @@ export const attendanceService = {
     const attendanceRef = doc(db, ATTENDANCE_COLLECTION, `${eventId}_${userId}`);
     const eventRef = doc(db, EVENTS_COLLECTION, eventId);
 
-    const status = await runTransaction(db, async (transaction) => {
-      const attendanceSnap = await transaction.get(attendanceRef);
-      if (attendanceSnap.exists()) return "mukerrer" as const;
-
+    const result = await runTransaction(db, async (transaction) => {
       const eventSnap = await transaction.get(eventRef);
       if (!eventSnap.exists()) {
         throw new Error("Etkinlik bulunamadı.");
+      }
+
+      const eventData = eventSnap.data();
+      const katilimcilar: string[] = Array.isArray(eventData.katilimcilar)
+        ? (eventData.katilimcilar as string[])
+        : [];
+      const kontenjan = typeof eventData.kontenjan === "number" ? eventData.kontenjan : null;
+      const kayitli = katilimcilar.includes(userId);
+      const kontenjanDolu = kontenjan !== null && katilimcilar.length >= kontenjan;
+
+      const attendanceSnap = await transaction.get(attendanceRef);
+      if (attendanceSnap.exists()) {
+        return { status: "mukerrer" as const, kayitli, kontenjanDolu };
       }
 
       transaction.set(attendanceRef, {
@@ -85,16 +119,82 @@ export const attendanceService = {
         zaman_damgasi: serverTimestamp(),
       });
 
-      // Yoklama aynı zamanda katılım kaydıdır; geçmiş ekranında görünmesini sağlar.
-      transaction.update(eventRef, { katilimcilar: arrayUnion(userId) });
-
-      return "basarili" as const;
+      // Yoklama, etkinliğin katılım (RSVP) listesini değiştirmez.
+      // Böylece "katılacağım" diyenler ile kapıda gelenler ayrı ayrı izlenebilir.
+      return { status: "basarili" as const, kayitli, kontenjanDolu };
     });
 
     return {
-      status,
+      ...result,
       user_ad: display.ad,
       user_email: display.email,
+    };
+  },
+
+  // Etkinliğin katılım listesi (RSVP) ile yoklama kayıtlarını karşılaştırır.
+  // Yönetici; kimin katılacağını bildirdiğini, kimin geldiğini ve kimin gelmediğini görür.
+  getEventRoster: async (eventId: string): Promise<EventRoster> => {
+    const [eventSnap, attendanceSnap, usersSnapshot] = await Promise.all([
+      getDoc(doc(db, EVENTS_COLLECTION, eventId)),
+      getDocs(query(collection(db, ATTENDANCE_COLLECTION), where("event_id", "==", eventId))),
+      getDocs(collection(db, USERS_COLLECTION)),
+    ]);
+
+    if (!eventSnap.exists()) {
+      throw new Error("Etkinlik bulunamadı.");
+    }
+
+    const eventData = eventSnap.data();
+    const kayitlilar: string[] = Array.isArray(eventData.katilimcilar)
+      ? (eventData.katilimcilar as string[])
+      : [];
+    const kontenjan = typeof eventData.kontenjan === "number" ? eventData.kontenjan : null;
+
+    const users = new Map(
+      usersSnapshot.docs.map((userDoc) => [
+        userDoc.id,
+        getUserDisplay(userDoc.data(), userDoc.data().email),
+      ]),
+    );
+
+    const geldiMap = new Map<string, FirestoreDate>();
+    attendanceSnap.docs.forEach((attendanceDoc) => {
+      const data = attendanceDoc.data();
+      if (typeof data.user_id === "string") {
+        geldiMap.set(data.user_id, data.zaman_damgasi as FirestoreDate);
+      }
+    });
+
+    const userIds = new Set<string>([...kayitlilar, ...geldiMap.keys()]);
+
+    const entries: RosterEntry[] = [...userIds]
+      .map((userId) => {
+        const user = users.get(userId);
+        return {
+          user_id: userId,
+          ad: user?.ad || "Bilinmeyen kullanıcı",
+          email: user?.email || "",
+          kayitli: kayitlilar.includes(userId),
+          geldi: geldiMap.has(userId),
+          zaman_damgasi: geldiMap.get(userId),
+        };
+      })
+      .sort((a, b) => {
+        // Önce gelmeyenler, sonra gelen kayıtlılar, en sonda kapıda gelenler.
+        const group = (entry: RosterEntry) => (entry.geldi ? (entry.kayitli ? 1 : 2) : 0);
+        const diff = group(a) - group(b);
+        return diff !== 0 ? diff : a.ad.localeCompare(b.ad);
+      });
+
+    const gelenSayisi = entries.filter((entry) => entry.geldi).length;
+
+    return {
+      kontenjan,
+      kayitliSayisi: kayitlilar.length,
+      gelenSayisi,
+      gelmeyenSayisi: entries.length - gelenSayisi,
+      kayitsizGelenSayisi: entries.filter((entry) => entry.geldi && !entry.kayitli).length,
+      entries,
     };
   },
 

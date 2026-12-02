@@ -36,7 +36,7 @@ export default function EventsScreen({
   const profile = useAuthStore((state) => state.profile);
 
   const isAdmin = profile?.is_admin === true;
-  const [isClubManager, setIsClubManager] = useState(false);
+  const [managedClubIds, setManagedClubIds] = useState<string[]>([]);
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -44,23 +44,29 @@ export default function EventsScreen({
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const listRef = useRef<FlatList<Event>>(null);
 
+  // Yoklama butonu yalnızca kullanıcının yöneticisi olduğu kulüplerin
+  // etkinliklerinde gösterilir. Sistem yöneticisi yoklama alamaz.
   useEffect(() => {
-    const checkClubManager = async () => {
+    const loadManagedClubs = async () => {
       if (!user || isAdmin) {
-        setIsClubManager(false);
+        setManagedClubIds([]);
         return;
       }
 
       try {
-        setIsClubManager(await membershipService.isManagerOfAnyClub(user.uid));
+        const clubs = await membershipService.getManagedClubs(user.uid);
+        setManagedClubIds(clubs.map((club) => club.id));
       } catch (error) {
         console.log("Kulüp yöneticisi kontrol hatası:", error);
-        setIsClubManager(false);
+        setManagedClubIds([]);
       }
     };
 
-    checkClubManager();
+    loadManagedClubs();
   }, [user, isAdmin]);
+
+  const isClubManager = managedClubIds.length > 0;
+  const managedClubIdSet = useMemo(() => new Set(managedClubIds), [managedClubIds]);
 
   const fetchEvents = useCallback(async () => {
     try {
@@ -276,19 +282,21 @@ export default function EventsScreen({
               </TouchableOpacity>
             )}
 
-            {isAdmin && item.status !== EVENT_STATUS.CANCELLED && (
-              <TouchableOpacity
-                onPress={() =>
-                  navigation?.navigate("Attendance", {
-                    eventId: item.id,
-                    eventTitle: item.baslik,
-                  })
-                }
-                className="px-4 py-2 rounded-lg bg-emerald-500/15 border border-emerald-500/30"
-              >
-                <Text className="text-emerald-400 text-xs font-bold">📷 Yoklama Al</Text>
-              </TouchableOpacity>
-            )}
+            {item.club_id &&
+              managedClubIdSet.has(item.club_id) &&
+              item.status !== EVENT_STATUS.CANCELLED && (
+                <TouchableOpacity
+                  onPress={() =>
+                    navigation?.navigate("Attendance", {
+                      eventId: item.id,
+                      eventTitle: item.baslik,
+                    })
+                  }
+                  className="px-4 py-2 rounded-lg bg-emerald-500/15 border border-emerald-500/30"
+                >
+                  <Text className="text-emerald-400 text-xs font-bold">📷 Yoklama Al</Text>
+                </TouchableOpacity>
+              )}
           </View>
         </View>
 

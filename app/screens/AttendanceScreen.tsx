@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -12,7 +12,7 @@ import { CameraView, useCameraPermissions, type BarcodeScanningResult } from "ex
 import { getErrorMessage } from "../lib/errors";
 import { parseAttendanceQrValue } from "../lib/attendanceQr";
 import { formatShortDateTime } from "../lib/eventDate";
-import { attendanceService, AttendanceRecord, CheckInResult } from "../services/attendanceService";
+import { attendanceService, CheckInResult, EventRoster } from "../services/attendanceService";
 import { getEventById } from "../services/eventService";
 import { membershipService } from "../services/membershipService";
 import { useAuthStore } from "../store/authStore";
@@ -45,32 +45,37 @@ const FEEDBACK_STYLES = {
   },
 };
 
+type RosterFilter = "tumu" | "gelen" | "gelmedi" | "kayitsiz";
+
+const ROSTER_FILTERS: Array<{ key: RosterFilter; label: string }> = [
+  { key: "tumu", label: "Tümü" },
+  { key: "gelen", label: "Gelen" },
+  { key: "gelmedi", label: "Gelmedi" },
+  { key: "kayitsiz", label: "Kayıtsız" },
+];
+
 export default function AttendanceScreen({ eventId, eventTitle, onBack }: AttendanceScreenProps) {
   const user = useAuthStore((state) => state.user);
-  const profile = useAuthStore((state) => state.profile);
-  const isAdmin = profile?.is_admin === true;
 
   const [permission, requestPermission] = useCameraPermissions();
   const [scanning, setScanning] = useState(true);
   const [processing, setProcessing] = useState(false);
   const [feedback, setFeedback] = useState<ScanFeedback | null>(null);
-  const [records, setRecords] = useState<AttendanceRecord[]>([]);
-  const [loadingRecords, setLoadingRecords] = useState(true);
+  const [roster, setRoster] = useState<EventRoster | null>(null);
+  const [loadingRoster, setLoadingRoster] = useState(true);
+  const [filter, setFilter] = useState<RosterFilter>("tumu");
   const [authorized, setAuthorized] = useState<boolean | null>(null);
   const scanLockRef = useRef(false);
 
-  // Yoklama yetkisi: sistem yöneticisi veya etkinliğin kulübünün aktif yöneticisi.
+  // Yoklama yetkisi: yalnızca etkinliğin bağlı olduğu kulübün aktif yöneticileri.
+  // Sistem yöneticisi yoklama alamaz; aynı kulüpteki birden fazla yönetici
+  // aynı anda yoklama alabilir.
   useEffect(() => {
     let active = true;
 
     const checkAuthorization = async () => {
       if (!eventId || !user) {
         if (active) setAuthorized(false);
-        return;
-      }
-
-      if (isAdmin) {
-        if (active) setAuthorized(true);
         return;
       }
 
@@ -95,23 +100,38 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
     return () => {
       active = false;
     };
-  }, [eventId, isAdmin, user]);
+  }, [eventId, user]);
 
-  const loadRecords = useCallback(async () => {
+  const loadRoster = useCallback(async () => {
     if (!eventId) return;
 
     try {
-      setRecords(await attendanceService.getEventAttendance(eventId));
+      setRoster(await attendanceService.getEventRoster(eventId));
     } catch (error) {
-      console.log("Yoklama listesi hatası:", error);
+      console.log("Katılım listesi hatası:", error);
     } finally {
-      setLoadingRecords(false);
+      setLoadingRoster(false);
     }
   }, [eventId]);
 
   useEffect(() => {
-    if (authorized) loadRecords();
-  }, [authorized, loadRecords]);
+    if (authorized) loadRoster();
+  }, [authorized, loadRoster]);
+
+  const filteredEntries = useMemo(() => {
+    if (!roster) return [];
+
+    switch (filter) {
+      case "gelen":
+        return roster.entries.filter((entry) => entry.geldi);
+      case "gelmedi":
+        return roster.entries.filter((entry) => !entry.geldi);
+      case "kayitsiz":
+        return roster.entries.filter((entry) => entry.geldi && !entry.kayitli);
+      default:
+        return roster.entries;
+    }
+  }, [roster, filter]);
 
   const handleBarcodeScanned = async (result: BarcodeScanningResult) => {
     if (!scanning || processing || scanLockRef.current || !user) return;
@@ -139,17 +159,29 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
         user.uid,
       );
 
+      const isSuccess = checkIn.status === "basarili";
+
+      let message = "Katılım kaydı başarıyla oluşturuldu.";
+      if (!isSuccess) {
+        message = "Bu kullanıcı bu etkinlik için daha önce yoklama vermiş.";
+      } else if (!checkIn.kayitli) {
+        message = checkIn.kontenjanDolu
+          ? "Bu kişi katılacağım işaretlememiş; kontenjan dolu olduğu hâlde kapıda katılım olarak kaydedildi."
+          : "Bu kişi katılacağım işaretlememiş; kapıda katılım olarak kaydedildi.";
+      }
+
       setFeedback({
-        type: checkIn.status === "basarili" ? "success" : "warning",
-        title: checkIn.status === "basarili" ? "Yoklama Kaydedildi" : "Zaten Yoklamada",
-        message:
-          checkIn.status === "basarili"
-            ? "Katılım kaydı başarıyla oluşturuldu."
-            : "Bu kullanıcı bu etkinlik için daha önce yoklama vermiş.",
+        type: isSuccess ? (checkIn.kayitli ? "success" : "warning") : "warning",
+        title: isSuccess
+          ? checkIn.kayitli
+            ? "Yoklama Kaydedildi"
+            : "Kayıt Dışı Katılım"
+          : "Zaten Yoklamada",
+        message,
         person: checkIn.user_ad,
       });
 
-      await loadRecords();
+      await loadRoster();
     } catch (error) {
       setFeedback({
         type: "error",
@@ -207,7 +239,7 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
           <Text className="text-4xl mb-3">🔒</Text>
           <Text className="text-white font-bold text-lg">Yetkisiz Erişim</Text>
           <Text className="text-slate-400 text-xs text-center mt-1">
-            Yoklama almak yalnızca sistem yöneticilerine ve ilgili kulübün yöneticisine açıktır.
+            Yoklama almak yalnızca etkinliğin bağlı olduğu kulübün aktif yöneticilerine açıktır.
           </Text>
         </View>
       </View>
@@ -244,6 +276,13 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
   }
 
   const feedbackStyle = feedback ? FEEDBACK_STYLES[feedback.type] : null;
+  const kayitliGelenSayisi = roster
+    ? roster.entries.filter((entry) => entry.geldi && entry.kayitli).length
+    : 0;
+  const katilimOrani =
+    roster && roster.kayitliSayisi > 0
+      ? Math.round((kayitliGelenSayisi / roster.kayitliSayisi) * 100)
+      : 0;
 
   return (
     <ScrollView
@@ -251,16 +290,49 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
       contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
       showsVerticalScrollIndicator={false}
     >
-      <View className="flex-row items-center justify-end mb-4">
-        <View className="bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 rounded-full">
-          <Text className="text-emerald-400 text-[11px] font-bold">{records.length} katılım</Text>
-        </View>
-      </View>
-
       <Text className="text-2xl font-bold text-white">Yoklama Al</Text>
       <Text className="text-slate-400 text-xs mt-1 mb-4" numberOfLines={2}>
         {eventTitle}
       </Text>
+
+      <View className="bg-slate-800/70 border border-slate-700 rounded-2xl p-4 mb-4">
+        <View className="flex-row items-center justify-between">
+          <Text className="text-white font-bold text-sm">Katılım Özeti</Text>
+          <Text className="text-slate-400 text-[11px]">
+            Kontenjan: {roster?.kontenjan ?? "Sınırsız"}
+          </Text>
+        </View>
+
+        <View className="flex-row mt-3">
+          <View className="flex-1 items-center">
+            <Text className="text-indigo-300 text-lg font-bold">{roster?.kayitliSayisi ?? 0}</Text>
+            <Text className="text-slate-500 text-[10px]">Katılım Listesi</Text>
+          </View>
+          <View className="flex-1 items-center">
+            <Text className="text-emerald-400 text-lg font-bold">{roster?.gelenSayisi ?? 0}</Text>
+            <Text className="text-slate-500 text-[10px]">Gelen</Text>
+          </View>
+          <View className="flex-1 items-center">
+            <Text className="text-amber-400 text-lg font-bold">{roster?.gelmeyenSayisi ?? 0}</Text>
+            <Text className="text-slate-500 text-[10px]">Gelmedi</Text>
+          </View>
+        </View>
+
+        <View className="h-1.5 bg-slate-700 rounded-full mt-3 overflow-hidden">
+          <View
+            style={{ width: `${katilimOrani}%` }}
+            className="h-full bg-emerald-500 rounded-full"
+          />
+        </View>
+        <View className="flex-row items-center justify-between mt-1.5">
+          <Text className="text-slate-500 text-[10px]">Katılım oranı %{katilimOrani}</Text>
+          {(roster?.kayitsizGelenSayisi ?? 0) > 0 && (
+            <Text className="text-amber-400 text-[10px]">
+              +{roster?.kayitsizGelenSayisi} kayıt dışı katılım
+            </Text>
+          )}
+        </View>
+      </View>
 
       <View className="rounded-2xl overflow-hidden border border-slate-700 bg-black mb-4">
         <View style={{ height: 330 }}>
@@ -312,34 +384,88 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
       )}
 
       <View className="bg-slate-800/70 border border-slate-700 rounded-2xl p-4">
-        <View className="flex-row items-center justify-between mb-2">
-          <Text className="text-white font-bold text-sm">Son Yoklamalar</Text>
-          <TouchableOpacity onPress={loadRecords}>
+        <View className="flex-row items-center justify-between mb-3">
+          <Text className="text-white font-bold text-sm">Katılım Listesi</Text>
+          <TouchableOpacity onPress={loadRoster}>
             <Text className="text-indigo-400 text-[11px] font-semibold">Yenile</Text>
           </TouchableOpacity>
         </View>
 
-        {loadingRecords ? (
+        <View className="flex-row flex-wrap gap-2 mb-3">
+          {ROSTER_FILTERS.filter(
+            (item) => item.key !== "kayitsiz" || (roster?.kayitsizGelenSayisi ?? 0) > 0,
+          ).map((item) => {
+            const active = filter === item.key;
+            const count =
+              item.key === "tumu"
+                ? (roster?.entries.length ?? 0)
+                : item.key === "gelen"
+                  ? (roster?.gelenSayisi ?? 0)
+                  : item.key === "gelmedi"
+                    ? (roster?.gelmeyenSayisi ?? 0)
+                    : (roster?.kayitsizGelenSayisi ?? 0);
+
+            return (
+              <TouchableOpacity
+                key={item.key}
+                onPress={() => setFilter(item.key)}
+                activeOpacity={0.7}
+                className={`px-3 py-1.5 rounded-full border ${
+                  active
+                    ? "bg-indigo-500/20 border-indigo-500/60"
+                    : "bg-slate-900/60 border-slate-700"
+                }`}
+              >
+                <Text
+                  className={`text-[11px] font-semibold ${
+                    active ? "text-indigo-300" : "text-slate-400"
+                  }`}
+                >
+                  {item.label} ({count})
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        {loadingRoster ? (
           <ActivityIndicator color="#6366f1" className="my-4" />
-        ) : records.length === 0 ? (
-          <Text className="text-slate-500 text-xs text-center py-4">Henüz yoklama kaydı yok.</Text>
+        ) : filteredEntries.length === 0 ? (
+          <Text className="text-slate-500 text-xs text-center py-4">
+            {roster && roster.entries.length === 0
+              ? "Bu etkinlik için katılım listesi ve yoklama kaydı yok."
+              : "Bu filtreye uyan kayıt yok."}
+          </Text>
         ) : (
-          records.slice(0, 12).map((record) => (
+          filteredEntries.map((entry) => (
             <View
-              key={record.id}
+              key={entry.user_id}
               className="flex-row items-center justify-between py-2.5 border-b border-slate-700/50 last:border-b-0"
             >
               <View className="flex-1 mr-2">
                 <Text className="text-slate-200 text-xs font-semibold" numberOfLines={1}>
-                  {record.user_ad}
+                  {entry.ad}
                 </Text>
                 <Text className="text-slate-500 text-[10px]" numberOfLines={1}>
-                  {record.user_email}
+                  {entry.email}
                 </Text>
               </View>
-              <Text className="text-slate-500 text-[10px]">
-                {formatShortDateTime(record.zaman_damgasi)}
-              </Text>
+              {entry.geldi ? (
+                <View className="items-end">
+                  <Text
+                    className={`text-[10px] font-bold ${
+                      entry.kayitli ? "text-emerald-400" : "text-amber-400"
+                    }`}
+                  >
+                    {entry.kayitli ? "✅ Geldi" : "➕ Kayıtsız"}
+                  </Text>
+                  <Text className="text-slate-500 text-[10px]">
+                    {formatShortDateTime(entry.zaman_damgasi)}
+                  </Text>
+                </View>
+              ) : (
+                <Text className="text-amber-400 text-[10px] font-bold">⏳ Gelmedi</Text>
+              )}
             </View>
           ))
         )}
@@ -349,7 +475,7 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
         onPress={() =>
           Alert.alert(
             "Yoklama Bilgisi",
-            "Aynı üye aynı etkinlik için yalnızca bir kez yoklama verebilir. QR kod okutulduğunda katılım otomatik olarak kaydedilir.",
+            "Yoklama, etkinliğe katılacağını bildiren üyelerin listesiyle karşılaştırılır. Böylece gelenler, gelmeyenler ve listede olmadığı hâlde kapıda katılanlar ayrı ayrı görünür. Aynı üye aynı etkinlik için yalnızca bir kez yoklama verebilir.",
           )
         }
         className="items-center py-3 mt-2"

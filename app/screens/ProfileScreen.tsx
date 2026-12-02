@@ -9,14 +9,11 @@ import {
   View,
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
-import QRCode from "react-native-qrcode-svg";
 import { getErrorCode, getErrorMessage } from "../lib/errors";
-import { buildAttendanceQrValue } from "../lib/attendanceQr";
 import { avatarService } from "../services/avatarService";
 import { useAuthStore } from "../store/authStore";
 
 interface ProfileScreenProps {
-  onOpenIdCard?: () => void;
   onEditProfile?: () => void;
   onLogout?: () => void;
 }
@@ -38,7 +35,6 @@ const InfoRow = ({ icon, label, value }: InfoRowProps) => (
 );
 
 export default function ProfileScreen({
-  onOpenIdCard,
   onEditProfile,
   onLogout,
 }: ProfileScreenProps) {
@@ -213,31 +209,6 @@ export default function ProfileScreen({
           <InfoRow icon="🏫" label="Bölüm" value={profile.bolum} />
         ) : null}
       </View>
-
-      {!isSystemAdmin && (
-        <TouchableOpacity
-          onPress={onOpenIdCard}
-          activeOpacity={0.8}
-          className="bg-slate-800/80 p-5 rounded-2xl border border-slate-700/80 mb-4 items-center"
-        >
-          <Text className="text-indigo-400 font-bold text-sm mb-1">
-            📷 Etkinlik Yoklama QR Kodu
-          </Text>
-          <Text className="text-slate-400 text-xs text-center mb-4">
-            Etkinlik girişinde görevliye bu kodu göstererek yoklamanızı verebilirsiniz.
-          </Text>
-          <View className="bg-white rounded-xl p-3 mb-2">
-            {user ? (
-              <QRCode value={buildAttendanceQrValue(user.uid)} size={112} color="#0f172a" />
-            ) : (
-              <Text className="text-slate-900 text-xs">QR hazırlanıyor...</Text>
-            )}
-          </View>
-          <Text className="text-indigo-400 text-[11px] font-semibold">
-            Dijital kimlik kartını aç →
-          </Text>
-        </TouchableOpacity>
-      )}
 
       {onLogout && (
         <TouchableOpacity

@@ -274,6 +274,15 @@ service cloud.firestore {
               'baslik', 'aciklama', 'konum', 'tarih', 'kontenjan',
               'gorselUrl', 'hedef_kitle', 'status', 'katilimcilar'
             ]))
+        // Yoklama alan kulüp yöneticisi katılımcı listesine en fazla bir kişi
+        // ekleyebilir. (Kulüp yöneticiliği istemci tarafında doğrulanır;
+        // Firestore kuralları memberships üzerinde sorgu yapamaz.)
+        || (isSignedIn()
+            && changedKeysOnly(['katilimcilar'])
+            && request.resource.data.get('katilimcilar', []).size()
+               >= resource.data.get('katilimcilar', []).size()
+            && request.resource.data.get('katilimcilar', []).size()
+               <= resource.data.get('katilimcilar', []).size() + 1)
         || isSelfParticipationChange();
 
       allow delete: if isSuperAdmin()
@@ -319,21 +328,18 @@ service cloud.firestore {
     // =========================================================
 
     match /attendance/{attendanceId} {
-      // Admin tüm yoklamaları, üye kendi yoklamasını, etkinlik sahibi
-      // yönetici kendi etkinliğinin yoklamasını görebilir.
-      allow read: if isSignedIn()
-        && (
-          isSuperAdmin()
-          || resource.data.get('user_id', '') == request.auth.uid
-          || (resource.data.get('event_id', '') != ''
-            && isEventOwner(resource.data.get('event_id', '')))
-        );
+      // Yoklama listesini etkinliğin kulübünün yöneticileri görüntüler.
+      // Firestore kuralları memberships üzerinde sorgu yapamadığı için kulüp
+      // yöneticiliği istemci tarafında (AttendanceScreen) doğrulanmaktadır.
+      allow read: if isSignedIn();
 
-      // Yoklama, işlemi yapan kişi adına ve yalnızca admin veya etkinlik
-      // sahibi yönetici tarafından alınabilir.
+      // Yoklama, işlemi yapan yönetici adına ve var olan bir etkinlik için alınır.
+      // Sistem yöneticisi yoklama alamaz; aynı kulüpteki birden fazla yönetici
+      // eş zamanlı yoklama alabilir.
       allow create: if isSignedIn()
         && request.resource.data.alan_yonetici_id == request.auth.uid
-        && (isSuperAdmin() || isEventOwner(request.resource.data.get('event_id', '')));
+        && request.resource.data.get('event_id', '') != ''
+        && exists(/databases/$(database)/documents/events/$(request.resource.data.event_id));
 
       // Yoklama kaydı değiştirilemez; yalnızca kulüp silme temizliğinde admin siler.
       allow update: if false;

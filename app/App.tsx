@@ -349,6 +349,7 @@ export default function App() {
           <HomeScreen
             unreadCount={unreadCount}
             onOpenNotifications={() => navigateTo("notifications")}
+            onOpenIdCard={() => navigateTo("id-card")}
             onOpenAnnouncements={() => openTab("announcements")}
             onOpenClubs={() => openTab("clubs")}
             onOpenEvents={() => openTab("events")}
@@ -367,7 +368,6 @@ export default function App() {
 
         {currentScreen === "profile" && (
           <ProfileScreen
-            onOpenIdCard={() => navigateTo("id-card")}
             onEditProfile={() => navigateTo("edit-profile")}
             onLogout={handleLogout}
           />
