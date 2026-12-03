@@ -1,7 +1,12 @@
-import React from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import React, { useEffect, useMemo, useState } from "react";
+import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
-import { buildAttendanceQrValue } from "../lib/attendanceQr";
+import {
+  buildAttendanceQrValue,
+  getAttendanceQrRemainingMs,
+  getAttendanceQrSlot,
+  QR_ROTATION_MS,
+} from "../lib/attendanceQr";
 import { Card } from "../components/Card";
 import { useAuthStore } from "../store/authStore";
 
@@ -9,9 +14,53 @@ interface MemberIdCardScreenProps {
   onBack: () => void;
 }
 
+// Kodun ne zaman yenileneceğini gösteren sayaç; her saniye kendi başına güncellenir.
+const QrCountdown = () => {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(timer);
+  }, []);
+
+  const remainingMs = getAttendanceQrRemainingMs(now);
+  const remainingSeconds = Math.ceil(remainingMs / 1000);
+  const progress = Math.round((remainingMs / QR_ROTATION_MS) * 100);
+
+  return (
+    <View className="items-center mt-3">
+      <View className="w-40 h-1 bg-slate-700 rounded-full overflow-hidden">
+        <View style={{ width: `${progress}%` }} className="h-full bg-indigo-400 rounded-full" />
+      </View>
+      <Text className="text-indigo-300 text-[11px] font-semibold mt-2">
+        Kod {remainingSeconds} sn sonra yenilenecek
+      </Text>
+      <Text className="text-slate-400 text-[10px] text-center mt-1">
+        Kod her 30 saniyede yenilenir; ekran görüntüsüyle yoklama alınamaz.
+      </Text>
+    </View>
+  );
+};
+
 export default function MemberIdCardScreen({ onBack }: MemberIdCardScreenProps) {
   const user = useAuthStore((state) => state.user);
   const profile = useAuthStore((state) => state.profile);
+
+  // QR değeri yalnızca 30 saniyelik dilim değiştiğinde yeniden üretilir.
+  const [slot, setSlot] = useState(() => getAttendanceQrSlot());
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const nextSlot = getAttendanceQrSlot();
+      setSlot((previous) => (previous === nextSlot ? previous : nextSlot));
+    }, 500);
+    return () => clearInterval(timer);
+  }, []);
+
+  const qrValue = useMemo(
+    () => (user ? buildAttendanceQrValue(user.uid, slot * QR_ROTATION_MS) : ""),
+    [user, slot],
+  );
 
   const isAdmin = profile?.is_admin === true;
   const fullName = `${profile?.ad || ""} ${profile?.soyad || ""}`.trim() || "Öğrenci";
@@ -32,16 +81,20 @@ export default function MemberIdCardScreen({ onBack }: MemberIdCardScreenProps) 
   }
 
   return (
-    <View className="flex-1 bg-slate-900 px-4 pt-4">
+    <ScrollView
+      className="flex-1 bg-slate-900"
+      contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
+      showsVerticalScrollIndicator={false}
+    >
       <View className="flex-row items-center justify-between mb-6">
         <TouchableOpacity
           onPress={onBack}
           activeOpacity={0.7}
           accessibilityRole="button"
-          accessibilityLabel="Geri"
+          accessibilityLabel="Kapat"
           className="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 items-center justify-center"
         >
-          <Text className="text-slate-300 text-base font-bold">←</Text>
+          <Text className="text-slate-300 text-base font-bold">✕</Text>
         </TouchableOpacity>
         <Text className="text-slate-400 text-xs font-bold uppercase">Dijital Kimlik</Text>
       </View>
@@ -76,7 +129,7 @@ export default function MemberIdCardScreen({ onBack }: MemberIdCardScreenProps) 
           <View className="bg-white rounded-2xl p-4 border-2 border-indigo-400">
             {user ? (
               <QRCode
-                value={buildAttendanceQrValue(user.uid)}
+                value={qrValue}
                 size={196}
                 color="#0f172a"
                 backgroundColor="#ffffff"
@@ -89,6 +142,7 @@ export default function MemberIdCardScreen({ onBack }: MemberIdCardScreenProps) 
               </View>
             )}
           </View>
+          <QrCountdown />
           <Text className="text-slate-400 text-[11px] mt-3 text-center">
             Bu kod kişiye özeldir. Ekran görüntüsünü başkalarıyla paylaşmayınız.
           </Text>
@@ -105,9 +159,10 @@ export default function MemberIdCardScreen({ onBack }: MemberIdCardScreenProps) 
         <Text className="text-slate-400 text-[11px] mt-1 leading-4">
           1. Etkinlik girişinde görevli yoklama ekranını açar.{"\n"}
           2. Telefonunuzdaki QR kodu kameraya gösterirsiniz.{"\n"}
-          3. Sistem yoklamanızı kaydeder ve mükerrer girişi engeller.
+          3. Kod 30 saniyede bir yenilenir; süresi geçen kod okutulmaz.{"\n"}
+          4. Sistem yoklamanızı kaydeder ve mükerrer girişi engeller.
         </Text>
       </View>
-    </View>
+    </ScrollView>
   );
 }

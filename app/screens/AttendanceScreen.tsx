@@ -4,6 +4,7 @@ import {
   Alert,
   BackHandler,
   ScrollView,
+  Share,
   Text,
   TouchableOpacity,
   View,
@@ -12,7 +13,12 @@ import { CameraView, useCameraPermissions, type BarcodeScanningResult } from "ex
 import { getErrorMessage } from "../lib/errors";
 import { parseAttendanceQrValue } from "../lib/attendanceQr";
 import { formatShortDateTime } from "../lib/eventDate";
-import { attendanceService, CheckInResult, EventRoster } from "../services/attendanceService";
+import {
+  attendanceService,
+  CheckInResult,
+  EventRoster,
+  RosterEntry,
+} from "../services/attendanceService";
 import { getEventById } from "../services/eventService";
 import { membershipService } from "../services/membershipService";
 import { useAuthStore } from "../store/authStore";
@@ -45,6 +51,37 @@ const FEEDBACK_STYLES = {
   },
 };
 
+// Kamera alanı ve tarama çerçevesi ölçüleri (çerçeve çizimi ve doğrulama aynı değerleri kullanır).
+const CAMERA_HEIGHT = 330;
+const FRAME_MARGIN_X = 40;
+const FRAME_MARGIN_Y = 56;
+const FRAME_EDGE_PADDING = 8;
+
+// QR kodun tamamı çerçevenin içinde mi? Kamera kenarından görünen kısmi
+// okumaları engellemek için barkod sınırları çerçeveyle karşılaştırılır.
+const isQrInsideFrame = (
+  result: BarcodeScanningResult,
+  size: { width: number; height: number },
+): boolean => {
+  if (!size.width || !size.height) return true;
+
+  const origin = result.bounds?.origin;
+  const boundsSize = result.bounds?.size;
+  if (!origin || !boundsSize?.width || !boundsSize?.height) return true;
+
+  const left = FRAME_MARGIN_X + FRAME_EDGE_PADDING;
+  const top = FRAME_MARGIN_Y + FRAME_EDGE_PADDING;
+  const right = size.width - FRAME_MARGIN_X - FRAME_EDGE_PADDING;
+  const bottom = size.height - FRAME_MARGIN_Y - FRAME_EDGE_PADDING;
+
+  return (
+    origin.x >= left &&
+    origin.y >= top &&
+    origin.x + boundsSize.width <= right &&
+    origin.y + boundsSize.height <= bottom
+  );
+};
+
 type RosterFilter = "tumu" | "gelen" | "gelmedi" | "kayitsiz";
 
 const ROSTER_FILTERS: Array<{ key: RosterFilter; label: string }> = [
@@ -65,6 +102,9 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
   const [loadingRoster, setLoadingRoster] = useState(true);
   const [filter, setFilter] = useState<RosterFilter>("tumu");
   const [authorized, setAuthorized] = useState<boolean | null>(null);
+  const [cameraSize, setCameraSize] = useState({ width: 0, height: 0 });
+  const [insideHint, setInsideHint] = useState(false);
+  const hintAtRef = useRef(0);
   const scanLockRef = useRef(false);
 
   // Yoklama yetkisi: yalnızca etkinliğin bağlı olduğu kulübün aktif yöneticileri.
@@ -135,15 +175,30 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
 
   const handleBarcodeScanned = async (result: BarcodeScanningResult) => {
     if (!scanning || processing || scanLockRef.current || !user) return;
+
+    // Kod çerçevenin tamamına yerleşmeden okunmaz; kullanıcıya ipucu gösterilir.
+    if (!isQrInsideFrame(result, cameraSize)) {
+      const now = Date.now();
+      if (now - hintAtRef.current > 400) {
+        hintAtRef.current = now;
+        setInsideHint(true);
+      }
+      return;
+    }
+
+    setInsideHint(false);
     scanLockRef.current = true;
 
-    const scannedUserId = parseAttendanceQrValue(result.data);
-    if (!scannedUserId) {
+    const parsed = parseAttendanceQrValue(result.data);
+    if (parsed.status !== "ok") {
       setScanning(false);
       setFeedback({
         type: "error",
-        title: "Geçersiz QR Kod",
-        message: "Bu kod bir kulüp yoklama koduna ait değil.",
+        title: parsed.status === "expired" ? "Kodun Süresi Doldu" : "Geçersiz QR Kod",
+        message:
+          parsed.status === "expired"
+            ? "QR kod 30 saniyede bir yenilenir. Üyeden güncel kodu göstermesini isteyin."
+            : "Bu kod bir kulüp yoklama koduna ait değil.",
       });
       scanLockRef.current = false;
       return;
@@ -155,7 +210,7 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
     try {
       const checkIn: CheckInResult = await attendanceService.checkIn(
         eventId,
-        scannedUserId,
+        parsed.userId,
         user.uid,
       );
 
@@ -196,9 +251,88 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
 
   const startNewScan = () => {
     scanLockRef.current = false;
+    hintAtRef.current = 0;
+    setInsideHint(false);
     setFeedback(null);
     setProcessing(false);
     setScanning(true);
+  };
+
+  // Telefonu biten veya kodu açılamayan üyeler için yönetici, listeden
+  // onay vererek yoklama işaretleyebilir. Kayıt yine yönetici adına tutulur.
+  const markManually = async (entry: RosterEntry) => {
+    if (!user) return;
+
+    setProcessing(true);
+    try {
+      await attendanceService.checkIn(eventId, entry.user_id, user.uid);
+      setFeedback({
+        type: "success",
+        title: "Manuel Yoklama Kaydedildi",
+        message: "Yönetici tarafından listeden işaretlendi.",
+        person: entry.ad,
+      });
+      await loadRoster();
+    } catch (error) {
+      setFeedback({
+        type: "error",
+        title: "Yoklama Alınamadı",
+        message: getErrorMessage(error, "Beklenmeyen bir hata oluştu."),
+      });
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  const confirmManualCheckIn = (entry: RosterEntry) => {
+    Alert.alert(
+      "Manuel Yoklama",
+      `${entry.ad} için yoklama kaydı oluşturulsun mu? Bu işlem yönetici adına kaydedilir.`,
+      [
+        { text: "Vazgeç", style: "cancel" },
+        { text: "Kaydet", onPress: () => markManually(entry) },
+      ],
+    );
+  };
+
+  const handleShareList = async () => {
+    if (!roster) return;
+
+    const gelenler = roster.entries.filter((entry) => entry.geldi);
+    const gelmeyenler = roster.entries.filter((entry) => !entry.geldi);
+
+    const lines = [
+      `${eventTitle} - Yoklama Özeti`,
+      `Kontenjan: ${roster.kontenjan ?? "Sınırsız"}`,
+      `Katılım listesi: ${roster.kayitliSayisi} · Gelen: ${roster.gelenSayisi} · Gelmedi: ${roster.gelmeyenSayisi}`,
+    ];
+
+    if (roster.kayitsizGelenSayisi > 0) {
+      lines.push(`Kayıt dışı katılım: ${roster.kayitsizGelenSayisi}`);
+    }
+
+    lines.push("", "GELENLER");
+    if (gelenler.length === 0) {
+      lines.push("- Yok");
+    } else {
+      gelenler.forEach((entry) => {
+        const saat = entry.zaman_damgasi ? ` (${formatShortDateTime(entry.zaman_damgasi)})` : "";
+        lines.push(`- ${entry.ad}${saat}`);
+      });
+    }
+
+    lines.push("", "GELMEYENLER");
+    if (gelmeyenler.length === 0) {
+      lines.push("- Yok");
+    } else {
+      gelmeyenler.forEach((entry) => lines.push(`- ${entry.ad}`));
+    }
+
+    try {
+      await Share.share({ message: lines.join("\n") });
+    } catch (error) {
+      Alert.alert("Paylaşılamadı", getErrorMessage(error, "Liste paylaşılamadı."));
+    }
   };
 
   useEffect(() => {
@@ -335,7 +469,10 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
       </View>
 
       <View className="rounded-2xl overflow-hidden border border-slate-700 bg-black mb-4">
-        <View style={{ height: 330 }}>
+        <View
+          style={{ height: CAMERA_HEIGHT }}
+          onLayout={(event) => setCameraSize(event.nativeEvent.layout)}
+        >
           {scanning ? (
             <CameraView
               style={{ flex: 1 }}
@@ -355,10 +492,28 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
 
           {scanning && (
             <>
-              <View className="absolute top-14 left-10 right-10 bottom-14 border-2 border-emerald-400/80 rounded-2xl" />
-              <View className="absolute bottom-4 left-0 right-0 items-center">
-                <Text className="text-white text-xs font-semibold bg-slate-950/80 px-3 py-1.5 rounded-full">
-                  QR kodu çerçeveye hizalayın
+              <View
+                pointerEvents="none"
+                style={{
+                  position: "absolute",
+                  left: FRAME_MARGIN_X,
+                  right: FRAME_MARGIN_X,
+                  top: FRAME_MARGIN_Y,
+                  bottom: FRAME_MARGIN_Y,
+                }}
+                className={`border-2 rounded-2xl ${
+                  insideHint ? "border-amber-400/90" : "border-emerald-400/80"
+                }`}
+              />
+              <View className="absolute bottom-4 left-0 right-0 items-center px-6">
+                <Text
+                  className={`text-xs font-semibold px-3 py-1.5 rounded-full ${
+                    insideHint ? "text-amber-200 bg-amber-950/85" : "text-white bg-slate-950/80"
+                  }`}
+                >
+                  {insideHint
+                    ? "QR kodu çerçevenin içine tamamen sığdırın"
+                    : "QR kodu çerçeveye hizalayın"}
                 </Text>
               </View>
             </>
@@ -386,9 +541,14 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
       <View className="bg-slate-800/70 border border-slate-700 rounded-2xl p-4">
         <View className="flex-row items-center justify-between mb-3">
           <Text className="text-white font-bold text-sm">Katılım Listesi</Text>
-          <TouchableOpacity onPress={loadRoster}>
-            <Text className="text-indigo-400 text-[11px] font-semibold">Yenile</Text>
-          </TouchableOpacity>
+          <View className="flex-row items-center gap-3">
+            <TouchableOpacity onPress={handleShareList} disabled={!roster}>
+              <Text className="text-indigo-400 text-[11px] font-semibold">Paylaş</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={loadRoster}>
+              <Text className="text-indigo-400 text-[11px] font-semibold">Yenile</Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         <View className="flex-row flex-wrap gap-2 mb-3">
@@ -464,7 +624,28 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
                   </Text>
                 </View>
               ) : (
-                <Text className="text-amber-400 text-[10px] font-bold">⏳ Gelmedi</Text>
+                <View className="flex-row items-center gap-2">
+                  <Text className="text-amber-400 text-[10px] font-bold">⏳ Gelmedi</Text>
+                  <TouchableOpacity
+                    onPress={() => confirmManualCheckIn(entry)}
+                    disabled={processing}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${entry.ad} için manuel yoklama`}
+                    className={`px-2 py-1 rounded-lg border ${
+                      processing
+                        ? "bg-slate-800 border-slate-700"
+                        : "bg-indigo-500/20 border-indigo-500/50"
+                    }`}
+                  >
+                    <Text
+                      className={`text-[10px] font-bold ${
+                        processing ? "text-slate-500" : "text-indigo-300"
+                      }`}
+                    >
+                      Yoklama
+                    </Text>
+                  </TouchableOpacity>
+                </View>
               )}
             </View>
           ))
@@ -475,7 +656,7 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
         onPress={() =>
           Alert.alert(
             "Yoklama Bilgisi",
-            "Yoklama, etkinliğe katılacağını bildiren üyelerin listesiyle karşılaştırılır. Böylece gelenler, gelmeyenler ve listede olmadığı hâlde kapıda katılanlar ayrı ayrı görünür. Aynı üye aynı etkinlik için yalnızca bir kez yoklama verebilir.",
+            "Yoklama, etkinliğe katılacağını bildiren üyelerin listesiyle karşılaştırılır. Böylece gelenler, gelmeyenler ve listede olmadığı hâlde kapıda katılanlar ayrı ayrı görünür. Üyelerin QR kodu 30 saniyede bir yenilendiği için süresi geçen kodlar reddedilir. Aynı üye aynı etkinlik için yalnızca bir kez yoklama verebilir.",
           )
         }
         className="items-center py-3 mt-2"
