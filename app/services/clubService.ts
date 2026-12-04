@@ -119,11 +119,11 @@ export const clubService = {
     }
 
     const dependentCollections = [
-      "memberships",
-      "join_requests",
-      "invitations",
-      "events",
-      "announcements",
+      COLLECTIONS.memberships,
+      COLLECTIONS.joinRequests,
+      COLLECTIONS.invitations,
+      COLLECTIONS.events,
+      COLLECTIONS.announcements,
     ];
 
     for (const collectionName of dependentCollections) {

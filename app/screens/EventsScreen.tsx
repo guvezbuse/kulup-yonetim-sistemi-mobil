@@ -12,9 +12,9 @@ import {
 import { getErrorMessage } from "../lib/errors";
 import { formatEventDate, formatShortDateTime, toDate } from "../lib/eventDate";
 import { deleteEvent, getEvents, joinEvent, leaveEvent } from "../services/eventService";
-import { membershipService } from "../services/membershipService";
+import { membershipService, UserClub } from "../services/membershipService";
 import { useAuthStore } from "../store/authStore";
-import { EVENT_STATUS, Event, TARGET_AUDIENCE } from "../types";
+import { CLUB_ROLE, EVENT_STATUS, Event, TARGET_AUDIENCE } from "../types";
 
 interface EventsScreenProps {
   navigation?: {
@@ -36,7 +36,7 @@ export default function EventsScreen({
   const profile = useAuthStore((state) => state.profile);
 
   const isAdmin = profile?.is_admin === true;
-  const [managedClubIds, setManagedClubIds] = useState<string[]>([]);
+  const [userClubs, setUserClubs] = useState<UserClub[]>([]);
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -44,26 +44,38 @@ export default function EventsScreen({
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const listRef = useRef<FlatList<Event>>(null);
 
-  // Yoklama butonu yalnızca kullanıcının yöneticisi olduğu kulüplerin
-  // etkinliklerinde gösterilir. Sistem yöneticisi yoklama alamaz.
+  // Kullanıcının aktif üyelikleri: kulüp etkinliklerini filtrelemek ve yoklama
+  // butonunu yalnızca yöneticisi olunan kulüplerde göstermek için tek sorguda
+  // okunur. Pasif/reddedilmiş üyelikler servis tarafında elenir.
   useEffect(() => {
-    const loadManagedClubs = async () => {
-      if (!user || isAdmin) {
-        setManagedClubIds([]);
+    const loadMemberships = async () => {
+      if (!user) {
+        setUserClubs([]);
         return;
       }
 
       try {
-        const clubs = await membershipService.getManagedClubs(user.uid);
-        setManagedClubIds(clubs.map((club) => club.id));
+        setUserClubs(await membershipService.getUserClubs(user.uid));
       } catch (error) {
-        console.log("Kulüp yöneticisi kontrol hatası:", error);
-        setManagedClubIds([]);
+        console.log("Üyelik listesi alınamadı:", error);
+        setUserClubs([]);
       }
     };
 
-    loadManagedClubs();
-  }, [user, isAdmin]);
+    loadMemberships();
+  }, [user]);
+
+  const memberClubIdSet = useMemo(() => new Set(userClubs.map((club) => club.id)), [userClubs]);
+
+  // Sistem yöneticisi yoklama alamaz; bu yüzden admin için yönetici kulüp
+  // listesi boş bırakılır (admin paneli ayrı ekrandan yönetir).
+  const managedClubIds = useMemo(
+    () =>
+      isAdmin
+        ? []
+        : userClubs.filter((club) => club.role === CLUB_ROLE.MANAGER).map((club) => club.id),
+    [userClubs, isAdmin],
+  );
 
   const isClubManager = managedClubIds.length > 0;
   const managedClubIdSet = useMemo(() => new Set(managedClubIds), [managedClubIds]);
@@ -134,6 +146,11 @@ export default function EventsScreen({
         // Taslaklar yalnızca Taslaklar ekranında görünür.
         if (event.status === EVENT_STATUS.DRAFT) return false;
 
+        // Kulüp etkinlikleri yalnızca o kulübün aktif üyelerine görünür.
+        // Kulübe ait olmayan (club_id boş) etkinlikler genel etkinliktir.
+        // Sistem yöneticisi tüm kulüpleri yönettiği için filtre dışında tutulur.
+        if (event.club_id && !isAdmin && !memberClubIdSet.has(event.club_id)) return false;
+
         if (event.hedef_kitle === TARGET_AUDIENCE.ALL_ADMINS && !isAdmin) return false;
         if (event.hedef_kitle === TARGET_AUDIENCE.ALL_MANAGERS && !isAdmin && !isClubManager) {
           return false;
@@ -149,7 +166,7 @@ export default function EventsScreen({
         const bTime = toDate(b.tarih)?.getTime() ?? 0;
         return tab === "upcoming" ? aTime - bTime : bTime - aTime;
       });
-  }, [events, tab, isAdmin, isClubManager]);
+  }, [events, tab, isAdmin, isClubManager, memberClubIdSet]);
 
   // Bildirimden belirli bir etkinliğe gelindiyse doğru sekmeyi aç ve kartı vurgula.
   useEffect(() => {
