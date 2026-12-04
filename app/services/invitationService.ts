@@ -10,7 +10,7 @@ import {
   serverTimestamp,
   setDoc,
 } from "firebase/firestore";
-import { createUserWithEmailAndPassword } from "firebase/auth";
+import { createUserWithEmailAndPassword, sendEmailVerification, updateProfile } from "firebase/auth";
 import { auth, db } from "../lib/firebase";
 import { COLLECTIONS } from "../lib/db";
 import { notificationService } from "./notificationService";
@@ -197,8 +197,22 @@ export const invitationService = {
       bolum: "",
       avatarUrl: "",
       is_admin: false,
+      email_dogrulandi: false,
       createdAt: serverTimestamp(),
     });
+
+    // Davetle açılan hesaplar da e-posta doğrulamasından geçer.
+    try {
+      await updateProfile(user, { displayName: `${ad} ${soyad}`.trim() });
+    } catch (nameErr) {
+      console.log("Görünen ad yazılamadı:", nameErr);
+    }
+
+    try {
+      await sendEmailVerification(user);
+    } catch (mailErr) {
+      console.log("Doğrulama e-postası gönderilemedi:", mailErr);
+    }
 
     // davet_token, güvenlik kurallarının üyeliğin gerçek bir davete
     // dayandığını doğrulaması için zorunludur.

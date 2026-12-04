@@ -13,6 +13,8 @@ import { Button } from "../components/Button";
 import { Card } from "../components/Card";
 import { invitationService, InvitationItem } from "../services/invitationService";
 import { getErrorMessage } from "../lib/errors";
+import { auth } from "../lib/firebase";
+import { useAuthStore } from "../store/authStore";
 import * as Clipboard from "expo-clipboard";
 
 interface InviteAcceptScreenProps {
@@ -123,10 +125,17 @@ export function InviteAcceptScreen({
         student_no: studentNo.trim(),
       });
 
+      // Profil, kullanıcı belgesi yazıldıktan sonra tekrar okunur; aksi hâlde
+      // oturum dinleyicisi doğrulama alanını görmeden eski profil ile kalabilir.
+      const currentUid = auth.currentUser?.uid;
+      if (currentUid) {
+        await useAuthStore.getState().fetchProfile(currentUid);
+      }
+
       Alert.alert(
-        "Kayıt Tamamlandı! 🚀",
-        "Hesabınız başarıyla oluşturuldu ve kulübe dahil edildiniz. Giriş yapabilirsiniz.",
-        [{ text: "Giriş Yap", onPress: onSuccess }],
+        "Kayıt Tamamlandı 🚀",
+        "Hesabınız oluşturuldu ve kulübe dahil edildiniz. E-posta adresinize gönderilen doğrulama bağlantısına tıkladıktan sonra uygulamayı kullanabilirsiniz.",
+        [{ text: "Tamam", onPress: onSuccess }],
       );
     } catch (err) {
       Alert.alert("Kayıt Hatası", getErrorMessage(err, "İşlem sırasında bir hata oluştu."));

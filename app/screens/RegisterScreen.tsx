@@ -48,7 +48,10 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
         telefon: phone.trim(),
         pass: password,
       });
-      Alert.alert("Başarılı", "Hesabınız başarıyla oluşturuldu!");
+      Alert.alert(
+        "Doğrulama E-postası Gönderildi",
+        "Hesabınız oluşturuldu. Kullanmaya başlamak için e-posta adresinize gönderilen doğrulama bağlantısına tıklayın.",
+      );
       onRegisterSuccess?.();
     } catch (err) {
       console.log("Firebase Kayıt Hatası:", err);

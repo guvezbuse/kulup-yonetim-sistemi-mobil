@@ -90,6 +90,9 @@ export interface User {
   bolum?: string;
   avatarUrl?: string;
   is_admin: boolean; // Sistem admini bayrağı (tek kaynak)
+  // E-posta doğrulaması tamamlandı mı? Alan yoksa hesap eski kabul edilir ve
+  // doğrulama istenmez; yalnızca yeni kayıtlarda false yazılır.
+  email_dogrulandi?: boolean;
   createdAt?: FirestoreDate;
 }
 

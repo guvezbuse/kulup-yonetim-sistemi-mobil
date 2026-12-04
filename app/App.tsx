@@ -15,6 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { LoginScreen } from "./screens/LoginScreen";
 import { RegisterScreen } from "./screens/RegisterScreen";
 import { ForgotPasswordScreen } from "./screens/ForgotPasswordScreen";
+import EmailVerificationScreen from "./screens/EmailVerificationScreen";
 import ClubsScreen from "./screens/ClubsScreen";
 import HomeScreen from "./screens/HomeScreen";
 import CreateEventScreen from "./screens/admin/CreateEventScreen";
@@ -111,10 +112,15 @@ export default function App() {
   const [manageClubInitialTab, setManageClubInitialTab] = useState<"menu" | "members">("menu");
 
   const user = useAuthStore((state) => state.user);
+  const profile = useAuthStore((state) => state.profile);
   const initializeAuthListener = useAuthStore((state) => state.initializeAuthListener);
   const logout = useAuthStore((state) => state.logout);
 
   const currentScreen = screenHistory[screenHistory.length - 1];
+
+  // Yeni kayıtlarda e-posta doğrulanana kadar uygulama açılmaz.
+  // `email_dogrulandi` alanı olmayan eski hesaplar bu kapıya takılmaz.
+  const emailVerificationPending = !!user && profile?.email_dogrulandi === false;
 
   // Oturum dinleyicisini bağla; user/profile tek kaynaktan senkron kalsın
   useEffect(() => {
@@ -319,6 +325,16 @@ export default function App() {
       }),
     [isTabRoot, currentScreen, openTab],
   );
+
+  // Doğrulama bekleyen kullanıcıya uygulamanın geri kalanını gösterme.
+  if (emailVerificationPending) {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: "#0f172a" }}>
+        <StatusBar barStyle="light-content" />
+        <EmailVerificationScreen />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#0f172a" }}>

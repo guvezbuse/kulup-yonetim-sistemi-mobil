@@ -2,13 +2,15 @@ import { create } from "zustand";
 import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  sendEmailVerification,
   signOut,
   sendPasswordResetEmail,
   onAuthStateChanged,
   updateEmail,
+  updateProfile as updateAuthDisplayName,
   User as FirebaseUser,
 } from "firebase/auth";
-import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
+import { doc, setDoc, getDoc, updateDoc, serverTimestamp } from "firebase/firestore";
 import { auth, db } from "../lib/firebase";
 import { getErrorMessage } from "../lib/errors";
 import { userService, UserProfileUpdate } from "../services/userService";
@@ -31,6 +33,8 @@ interface AuthState {
   }) => Promise<void>;
   logout: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
+  resendVerificationEmail: () => Promise<void>;
+  refreshEmailVerification: () => Promise<boolean>;
   updateProfile: (data: UserProfileUpdate) => Promise<void>;
   clearError: () => void;
 }
@@ -59,6 +63,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           bolum: rawData.bolum || "",
           avatarUrl: rawData.avatarUrl || "",
           is_admin: rawData.is_admin === true,
+          // Alan hiç yoksa eski hesap: doğrulama istenmez (undefined kalır).
+          email_dogrulandi:
+            rawData.email_dogrulandi === false
+              ? false
+              : rawData.email_dogrulandi === true
+                ? true
+                : undefined,
           createdAt: rawData.createdAt || null,
         };
         set({ profile: profileData });
@@ -127,12 +138,29 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         telefon,
         student_no: "",
         is_admin: false,
+        email_dogrulandi: false,
       };
 
       await setDoc(doc(db, "users", uid), {
         ...profileData,
         createdAt: serverTimestamp(),
       });
+
+      // Doğrulama e-postasında %DISPLAY_NAME% dolu görünsün diye Auth
+      // tarafındaki görünen ad da yazılır; başarısız olursa kayıt sürer.
+      try {
+        await updateAuthDisplayName(res.user, { displayName: `${ad} ${soyad}`.trim() });
+      } catch (nameErr) {
+        console.log("Görünen ad yazılamadı:", nameErr);
+      }
+
+      // Doğrulama e-postası gönderilemezse kayıt yine de tamamlanır;
+      // kullanıcı doğrulama ekranından tekrar gönderebilir.
+      try {
+        await sendEmailVerification(res.user);
+      } catch (mailErr) {
+        console.log("Doğrulama e-postası gönderilemedi:", mailErr);
+      }
 
       set({ user: res.user, profile: profileData, loading: false });
     } catch (err) {
@@ -163,6 +191,35 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ error: getErrorMessage(err, "İşlem başarısız."), loading: false });
       throw err;
     }
+  },
+
+  // Doğrulama e-postasını yeniden gönder
+  resendVerificationEmail: async () => {
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
+      throw new Error("Oturum bulunamadı.");
+    }
+    await sendEmailVerification(currentUser);
+  },
+
+  // Kullanıcı e-postadaki bağlantıya tıkladıktan sonra durumu tazele.
+  // Doğrulandıysa profil alanı true yapılır ve uygulama kapısı açılır.
+  refreshEmailVerification: async () => {
+    const currentUser = auth.currentUser;
+    if (!currentUser) return false;
+
+    await currentUser.reload();
+    const refreshedUser = auth.currentUser;
+    if (!refreshedUser?.emailVerified) return false;
+
+    await updateDoc(doc(db, "users", refreshedUser.uid), { email_dogrulandi: true });
+
+    const currentProfile = get().profile;
+    set({
+      user: refreshedUser,
+      profile: currentProfile ? { ...currentProfile, email_dogrulandi: true } : currentProfile,
+    });
+    return true;
   },
 
   // Profil alanlarını Firestore ve Auth tarafında tek akışta güncelle
