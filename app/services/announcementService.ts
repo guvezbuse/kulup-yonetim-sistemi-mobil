@@ -10,6 +10,7 @@ import {
   serverTimestamp,
 } from "firebase/firestore";
 import { db } from "../lib/firebase";
+import { COLLECTIONS } from "../lib/db";
 import { MAX_ATTACHMENT_BYTES, LocalAttachment } from "../lib/announcementFiles";
 import { uploadFileToStorage } from "../lib/storageUpload";
 import { notificationService } from "./notificationService";
@@ -103,7 +104,7 @@ export const announcementService = {
       throw new Error("Başlık ve içerik boş bırakılamaz.");
     }
 
-    const docRef = await addDoc(collection(db, "announcements"), {
+    const docRef = await addDoc(collection(db, COLLECTIONS.announcements), {
       baslik: baslik.trim(),
       icerik: icerik.trim(),
       yayinlayan_id: adminId,
@@ -150,7 +151,7 @@ export const announcementService = {
       throw new Error("Başlık ve içerik boş bırakılamaz.");
     }
 
-    const docRef = await addDoc(collection(db, "announcements"), {
+    const docRef = await addDoc(collection(db, COLLECTIONS.announcements), {
       baslik: baslik.trim(),
       icerik: icerik.trim(),
       yayinlayan_id: managerId,
@@ -189,7 +190,7 @@ export const announcementService = {
     isSuperAdmin: boolean = false,
   ): Promise<AnnouncementItem[]> => {
     try {
-      const q = query(collection(db, "announcements"));
+      const q = query(collection(db, COLLECTIONS.announcements));
       const snap = await getDocs(q);
 
       const all: AnnouncementItem[] = snap.docs.map((d) => {
@@ -221,7 +222,7 @@ export const announcementService = {
       }
 
       const mQuery = query(
-        collection(db, "memberships"),
+        collection(db, COLLECTIONS.memberships),
         where("user_id", "==", userId),
         where("status", "==", MEMBERSHIP_STATUS.ACTIVE),
       );
@@ -292,11 +293,11 @@ export const announcementService = {
       payload.dosya_tipi = ek.dosya_tipi ?? null;
     }
 
-    await updateDoc(doc(db, "announcements", announcementId), payload);
+    await updateDoc(doc(db, COLLECTIONS.announcements, announcementId), payload);
   },
 
   // 5. Duyuru Silme
   deleteAnnouncement: async (announcementId: string) => {
-    await deleteDoc(doc(db, "announcements", announcementId));
+    await deleteDoc(doc(db, COLLECTIONS.announcements, announcementId));
   },
 };

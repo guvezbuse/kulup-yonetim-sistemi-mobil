@@ -13,6 +13,7 @@ import {
   serverTimestamp,
 } from "firebase/firestore";
 import { db } from "../lib/firebase";
+import { COLLECTIONS } from "../lib/db";
 import { toMillis } from "../lib/eventDate";
 import {
   ANNOUNCEMENT_SCOPE,
@@ -89,7 +90,7 @@ export const notificationService = {
             projectId ? { projectId } : undefined,
           );
           token = tokenData.data;
-          await updateDoc(doc(db, "users", userId), { expoPushToken: token });
+          await updateDoc(doc(db, COLLECTIONS.users, userId), { expoPushToken: token });
         }
       }
     } catch (err) {
@@ -114,7 +115,7 @@ export const notificationService = {
       for (const group of chunkArray(uniqueUserIds, FIRESTORE_BATCH_SIZE)) {
         const batch = writeBatch(db);
         group.forEach((uid) => {
-          batch.set(doc(collection(db, "notifications")), {
+          batch.set(doc(collection(db, COLLECTIONS.notifications)), {
             user_id: uid,
             title,
             body,
@@ -138,7 +139,7 @@ export const notificationService = {
       // B. Kullanıcıların cihaz push tokenlarını 30'luk "in" sorgularıyla bul
       const tokens: string[] = [];
       for (const group of chunkArray(uniqueUserIds, IN_QUERY_BATCH_SIZE)) {
-        const snap = await getDocs(query(collection(db, "users"), where("__name__", "in", group)));
+        const snap = await getDocs(query(collection(db, COLLECTIONS.users), where("__name__", "in", group)));
         snap.forEach((userDoc) => {
           const pushToken = userDoc.data().expoPushToken;
           if (typeof pushToken === "string" && pushToken.startsWith("ExponentPushToken")) {
@@ -193,7 +194,7 @@ export const notificationService = {
   // gerektirir, sıralamayı istemci tarafında yapıyoruz.
   getUserNotifications: async (userId: string): Promise<NotificationItem[]> => {
     const snap = await getDocs(
-      query(collection(db, "notifications"), where("user_id", "==", userId)),
+      query(collection(db, COLLECTIONS.notifications), where("user_id", "==", userId)),
     );
 
     return snap.docs
@@ -203,11 +204,11 @@ export const notificationService = {
 
   // Tek bildirimi okundu/okunmadı olarak işaretler.
   markNotificationRead: async (notificationId: string) => {
-    await updateDoc(doc(db, "notifications", notificationId), { read: true });
+    await updateDoc(doc(db, COLLECTIONS.notifications, notificationId), { read: true });
   },
 
   setNotificationRead: async (notificationId: string, read: boolean) => {
-    await updateDoc(doc(db, "notifications", notificationId), { read });
+    await updateDoc(doc(db, COLLECTIONS.notifications, notificationId), { read });
   },
 
   // Kullanıcının bildirimlerini gerçek zamanlı dinler.
@@ -217,7 +218,7 @@ export const notificationService = {
     onData: (items: NotificationItem[]) => void,
     onError?: (error: unknown) => void,
   ) => {
-    const q = query(collection(db, "notifications"), where("user_id", "==", userId));
+    const q = query(collection(db, COLLECTIONS.notifications), where("user_id", "==", userId));
 
     return onSnapshot(
       q,
@@ -237,7 +238,7 @@ export const notificationService = {
   // Üst menüdeki zil ikonunda gösterilecek okunmamış sayısını dinler.
   subscribeToUnreadCount: (userId: string, onCount: (count: number) => void) => {
     const q = query(
-      collection(db, "notifications"),
+      collection(db, COLLECTIONS.notifications),
       where("user_id", "==", userId),
       where("read", "==", false),
     );
@@ -285,7 +286,7 @@ export const notificationService = {
   markAllNotificationsRead: async (userId: string) => {
     const snap = await getDocs(
       query(
-        collection(db, "notifications"),
+        collection(db, COLLECTIONS.notifications),
         where("user_id", "==", userId),
         where("read", "==", false),
       ),
@@ -318,7 +319,7 @@ export const notificationService = {
       if (kapsam === ANNOUNCEMENT_SCOPE.CLUB && clubId) {
         const snap = await getDocs(
           query(
-            collection(db, "memberships"),
+            collection(db, COLLECTIONS.memberships),
             where("club_id", "==", clubId),
             where("status", "==", MEMBERSHIP_STATUS.ACTIVE),
           ),
@@ -328,17 +329,17 @@ export const notificationService = {
         hedefKitle === TARGET_AUDIENCE.ALL_MEMBERS ||
         hedefKitle === TARGET_AUDIENCE.EVERYONE
       ) {
-        const snap = await getDocs(collection(db, "users"));
+        const snap = await getDocs(collection(db, COLLECTIONS.users));
         snap.forEach((d) => userIds.push(d.id));
       } else if (hedefKitle === TARGET_AUDIENCE.ALL_MANAGERS) {
         const snap = await getDocs(
-          query(collection(db, "memberships"), where("status", "==", MEMBERSHIP_STATUS.ACTIVE)),
+          query(collection(db, COLLECTIONS.memberships), where("status", "==", MEMBERSHIP_STATUS.ACTIVE)),
         );
         snap.forEach((d) => {
           if (isClubManagerRole(d.data().role)) userIds.push(d.data().user_id);
         });
       } else if (hedefKitle === TARGET_AUDIENCE.ALL_ADMINS) {
-        const snap = await getDocs(collection(db, "users"));
+        const snap = await getDocs(collection(db, COLLECTIONS.users));
         snap.forEach((d) => {
           if (d.data().is_admin === true) userIds.push(d.id);
         });
@@ -370,7 +371,7 @@ export const notificationService = {
       if (clubId) {
         const snap = await getDocs(
           query(
-            collection(db, "memberships"),
+            collection(db, COLLECTIONS.memberships),
             where("club_id", "==", clubId),
             where("status", "==", MEMBERSHIP_STATUS.ACTIVE),
           ),
@@ -389,7 +390,7 @@ export const notificationService = {
           },
         );
       } else {
-        const snap = await getDocs(collection(db, "users"));
+        const snap = await getDocs(collection(db, COLLECTIONS.users));
         snap.forEach((d) => userIds.push(d.id));
         await notificationService.sendPush(
           userIds,
@@ -417,7 +418,7 @@ export const notificationService = {
       const managerIds: string[] = [];
       const snap = await getDocs(
         query(
-          collection(db, "memberships"),
+          collection(db, COLLECTIONS.memberships),
           where("club_id", "==", clubId),
           where("status", "==", MEMBERSHIP_STATUS.ACTIVE),
           where("role", "==", CLUB_ROLE.MANAGER),

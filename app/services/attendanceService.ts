@@ -9,11 +9,9 @@ import {
   where,
 } from "firebase/firestore";
 import { db } from "../lib/firebase";
+import { COLLECTIONS } from "../lib/db";
+import { userService } from "./userService";
 import { Attendance, FirestoreDate } from "../types";
-
-const ATTENDANCE_COLLECTION = "attendance";
-const USERS_COLLECTION = "users";
-const EVENTS_COLLECTION = "events";
 
 export interface AttendanceRecord extends Attendance {
   user_ad: string;
@@ -83,15 +81,15 @@ export const attendanceService = {
     userId: string,
     adminId: string,
   ): Promise<CheckInResult> => {
-    const userSnap = await getDoc(doc(db, USERS_COLLECTION, userId));
+    const userSnap = await getDoc(doc(db, COLLECTIONS.users, userId));
     if (!userSnap.exists()) {
       throw new Error("Bu QR koda ait kullanıcı bulunamadı.");
     }
 
     const userData = userSnap.data();
     const display = getUserDisplay(userData);
-    const attendanceRef = doc(db, ATTENDANCE_COLLECTION, `${eventId}_${userId}`);
-    const eventRef = doc(db, EVENTS_COLLECTION, eventId);
+    const attendanceRef = doc(db, COLLECTIONS.attendance, `${eventId}_${userId}`);
+    const eventRef = doc(db, COLLECTIONS.events, eventId);
 
     const result = await runTransaction(db, async (transaction) => {
       const eventSnap = await transaction.get(eventRef);
@@ -134,10 +132,9 @@ export const attendanceService = {
   // Etkinliğin katılım listesi (RSVP) ile yoklama kayıtlarını karşılaştırır.
   // Yönetici; kimin katılacağını bildirdiğini, kimin geldiğini ve kimin gelmediğini görür.
   getEventRoster: async (eventId: string): Promise<EventRoster> => {
-    const [eventSnap, attendanceSnap, usersSnapshot] = await Promise.all([
-      getDoc(doc(db, EVENTS_COLLECTION, eventId)),
-      getDocs(query(collection(db, ATTENDANCE_COLLECTION), where("event_id", "==", eventId))),
-      getDocs(collection(db, USERS_COLLECTION)),
+    const [eventSnap, attendanceSnap] = await Promise.all([
+      getDoc(doc(db, COLLECTIONS.events, eventId)),
+      getDocs(query(collection(db, COLLECTIONS.attendance), where("event_id", "==", eventId))),
     ]);
 
     if (!eventSnap.exists()) {
@@ -150,13 +147,6 @@ export const attendanceService = {
       : [];
     const kontenjan = typeof eventData.kontenjan === "number" ? eventData.kontenjan : null;
 
-    const users = new Map(
-      usersSnapshot.docs.map((userDoc) => [
-        userDoc.id,
-        getUserDisplay(userDoc.data(), userDoc.data().email),
-      ]),
-    );
-
     const geldiMap = new Map<string, FirestoreDate>();
     attendanceSnap.docs.forEach((attendanceDoc) => {
       const data = attendanceDoc.data();
@@ -166,6 +156,15 @@ export const attendanceService = {
     });
 
     const userIds = new Set<string>([...kayitlilar, ...geldiMap.keys()]);
+
+    // Tüm kullanıcı koleksiyonu indirilmez; yalnızca listede geçen profiller okunur.
+    const profiles = await userService.getUsersByIds([...userIds]);
+    const users = new Map(
+      [...profiles.entries()].map(([id, profile]) => [
+        id,
+        getUserDisplay(profile as unknown as Record<string, unknown>, profile.email),
+      ]),
+    );
 
     const entries: RosterEntry[] = [...userIds]
       .map((userId) => {
@@ -200,16 +199,18 @@ export const attendanceService = {
 
   getEventAttendance: async (eventId: string): Promise<AttendanceRecord[]> => {
     const snapshot = await getDocs(
-      query(collection(db, ATTENDANCE_COLLECTION), where("event_id", "==", eventId)),
+      query(collection(db, COLLECTIONS.attendance), where("event_id", "==", eventId)),
     );
 
     if (snapshot.empty) return [];
 
-    const usersSnapshot = await getDocs(collection(db, USERS_COLLECTION));
+    const profiles = await userService.getUsersByIds(
+      snapshot.docs.map((attendanceDoc) => attendanceDoc.data().user_id as string),
+    );
     const users = new Map(
-      usersSnapshot.docs.map((userDoc) => [
-        userDoc.id,
-        getUserDisplay(userDoc.data(), userDoc.data().email),
+      [...profiles.entries()].map(([id, profile]) => [
+        id,
+        getUserDisplay(profile as unknown as Record<string, unknown>, profile.email),
       ]),
     );
 
@@ -230,7 +231,7 @@ export const attendanceService = {
 
   getUserAttendance: async (userId: string): Promise<Attendance[]> => {
     const snapshot = await getDocs(
-      query(collection(db, ATTENDANCE_COLLECTION), where("user_id", "==", userId)),
+      query(collection(db, COLLECTIONS.attendance), where("user_id", "==", userId)),
     );
 
     return snapshot.docs

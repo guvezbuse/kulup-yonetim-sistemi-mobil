@@ -15,9 +15,8 @@ import {
   type DocumentData,
 } from "firebase/firestore";
 import { db } from "../lib/firebase";
+import { COLLECTIONS } from "../lib/db";
 import { CLUB_STATUS, Club, ClubStatus } from "../types";
-
-const CLUBS_COLLECTION = "clubs";
 
 // Firestore batch limiti 500; güvenli tarafta kalmak için 400'lük parçalar kullanılır.
 const deleteDocsInBatches = async (docs: QueryDocumentSnapshot<DocumentData>[]) => {
@@ -33,7 +32,7 @@ const deleteDocsInBatches = async (docs: QueryDocumentSnapshot<DocumentData>[]) 
 export const clubService = {
   // 1. Yeni kulüp oluşturma (Admin)
   createClub: async (ad: string, aciklama: string, adminId: string, gorselUrl: string = "") => {
-    const clubRef = await addDoc(collection(db, CLUBS_COLLECTION), {
+    const clubRef = await addDoc(collection(db, COLLECTIONS.clubs), {
       ad: ad.trim(),
       aciklama: aciklama.trim(),
       olusturan_admin_id: adminId,
@@ -47,7 +46,7 @@ export const clubService = {
 
   // 2. Kulüpleri listeleme
   getClubs: async (): Promise<Club[]> => {
-    const q = query(collection(db, CLUBS_COLLECTION), orderBy("createdAt", "desc"));
+    const q = query(collection(db, COLLECTIONS.clubs), orderBy("createdAt", "desc"));
     const snapshot = await getDocs(q);
     return snapshot.docs.map((docSnap) => ({
       id: docSnap.id,
@@ -57,7 +56,7 @@ export const clubService = {
 
   // 2b. Tek kulübü id ile getirme (bildirimden kulüp detayına gitmek için)
   getClubById: async (clubId: string): Promise<Club | null> => {
-    const snapshot = await getDoc(doc(db, CLUBS_COLLECTION, clubId));
+    const snapshot = await getDoc(doc(db, COLLECTIONS.clubs, clubId));
     if (!snapshot.exists()) return null;
 
     return { id: snapshot.id, ...snapshot.data() } as Club;
@@ -65,7 +64,7 @@ export const clubService = {
 
   // 3. Kulübü aktif/pasif yapma
   toggleClubStatus: async (clubId: string, mevcutDurum: ClubStatus) => {
-    const clubRef = doc(db, CLUBS_COLLECTION, clubId);
+    const clubRef = doc(db, COLLECTIONS.clubs, clubId);
     const yeniDurum = mevcutDurum === CLUB_STATUS.ACTIVE ? CLUB_STATUS.PASSIVE : CLUB_STATUS.ACTIVE;
     await updateDoc(clubRef, {
       durum: yeniDurum,
@@ -82,7 +81,7 @@ export const clubService = {
       gorselUrl?: string;
     },
   ) => {
-    const clubRef = doc(db, CLUBS_COLLECTION, clubId);
+    const clubRef = doc(db, COLLECTIONS.clubs, clubId);
     const updatePayload: Record<string, string> = {};
 
     if (data.ad !== undefined) updatePayload.ad = data.ad.trim();
@@ -96,7 +95,7 @@ export const clubService = {
 
   // 5. Kulüp fotoğrafını/banner'ını kaldırma/silme
   deleteClubPhoto: async (clubId: string) => {
-    const clubRef = doc(db, CLUBS_COLLECTION, clubId);
+    const clubRef = doc(db, COLLECTIONS.clubs, clubId);
     await updateDoc(clubRef, {
       gorselUrl: deleteField(),
     });
@@ -107,12 +106,12 @@ export const clubService = {
   deleteClub: async (clubId: string) => {
     // Önce etkinlikler bulunur; yoklama kayıtları event_id üzerinden bağlıdır.
     const eventsSnap = await getDocs(
-      query(collection(db, "events"), where("club_id", "==", clubId)),
+      query(collection(db, COLLECTIONS.events), where("club_id", "==", clubId)),
     );
     const eventIds = new Set(eventsSnap.docs.map((eventDoc) => eventDoc.id));
 
     if (eventIds.size > 0) {
-      const attendanceSnap = await getDocs(collection(db, "attendance"));
+      const attendanceSnap = await getDocs(collection(db, COLLECTIONS.attendance));
       const relatedAttendance = attendanceSnap.docs.filter((attendanceDoc) =>
         eventIds.has(String(attendanceDoc.data().event_id ?? "")),
       );
@@ -134,6 +133,6 @@ export const clubService = {
       await deleteDocsInBatches(snap.docs);
     }
 
-    await deleteDoc(doc(db, CLUBS_COLLECTION, clubId));
+    await deleteDoc(doc(db, COLLECTIONS.clubs, clubId));
   },
 };

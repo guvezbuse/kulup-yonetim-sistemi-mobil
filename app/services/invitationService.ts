@@ -12,6 +12,7 @@ import {
 } from "firebase/firestore";
 import { createUserWithEmailAndPassword } from "firebase/auth";
 import { auth, db } from "../lib/firebase";
+import { COLLECTIONS } from "../lib/db";
 import { notificationService } from "./notificationService";
 import { ClubRole, INVITATION_STATUS, Invitation, MEMBERSHIP_STATUS } from "../types";
 
@@ -28,7 +29,7 @@ export const invitationService = {
   // 1. Bekleyen Davetleri Listeleme
   getPendingInvitations: async (clubId: string): Promise<InvitationItem[]> => {
     const q = query(
-      collection(db, "invitations"),
+      collection(db, COLLECTIONS.invitations),
       where("club_id", "==", clubId),
       where("durum", "==", INVITATION_STATUS.PENDING),
     );
@@ -48,7 +49,7 @@ export const invitationService = {
     const cleanEmail = email.trim().toLowerCase();
 
     // Kullanıcı zaten kayıtlı mı?
-    const usersRef = collection(db, "users");
+    const usersRef = collection(db, COLLECTIONS.users);
     const qUser = query(usersRef, where("email", "==", cleanEmail));
     const userSnap = await getDocs(qUser);
 
@@ -56,7 +57,7 @@ export const invitationService = {
       const existingUserDoc = userSnap.docs[0];
       const userId = existingUserDoc.id;
 
-      const membershipsRef = collection(db, "memberships");
+      const membershipsRef = collection(db, COLLECTIONS.memberships);
       const qMember = query(
         membershipsRef,
         where("club_id", "==", clubId),
@@ -77,7 +78,7 @@ export const invitationService = {
       });
 
       // Şartname 8: üyelik/yöneticilik verildiğinde ilgili kişiye bildirim.
-      const clubSnap = await getDoc(doc(db, "clubs", clubId));
+      const clubSnap = await getDoc(doc(db, COLLECTIONS.clubs, clubId));
       const clubName = clubSnap.exists() ? String(clubSnap.data().ad ?? "Kulüp") : "Kulüp";
       await notificationService.notifyRoleInvitation(userId, clubName, role, clubId);
 
@@ -97,7 +98,7 @@ export const invitationService = {
 
     // Belge kimliği = token. Böylece giriş yapmadan yalnızca tam token ile
     // tek belge okunabilir; davet listesi herkese açık olmaz.
-    await setDoc(doc(db, "invitations", token), {
+    await setDoc(doc(db, COLLECTIONS.invitations, token), {
       email: cleanEmail,
       club_id: clubId,
       role: role,
@@ -119,7 +120,7 @@ export const invitationService = {
 
   // 3. Davet Linkini Yenileme
   resendInvitation: async (inviteId: string) => {
-    const oldSnap = await getDoc(doc(db, "invitations", inviteId));
+    const oldSnap = await getDoc(doc(db, COLLECTIONS.invitations, inviteId));
     if (!oldSnap.exists()) {
       throw new Error("Davet bulunamadı.");
     }
@@ -128,14 +129,14 @@ export const invitationService = {
     const expiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString();
 
     // Kimlik = token olduğu için yenileme, yeni belge oluşturup eskisini siler.
-    await setDoc(doc(db, "invitations", token), {
+    await setDoc(doc(db, COLLECTIONS.invitations, token), {
       ...oldSnap.data(),
       token: token,
       son_gecerlilik_tarihi: expiresAt,
       durum: INVITATION_STATUS.PENDING,
       createdAt: serverTimestamp(),
     });
-    await deleteDoc(doc(db, "invitations", inviteId));
+    await deleteDoc(doc(db, COLLECTIONS.invitations, inviteId));
 
     return {
       newInviteLink: `https://kulupyonetim.app/join?token=${token}`,
@@ -145,7 +146,7 @@ export const invitationService = {
   // 4. Token Doğrulama (InviteAcceptScreen'in Çağırdığı Fonksiyon)
   verifyToken: async (token: string): Promise<InvitationItem> => {
     const cleanToken = token.trim();
-    const docSnap = await getDoc(doc(db, "invitations", cleanToken));
+    const docSnap = await getDoc(doc(db, COLLECTIONS.invitations, cleanToken));
 
     if (!docSnap.exists()) {
       throw new Error("Geçersiz veya bulunamayan davet kodu!");
@@ -186,7 +187,7 @@ export const invitationService = {
     const userCredential = await createUserWithEmailAndPassword(auth, invite.email, password);
     const user = userCredential.user;
 
-    await setDoc(doc(db, "users", user.uid), {
+    await setDoc(doc(db, COLLECTIONS.users, user.uid), {
       uid: user.uid,
       ad,
       soyad,
@@ -201,7 +202,7 @@ export const invitationService = {
 
     // davet_token, güvenlik kurallarının üyeliğin gerçek bir davete
     // dayandığını doğrulaması için zorunludur.
-    await addDoc(collection(db, "memberships"), {
+    await addDoc(collection(db, COLLECTIONS.memberships), {
       club_id: invite.club_id,
       user_id: user.uid,
       role: invite.role,
@@ -211,26 +212,26 @@ export const invitationService = {
     });
 
     // Kabul edildiği için daveti Firestore'dan siliyoruz
-    await deleteDoc(doc(db, "invitations", invite.id));
+    await deleteDoc(doc(db, COLLECTIONS.invitations, invite.id));
 
     return true;
   },
 
   // 6. Tekil Davet Silme (Manuel İptal)
   deleteInvitation: async (inviteId: string) => {
-    await deleteDoc(doc(db, "invitations", inviteId));
+    await deleteDoc(doc(db, COLLECTIONS.invitations, inviteId));
   },
 
   // 7. E-postaya göre bekleyen davetleri silme
   deleteInvitationByEmail: async (clubId: string, email: string) => {
     try {
       const q = query(
-        collection(db, "invitations"),
+        collection(db, COLLECTIONS.invitations),
         where("club_id", "==", clubId),
         where("email", "==", email.trim().toLowerCase()),
       );
       const snap = await getDocs(q);
-      const deletePromises = snap.docs.map((d) => deleteDoc(doc(db, "invitations", d.id)));
+      const deletePromises = snap.docs.map((d) => deleteDoc(doc(db, COLLECTIONS.invitations, d.id)));
       await Promise.all(deletePromises);
     } catch (e) {
       console.log("Davet temizleme hatası:", e);

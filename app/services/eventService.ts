@@ -12,6 +12,8 @@ import {
   runTransaction,
 } from "firebase/firestore";
 import { db } from "../lib/firebase";
+import { COLLECTIONS } from "../lib/db";
+import { userService } from "./userService";
 import {
   Event,
   EventApplication,
@@ -21,8 +23,6 @@ import {
   TargetAudience,
   TARGET_AUDIENCE,
 } from "../types";
-
-const EVENTS_COLLECTION = "events";
 
 // Yalnızca kanonik şemadaki kayıtlar kabul edilir.
 // Eski (title/date/participants) dokümanlar listeye alınmaz; tek bir bozuk kayıt
@@ -63,26 +63,26 @@ const toEventList = (
 
 // 1. Tüm etkinlikleri çek
 export const getEvents = async (): Promise<Event[]> => {
-  const snapshot = await getDocs(collection(db, EVENTS_COLLECTION));
+  const snapshot = await getDocs(collection(db, COLLECTIONS.events));
   return toEventList(snapshot.docs);
 };
 
 // 2. Tek etkinlik çek
 export const getEventById = async (eventId: string): Promise<Event | null> => {
-  const snap = await getDoc(doc(db, EVENTS_COLLECTION, eventId));
+  const snap = await getDoc(doc(db, COLLECTIONS.events, eventId));
   return snap.exists() ? toEvent(snap.id, snap.data()) : null;
 };
 
 // 3. Kulübe özel etkinlikleri çek
 export const getClubEvents = async (clubId: string): Promise<Event[]> => {
-  const q = query(collection(db, EVENTS_COLLECTION), where("club_id", "==", clubId));
+  const q = query(collection(db, COLLECTIONS.events), where("club_id", "==", clubId));
   const snapshot = await getDocs(q);
   return toEventList(snapshot.docs);
 };
 
 // 4. Etkinlik oluştur
 export const createEvent = async (eventData: Omit<Event, "id">): Promise<string> => {
-  const docRef = await addDoc(collection(db, EVENTS_COLLECTION), eventData);
+  const docRef = await addDoc(collection(db, COLLECTIONS.events), eventData);
   return docRef.id;
 };
 
@@ -91,17 +91,17 @@ export const updateEvent = async (
   eventId: string,
   eventData: Partial<Omit<Event, "id">>,
 ): Promise<void> => {
-  await updateDoc(doc(db, EVENTS_COLLECTION, eventId), eventData);
+  await updateDoc(doc(db, COLLECTIONS.events, eventId), eventData);
 };
 
 // 6. Etkinlik sil
 export const deleteEvent = async (eventId: string): Promise<void> => {
-  await deleteDoc(doc(db, EVENTS_COLLECTION, eventId));
+  await deleteDoc(doc(db, COLLECTIONS.events, eventId));
 };
 
 // 7. Etkinliğe katıl (kontenjan kontrolü atomik)
 export const joinEvent = async (eventId: string, userId: string): Promise<void> => {
-  const eventRef = doc(db, EVENTS_COLLECTION, eventId);
+  const eventRef = doc(db, COLLECTIONS.events, eventId);
 
   await runTransaction(db, async (transaction) => {
     const snap = await transaction.get(eventRef);
@@ -125,7 +125,7 @@ export const joinEvent = async (eventId: string, userId: string): Promise<void> 
 
 // 8. Etkinlikten ayrıl
 export const leaveEvent = async (eventId: string, userId: string): Promise<void> => {
-  await updateDoc(doc(db, EVENTS_COLLECTION, eventId), {
+  await updateDoc(doc(db, COLLECTIONS.events, eventId), {
     katilimcilar: arrayRemove(userId),
   });
 };
@@ -135,19 +135,21 @@ export const getEventApplications = async (eventId: string): Promise<EventApplic
   const event = await getEventById(eventId);
   if (!event || event.katilimcilar.length === 0) return [];
 
-  const participantIds = new Set(event.katilimcilar);
-  const usersSnapshot = await getDocs(collection(db, "users"));
+  // Tüm kullanıcı koleksiyonu yerine yalnızca katılımcı profilleri okunur.
+  const users = await userService.getUsersByIds(event.katilimcilar);
 
-  return usersSnapshot.docs
-    .filter((userDoc) => participantIds.has(userDoc.id))
-    .map((userDoc) => {
-      const data = userDoc.data();
+  return event.katilimcilar
+    .map((userId) => {
+      const data = users.get(userId);
+      if (!data) return null;
+
       return {
-        user_id: userDoc.id,
+        user_id: userId,
         ad_soyad: data.ad ? `${data.ad} ${data.soyad || ""}`.trim() : data.email || "",
         email: data.email || "",
       };
-    });
+    })
+    .filter((application): application is EventApplication => application !== null);
 };
 
 const eventService = {

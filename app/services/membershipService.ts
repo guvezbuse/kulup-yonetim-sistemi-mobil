@@ -6,10 +6,12 @@ import {
   addDoc,
   updateDoc,
   deleteDoc,
+  getDoc,
   doc,
   serverTimestamp,
 } from "firebase/firestore";
 import { auth, db } from "../lib/firebase";
+import { COLLECTIONS } from "../lib/db";
 import { getErrorMessage } from "../lib/errors";
 import { notificationService } from "./notificationService";
 import {
@@ -62,10 +64,9 @@ export const membershipService = {
   ) => {
     // A) Kullanıcı rolünü kontrol et: Sistem Yöneticisi (Admin) ise engelle
     try {
-      const qUser = query(collection(db, "users"), where("__name__", "==", userId));
-      const userSnap = await getDocs(qUser);
-      if (!userSnap.empty) {
-        const userData = userSnap.docs[0].data();
+      const userSnap = await getDoc(doc(db, COLLECTIONS.users, userId));
+      if (userSnap.exists()) {
+        const userData = userSnap.data();
         if (userData.is_admin === true) {
           throw new Error("Sistem yöneticileri kulüplere üye olamaz veya başvuru yapamaz.");
         }
@@ -79,7 +80,7 @@ export const membershipService = {
 
     // B) Daha önce aktif üyeliği veya bekleyen başvurusu var mı kontrol et
     const qMembers = query(
-      collection(db, "memberships"),
+      collection(db, COLLECTIONS.memberships),
       where("club_id", "==", clubId),
       where("user_id", "==", userId),
     );
@@ -95,7 +96,7 @@ export const membershipService = {
     }
 
     // C) JoinRequest kaydı oluştur
-    await addDoc(collection(db, "join_requests"), {
+    await addDoc(collection(db, COLLECTIONS.joinRequests), {
       club_id: clubId,
       user_id: userId,
       user_email: userEmail,
@@ -107,13 +108,13 @@ export const membershipService = {
 
     // D) Mükerrer oluşturmamak için: Eğer eski pasif/reddedilmiş kaydı varsa onu güncelle, yoksa yeni aç
     if (!memberSnap.empty) {
-      await updateDoc(doc(db, "memberships", memberSnap.docs[0].id), {
+      await updateDoc(doc(db, COLLECTIONS.memberships, memberSnap.docs[0].id), {
         role: CLUB_ROLE.MEMBER,
         status: MEMBERSHIP_STATUS.PENDING,
         katilim_tarihi: new Date().toISOString(),
       });
     } else {
-      await addDoc(collection(db, "memberships"), {
+      await addDoc(collection(db, COLLECTIONS.memberships), {
         club_id: clubId,
         user_id: userId,
         role: CLUB_ROLE.MEMBER,
@@ -128,7 +129,7 @@ export const membershipService = {
   // 2. Bir kulübe gelen bekleyen başvuruları çekme (Yönetici Paneli)
   getPendingRequests: async (clubId: string): Promise<JoinRequestItem[]> => {
     const q = query(
-      collection(db, "join_requests"),
+      collection(db, COLLECTIONS.joinRequests),
       where("club_id", "==", clubId),
       where("durum", "==", JOIN_REQUEST_STATUS.PENDING),
     );
@@ -142,14 +143,14 @@ export const membershipService = {
   // 3. Başvuruyu Onaylama (Mükerrer üyelik engelli)
   approveRequest: async (requestId: string, clubId: string, userId: string) => {
     const qExisting = query(
-      collection(db, "memberships"),
+      collection(db, COLLECTIONS.memberships),
       where("club_id", "==", clubId),
       where("user_id", "==", userId),
     );
     const existingSnap = await getDocs(qExisting);
 
     if (existingSnap.empty) {
-      await addDoc(collection(db, "memberships"), {
+      await addDoc(collection(db, COLLECTIONS.memberships), {
         club_id: clubId,
         user_id: userId,
         role: CLUB_ROLE.MEMBER,
@@ -159,7 +160,7 @@ export const membershipService = {
     } else {
       // Varsa ilk dokümanı aktif yap
       const primaryDoc = existingSnap.docs[0];
-      await updateDoc(doc(db, "memberships", primaryDoc.id), {
+      await updateDoc(doc(db, COLLECTIONS.memberships, primaryDoc.id), {
         status: MEMBERSHIP_STATUS.ACTIVE,
         role: CLUB_ROLE.MEMBER,
       });
@@ -167,12 +168,12 @@ export const membershipService = {
       // Eğer birden fazla doküman oluşmuşsa temizle
       if (existingSnap.docs.length > 1) {
         for (let i = 1; i < existingSnap.docs.length; i++) {
-          await deleteDoc(doc(db, "memberships", existingSnap.docs[i].id));
+          await deleteDoc(doc(db, COLLECTIONS.memberships, existingSnap.docs[i].id));
         }
       }
     }
 
-    await updateDoc(doc(db, "join_requests", requestId), {
+    await updateDoc(doc(db, COLLECTIONS.joinRequests, requestId), {
       durum: JOIN_REQUEST_STATUS.APPROVED,
       karar_tarihi: new Date().toISOString(),
       karar_veren_id: auth.currentUser?.uid ?? "",
@@ -182,7 +183,7 @@ export const membershipService = {
 
   // 4. Başvuruyu Reddetme
   rejectRequest: async (requestId: string, clubId: string, userId: string) => {
-    await updateDoc(doc(db, "join_requests", requestId), {
+    await updateDoc(doc(db, COLLECTIONS.joinRequests, requestId), {
       durum: JOIN_REQUEST_STATUS.REJECTED,
       karar_tarihi: new Date().toISOString(),
       karar_veren_id: auth.currentUser?.uid ?? "",
@@ -190,13 +191,13 @@ export const membershipService = {
     });
 
     const qMember = query(
-      collection(db, "memberships"),
+      collection(db, COLLECTIONS.memberships),
       where("club_id", "==", clubId),
       where("user_id", "==", userId),
     );
     const memberSnap = await getDocs(qMember);
     if (!memberSnap.empty) {
-      await updateDoc(doc(db, "memberships", memberSnap.docs[0].id), {
+      await updateDoc(doc(db, COLLECTIONS.memberships, memberSnap.docs[0].id), {
         status: MEMBERSHIP_STATUS.REJECTED,
       });
     }
@@ -206,7 +207,7 @@ export const membershipService = {
   getUserMembership: async (clubId: string, userId: string) => {
     try {
       const q = query(
-        collection(db, "memberships"),
+        collection(db, COLLECTIONS.memberships),
         where("club_id", "==", clubId),
         where("user_id", "==", userId),
       );
@@ -227,7 +228,7 @@ export const membershipService = {
   // 6. Kullanıcının kulüpteki mevcut üyelik durumunu sorgulama (Tip güvenli)
   getUserClubStatus: async (clubId: string, userId: string) => {
     const q = query(
-      collection(db, "memberships"),
+      collection(db, COLLECTIONS.memberships),
       where("club_id", "==", clubId),
       where("user_id", "==", userId),
     );
@@ -242,7 +243,7 @@ export const membershipService = {
 
   // 7. Bir kulübün tüm üyelerini ve yöneticilerini çekme (Mükerrerleri filtreler)
   getClubMembers: async (clubId: string): Promise<ClubMemberDetail[]> => {
-    const qMembers = query(collection(db, "memberships"), where("club_id", "==", clubId));
+    const qMembers = query(collection(db, COLLECTIONS.memberships), where("club_id", "==", clubId));
     const memberSnap = await getDocs(qMembers);
 
     const members: ClubMemberDetail[] = [];
@@ -261,7 +262,7 @@ export const membershipService = {
 
         try {
           const userDocSnap = await getDocs(
-            query(collection(db, "users"), where("__name__", "==", mData.user_id)),
+            query(collection(db, COLLECTIONS.users), where("__name__", "==", mData.user_id)),
           );
           if (!userDocSnap.empty) {
             const uData = userDocSnap.docs[0].data();
@@ -293,7 +294,7 @@ export const membershipService = {
       currentStatus === MEMBERSHIP_STATUS.ACTIVE
         ? MEMBERSHIP_STATUS.PASSIVE
         : MEMBERSHIP_STATUS.ACTIVE;
-    await updateDoc(doc(db, "memberships", membershipId), {
+    await updateDoc(doc(db, COLLECTIONS.memberships, membershipId), {
       status: nextStatus,
     });
     return nextStatus;
@@ -308,7 +309,7 @@ export const membershipService = {
     const nextRole: ClubRole = isClubManagerRole(currentRole)
       ? CLUB_ROLE.MEMBER
       : CLUB_ROLE.MANAGER;
-    await updateDoc(doc(db, "memberships", membershipId), {
+    await updateDoc(doc(db, COLLECTIONS.memberships, membershipId), {
       role: nextRole,
     });
 
@@ -327,13 +328,13 @@ export const membershipService = {
 
   // 10. Kulüpten Üye Silme / Çıkarma
   removeMemberFromClub: async (membershipId: string) => {
-    await deleteDoc(doc(db, "memberships", membershipId));
+    await deleteDoc(doc(db, COLLECTIONS.memberships, membershipId));
   },
 
   // 11. Kullanıcı bu kulübün aktif yöneticisi mi?
   isClubManager: async (clubId: string, userId: string): Promise<boolean> => {
     const q = query(
-      collection(db, "memberships"),
+      collection(db, COLLECTIONS.memberships),
       where("club_id", "==", clubId),
       where("user_id", "==", userId),
       where("role", "==", CLUB_ROLE.MANAGER),
@@ -346,7 +347,7 @@ export const membershipService = {
   // 12. Kullanıcının aktif yönetici olduğu kulüpler
   getManagedClubs: async (userId: string): Promise<Club[]> => {
     const q = query(
-      collection(db, "memberships"),
+      collection(db, COLLECTIONS.memberships),
       where("user_id", "==", userId),
       where("role", "==", CLUB_ROLE.MANAGER),
       where("status", "==", MEMBERSHIP_STATUS.ACTIVE),
@@ -356,7 +357,7 @@ export const membershipService = {
     const clubIds = new Set(snap.docs.map((memberDoc) => memberDoc.data().club_id as string));
     if (clubIds.size === 0) return [];
 
-    const clubsSnap = await getDocs(collection(db, "clubs"));
+    const clubsSnap = await getDocs(collection(db, COLLECTIONS.clubs));
     return clubsSnap.docs
       .filter((clubDoc) => clubIds.has(clubDoc.id))
       .map((clubDoc) => ({ id: clubDoc.id, ...clubDoc.data() }) as Club);
@@ -365,7 +366,7 @@ export const membershipService = {
   // 13. Kullanıcı herhangi bir kulüpte aktif yönetici mi?
   isManagerOfAnyClub: async (userId: string): Promise<boolean> => {
     const q = query(
-      collection(db, "memberships"),
+      collection(db, COLLECTIONS.memberships),
       where("user_id", "==", userId),
       where("role", "==", CLUB_ROLE.MANAGER),
       where("status", "==", MEMBERSHIP_STATUS.ACTIVE),
@@ -376,7 +377,7 @@ export const membershipService = {
 
   // 14. Kullanıcının aktif üyeliklerini kulüp bilgisiyle getir
   getUserClubs: async (userId: string): Promise<UserClub[]> => {
-    const q = query(collection(db, "memberships"), where("user_id", "==", userId));
+    const q = query(collection(db, COLLECTIONS.memberships), where("user_id", "==", userId));
     const membershipSnap = await getDocs(q);
     const activeMemberships = membershipSnap.docs.filter(
       (membershipDoc) => membershipDoc.data().status === MEMBERSHIP_STATUS.ACTIVE,
@@ -384,7 +385,7 @@ export const membershipService = {
 
     if (activeMemberships.length === 0) return [];
 
-    const clubsSnap = await getDocs(collection(db, "clubs"));
+    const clubsSnap = await getDocs(collection(db, COLLECTIONS.clubs));
     const clubMap = new Map(
       clubsSnap.docs.map((clubDoc) => {
         const data = clubDoc.data();
