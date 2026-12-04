@@ -33,15 +33,6 @@ service cloud.firestore {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
     }
 
-    // Etkinliği oluşturan kişi (kulüp yöneticisi) kontrolü.
-    function isEventOwner(eventId) {
-      return isSignedIn()
-        && eventId != ''
-        && exists(/databases/$(database)/documents/events/$(eventId))
-        && get(/databases/$(database)/documents/events/$(eventId))
-             .data.get('olusturan_id', '') == request.auth.uid;
-    }
-
     // Üye yalnızca kendi katılım kaydını ekleyip çıkarabilir.
     // (Katıl / ayrıl işlemleri events.katilimcilar dizisini günceller.)
     function isSelfParticipationChange() {
@@ -225,7 +216,7 @@ service cloud.firestore {
         && request.resource.data.yayinlayan_id == request.auth.uid
         && (
           (request.resource.data.kapsam == 'sistem'
-            && request.resource.data.club_id == null
+            && request.resource.data.get('club_id', null) == null
             && isSuperAdmin())
           || (request.resource.data.kapsam == 'kulup'
             && request.resource.data.club_id is string)
@@ -261,12 +252,15 @@ service cloud.firestore {
       allow create: if isSignedIn()
         && request.resource.data.olusturan_id == request.auth.uid
         && (
-          (request.resource.data.club_id == null && isSuperAdmin())
-          || request.resource.data.club_id is string
+          (request.resource.data.get('club_id', null) == null && isSuperAdmin())
+          || request.resource.data.get('club_id', null) is string
         );
 
       // Admin her etkinliği; yönetici yalnızca kendi oluşturduğu etkinliği
       // düzenleyebilir. Üyeler yalnızca kendi katılım durumlarını değiştirebilir.
+      // Yoklama, katılım (RSVP) listesini değiştirmez; ayrı bir attendance
+      // belgesi yazar. Bu yüzden katilimcilar üzerinde "bir kişi ekleme" gibi
+      // bir istisna tanınmıyor: listeyi yalnızca üyenin kendisi değiştirebilir.
       allow update: if isSuperAdmin()
         || (isSignedIn()
             && resource.data.get('olusturan_id', '') == request.auth.uid
@@ -274,15 +268,6 @@ service cloud.firestore {
               'baslik', 'aciklama', 'konum', 'tarih', 'kontenjan',
               'gorselUrl', 'hedef_kitle', 'status', 'katilimcilar'
             ]))
-        // Yoklama alan kulüp yöneticisi katılımcı listesine en fazla bir kişi
-        // ekleyebilir. (Kulüp yöneticiliği istemci tarafında doğrulanır;
-        // Firestore kuralları memberships üzerinde sorgu yapamaz.)
-        || (isSignedIn()
-            && changedKeysOnly(['katilimcilar'])
-            && request.resource.data.get('katilimcilar', []).size()
-               >= resource.data.get('katilimcilar', []).size()
-            && request.resource.data.get('katilimcilar', []).size()
-               <= resource.data.get('katilimcilar', []).size() + 1)
         || isSelfParticipationChange();
 
       allow delete: if isSuperAdmin()
