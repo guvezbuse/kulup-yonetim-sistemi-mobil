@@ -551,7 +551,7 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
           </View>
         </View>
 
-        <View className="flex-row flex-wrap gap-2 mb-3">
+        <View className="flex-row gap-1.5 mb-3">
           {ROSTER_FILTERS.filter(
             (item) => item.key !== "kayitsiz" || (roster?.kayitsizGelenSayisi ?? 0) > 0,
           ).map((item) => {
@@ -570,14 +570,15 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
                 key={item.key}
                 onPress={() => setFilter(item.key)}
                 activeOpacity={0.7}
-                className={`px-3 py-1.5 rounded-full border ${
+                className={`flex-1 items-center justify-center px-1 py-1.5 rounded-full border ${
                   active
                     ? "bg-indigo-500/20 border-indigo-500/60"
                     : "bg-slate-900/60 border-slate-700"
                 }`}
               >
                 <Text
-                  className={`text-[11px] font-semibold ${
+                  numberOfLines={1}
+                  className={`text-[10px] font-semibold ${
                     active ? "text-indigo-300" : "text-slate-400"
                   }`}
                 >
