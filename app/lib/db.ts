@@ -48,6 +48,15 @@
  *   Not: Yoklama her zaman etkinlik bazında okunur; bu yüzden event_id
  *        alanı üzerinden sorgulanır.
  *
+ * devamsizlik/{clubId}_{userId}_{eventId}
+ *   Belge kimliği: deterministik — bir üyenin bir etkinlik için tek kaydı olur.
+ *   Alanlar: club_id, user_id, event_id, tur (mazeretli|mazeretsiz),
+ *            aciklama, kaydeden_id, createdAt
+ *   Not: Devamsızlığın ana kaynağı türetilmiş veridir (etkinliğe "katılacağım"
+ *        deyip yoklamada görünmemek). Bu koleksiyon yalnızca elle eklenen
+ *        kayıtları ve mazeret işaretlerini tutar; aynı ikili için türetilmiş
+ *        kayıt varsa burası onu geçersiz kılar, ikinci kez sayılmaz.
+ *
  * ─────────────────────────────────────────────────────────────
  * INDEKSLER
  * ─────────────────────────────────────────────────────────────
@@ -69,6 +78,7 @@ export const COLLECTIONS = {
   announcements: "announcements",
   notifications: "notifications",
   attendance: "attendance",
+  devamsizlik: "devamsizlik",
 } as const;
 
 export type CollectionName = (typeof COLLECTIONS)[keyof typeof COLLECTIONS];

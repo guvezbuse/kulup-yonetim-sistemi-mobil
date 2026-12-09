@@ -31,6 +31,13 @@ export const EVENT_STATUS = {
   CANCELLED: "iptal",
 } as const;
 
+// Devamsızlık türü: mazeretsiz kayıtlar katılım oranını düşürür,
+// mazeretli kayıtlar listede görünür ama orana dahil edilmez.
+export const ABSENCE_TYPE = {
+  MAZERETSIZ: "mazeretsiz",
+  MAZERETLI: "mazeretli",
+} as const;
+
 export const RSVP_STATUS = {
   ATTENDING: "katiliyor",
   NOT_ATTENDING: "katilmiyor",
@@ -69,6 +76,7 @@ export const ANNOUNCEMENT_SCOPE = {
 
 export type ClubRole = (typeof CLUB_ROLE)[keyof typeof CLUB_ROLE];
 export type MembershipStatus = (typeof MEMBERSHIP_STATUS)[keyof typeof MEMBERSHIP_STATUS];
+export type AbsenceType = (typeof ABSENCE_TYPE)[keyof typeof ABSENCE_TYPE];
 export type EventStatus = (typeof EVENT_STATUS)[keyof typeof EVENT_STATUS];
 export type RSVPStatus = (typeof RSVP_STATUS)[keyof typeof RSVP_STATUS];
 export type ClubStatus = (typeof CLUB_STATUS)[keyof typeof CLUB_STATUS];
@@ -118,6 +126,22 @@ export interface Membership {
   role: ClubRole;
   status: MembershipStatus;
   katilim_tarihi: string;
+}
+
+// 3.1 Devamsızlık Modeli
+// Katılım listesine (RSVP) yazılıp yoklamada görünmeyen üyeler otomatik olarak
+// türetilir. Yönetici ayrıca elle kayıt ekleyebilir: QR kullanılmamış bir
+// etkinlik için devamsızlık yazmak veya mevcut devamsızlığı "mazeretli" olarak
+// işaretlemek için bu koleksiyon kullanılır.
+export interface Absence {
+  id: string;
+  club_id: string;
+  user_id: string;
+  event_id: string;
+  tur: AbsenceType;
+  aciklama?: string;
+  kaydeden_id: string;
+  createdAt?: FirestoreDate;
 }
 
 // 4. Davet Modeli (Invitation)

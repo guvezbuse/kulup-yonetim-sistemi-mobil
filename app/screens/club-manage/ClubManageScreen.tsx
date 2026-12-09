@@ -19,6 +19,7 @@ import EditClubInfoScreen from "./EditClubInfoScreen";
 import ClubEventsManageScreen from "./ClubEventsManageScreen";
 import ClubAnnounceManageScreen from "./ClubAnnounceManageScreen";
 import ClubMembersManageScreen from "./ClubMembersManageScreen";
+import ClubDisciplineScreen from "./ClubDisciplineScreen";
 
 interface ClubManageScreenProps {
   clubId: string;
@@ -28,7 +29,7 @@ interface ClubManageScreenProps {
   initialTab?: ActiveTab;
 }
 
-type ActiveTab = "menu" | "edit-info" | "events" | "announcements" | "members";
+type ActiveTab = "menu" | "edit-info" | "events" | "announcements" | "members" | "discipline";
 
 export default function ClubManageScreen({
   clubId,
@@ -171,6 +172,12 @@ export default function ClubManageScreen({
     );
   }
 
+  if (activeTab === "discipline") {
+    return (
+      <ClubDisciplineScreen clubId={clubId} clubName={clubName} />
+    );
+  }
+
   return (
     <ScrollView className="flex-1 bg-slate-900 px-4 pt-4" showsVerticalScrollIndicator={false}>
       {/* Üst Bar */}
@@ -255,7 +262,7 @@ export default function ClubManageScreen({
 
       {/* 4. Üye ve Davet Yönetimi */}
       <TouchableOpacity onPress={() => setActiveTab("members")}>
-        <Card className="mb-6 border border-amber-500/40 flex-row items-center justify-between p-4">
+        <Card className="mb-4 border border-amber-500/40 flex-row items-center justify-between p-4">
           <View className="flex-row items-center flex-1 mr-2">
             <Text className="text-2xl mr-3">👥</Text>
             <View className="flex-1">
@@ -271,7 +278,23 @@ export default function ClubManageScreen({
         </Card>
       </TouchableOpacity>
 
-      {/* 5. Kulübü Sil — yalnızca sistem yöneticisi */}
+      {/* 5. Devamsızlık Takibi */}
+      <TouchableOpacity onPress={() => setActiveTab("discipline")}>
+        <Card className="mb-6 border border-cyan-500/40 flex-row items-center justify-between p-4">
+          <View className="flex-row items-center flex-1 mr-2">
+            <Text className="text-2xl mr-3">📊</Text>
+            <View className="flex-1">
+              <Text className="text-cyan-400 font-bold text-base">Devamsızlık Takibi</Text>
+              <Text className="text-slate-400 text-xs mt-0.5">
+                Katılacağını bildirip gelmeyen üyeleri görün, devamsızlık ve mazeret kaydı girin
+              </Text>
+            </View>
+          </View>
+          <Text className="text-slate-400 text-lg font-bold">→</Text>
+        </Card>
+      </TouchableOpacity>
+
+      {/* 6. Kulübü Sil — yalnızca sistem yöneticisi */}
       {profile?.is_admin === true && (
         <>
           <Text className="text-xs font-bold text-rose-400 uppercase mb-2 mt-2">
