@@ -20,6 +20,7 @@ import {
 import { invitationService, InvitationItem } from "../../services/invitationService";
 import { notificationService } from "../../services/notificationService";
 import { getErrorMessage } from "../../lib/errors";
+import ClubMembersListScreen from "./ClubMembersListScreen";
 import {
   CLUB_ROLE,
   ClubRole,
@@ -60,6 +61,10 @@ export default function ClubMembersManageScreen({
   // Üye Modalı State'leri
   const [selectedMember, setSelectedMember] = useState<ClubMemberDetail | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
+
+  // Üye listesi ayrı bir sayfada açılır: kalabalık kulüplerde bu sayfa
+  // başvurular ve davetlerle birlikte uzamasın.
+  const [showMembersPage, setShowMembersPage] = useState(false);
 
   // Kalan Süre Hesaplayıcı
   const getRemainingHoursText = (expiryDateStr?: string) => {
@@ -290,6 +295,86 @@ export default function ClubMembersManageScreen({
     }
   };
 
+  const renderMemberModal = () => (
+    <Modal
+      visible={modalVisible}
+      transparent
+      animationType="fade"
+      onRequestClose={closeMemberModal}
+    >
+      <View className="flex-1 bg-black/70 justify-center items-center px-6">
+        <View className="bg-slate-800 w-full rounded-2xl p-5 border border-slate-700 shadow-2xl">
+          <View className="flex-row justify-between items-start mb-4">
+            <View className="flex-1 mr-3">
+              <Text className="text-white text-base font-bold">
+                {selectedMember?.ad_soyad || selectedMember?.email}
+              </Text>
+              <Text className="text-slate-400 text-xs mt-0.5">{selectedMember?.email}</Text>
+              <Text className="text-indigo-400 text-xs font-semibold mt-1">
+                Rol: {selectedMember?.role?.toUpperCase()} • Durum:{" "}
+                {selectedMember?.status?.toUpperCase()}
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={closeMemberModal}
+              className="bg-slate-700/60 p-2 rounded-full w-8 h-8 items-center justify-center"
+            >
+              <Text className="text-slate-300 font-bold text-sm">✕</Text>
+            </TouchableOpacity>
+          </View>
+
+          <View className="gap-2.5 mt-2">
+            <TouchableOpacity
+              onPress={handleToggleRole}
+              className="bg-indigo-600/90 active:bg-indigo-600 py-3 rounded-xl items-center"
+            >
+              <Text className="text-white font-bold text-xs">
+                {selectedMember?.role === CLUB_ROLE.MANAGER ? "Üyeliğe Düşür" : "Yönetici Yap"}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={handleToggleStatus}
+              className="bg-slate-700 active:bg-slate-600 py-3 rounded-xl items-center"
+            >
+              <Text className="text-slate-200 font-bold text-xs">
+                {selectedMember?.status === MEMBERSHIP_STATUS.ACTIVE
+                  ? "Üyeyi Pasife Al"
+                  : "Üyeyi Aktif Yap"}
+              </Text>
+            </TouchableOpacity>
+
+            {!isAdminView && (
+              <TouchableOpacity
+                onPress={handleDeleteMember}
+                className="bg-rose-950/60 border border-rose-600/50 py-3 rounded-xl items-center mt-1"
+              >
+                <Text className="text-rose-400 font-bold text-xs">Kulüpten Çıkar (Sil)</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+
+  // Üye listesi kendi sayfasında gösterilir; üye düzenleme modalı iki
+  // görünümde de aynı state'i kullandığı için burada tanımlanır.
+  if (showMembersPage) {
+    return (
+      <View className="flex-1 bg-slate-900">
+        <ClubMembersListScreen
+          clubName={clubName}
+          members={members}
+          loading={loadingData}
+          onBack={() => setShowMembersPage(false)}
+          onSelectMember={openMemberModal}
+        />
+        {renderMemberModal()}
+      </View>
+    );
+  }
+
   return (
     <ScrollView className="flex-1 bg-slate-900 px-4 pt-4" showsVerticalScrollIndicator={false}>
       <Text className="text-2xl font-bold text-white mb-4">👥 Üye ve Davet Yönetimi</Text>
@@ -359,69 +444,21 @@ export default function ClubMembersManageScreen({
         )}
       </View>
 
-      {/* 2. KULÜP ÜYELERİ (TIKLANABİLİR VE DÜZENLENEBİLİR) */}
-      <Text className="text-base font-bold text-white mb-2">Kulüp Üyeleri ({members.length})</Text>
-      <View className="mb-6">
-        {loadingData ? (
-          <ActivityIndicator color="#6366f1" />
-        ) : members.length === 0 ? (
-          <View className="bg-slate-800/60 p-3 rounded-xl border border-slate-700/60">
-            <Text className="text-slate-400 text-xs text-center">Henüz kayıtlı üye yok.</Text>
+      {/* 2. KULÜP ÜYELERİ — AYRI SAYFADA AÇILIR */}
+      <TouchableOpacity onPress={() => setShowMembersPage(true)} activeOpacity={0.8}>
+        <Card className="mb-6 border border-indigo-500/40 flex-row items-center justify-between p-4">
+          <View className="flex-row items-center flex-1 mr-2">
+            <Text className="text-2xl mr-3">👥</Text>
+            <View className="flex-1">
+              <Text className="text-white font-bold text-sm">Kulüp Üyeleri</Text>
+              <Text className="text-slate-400 text-[11px] mt-0.5">
+                {members.length} üye · rol ve durum yönetimi
+              </Text>
+            </View>
           </View>
-        ) : (
-          members.map((item) => {
-            const isYonetici = isClubManagerRole(item.role);
-            return (
-              <TouchableOpacity
-                key={item.membership_id}
-                onPress={() => openMemberModal(item)}
-                activeOpacity={0.7}
-                className="bg-slate-800 p-3 rounded-xl mb-2 border border-slate-700/80 flex-row justify-between items-center"
-              >
-                <View className="flex-1 mr-2">
-                  <Text className="text-white font-bold text-xs">
-                    {item.ad_soyad || item.email}
-                  </Text>
-                  <Text className="text-slate-400 text-[10px]">{item.email}</Text>
-                </View>
-                <View className="flex-row items-center gap-2">
-                  <View
-                    className={`px-2 py-0.5 rounded ${
-                      isYonetici ? "bg-amber-500/20" : "bg-indigo-500/20"
-                    }`}
-                  >
-                    <Text
-                      className={`text-[10px] font-bold uppercase ${
-                        isYonetici ? "text-amber-400" : "text-indigo-400"
-                      }`}
-                    >
-                      {isYonetici ? CLUB_ROLE.MANAGER : CLUB_ROLE.MEMBER}
-                    </Text>
-                  </View>
-                  <View
-                    className={`px-2 py-0.5 rounded ${
-                      item.status === MEMBERSHIP_STATUS.ACTIVE
-                        ? "bg-emerald-500/20"
-                        : "bg-rose-500/20"
-                    }`}
-                  >
-                    <Text
-                      className={`text-[10px] font-bold uppercase ${
-                        item.status === MEMBERSHIP_STATUS.ACTIVE
-                          ? "text-emerald-400"
-                          : "text-rose-400"
-                      }`}
-                    >
-                      {item.status}
-                    </Text>
-                  </View>
-                  <Text className="text-slate-500 text-xs font-bold ml-1">⋮</Text>
-                </View>
-              </TouchableOpacity>
-            );
-          })
-        )}
-      </View>
+          <Text className="text-slate-400 text-lg font-bold">→</Text>
+        </Card>
+      </TouchableOpacity>
 
       {/* 3. BEKLEYEN DIŞ DAVETLER */}
       <Text className="text-base font-bold text-white mb-2">
@@ -562,66 +599,7 @@ export default function ClubMembersManageScreen({
       )}
 
       {/* 5. ÜYE YÖNETİM MODALI (ROL DEĞİŞTİRME, PASİFE ALMA, SİLME) */}
-      <Modal
-        visible={modalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={closeMemberModal}
-      >
-        <View className="flex-1 bg-black/70 justify-center items-center px-6">
-          <View className="bg-slate-800 w-full rounded-2xl p-5 border border-slate-700 shadow-2xl">
-            <View className="flex-row justify-between items-start mb-4">
-              <View className="flex-1 mr-3">
-                <Text className="text-white text-base font-bold">
-                  {selectedMember?.ad_soyad || selectedMember?.email}
-                </Text>
-                <Text className="text-slate-400 text-xs mt-0.5">{selectedMember?.email}</Text>
-                <Text className="text-indigo-400 text-xs font-semibold mt-1">
-                  Rol: {selectedMember?.role?.toUpperCase()} • Durum:{" "}
-                  {selectedMember?.status?.toUpperCase()}
-                </Text>
-              </View>
-              <TouchableOpacity
-                onPress={closeMemberModal}
-                className="bg-slate-700/60 p-2 rounded-full w-8 h-8 items-center justify-center"
-              >
-                <Text className="text-slate-300 font-bold text-sm">✕</Text>
-              </TouchableOpacity>
-            </View>
-
-            <View className="gap-2.5 mt-2">
-              <TouchableOpacity
-                onPress={handleToggleRole}
-                className="bg-indigo-600/90 active:bg-indigo-600 py-3 rounded-xl items-center"
-              >
-                <Text className="text-white font-bold text-xs">
-                  {selectedMember?.role === CLUB_ROLE.MANAGER ? "Üyeliğe Düşür" : "Yönetici Yap"}
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                onPress={handleToggleStatus}
-                className="bg-slate-700 active:bg-slate-600 py-3 rounded-xl items-center"
-              >
-                <Text className="text-slate-200 font-bold text-xs">
-                  {selectedMember?.status === MEMBERSHIP_STATUS.ACTIVE
-                    ? "Üyeyi Pasife Al"
-                    : "Üyeyi Aktif Yap"}
-                </Text>
-              </TouchableOpacity>
-
-              {!isAdminView && (
-                <TouchableOpacity
-                  onPress={handleDeleteMember}
-                  className="bg-rose-950/60 border border-rose-600/50 py-3 rounded-xl items-center mt-1"
-                >
-                  <Text className="text-rose-400 font-bold text-xs">Kulüpten Çıkar (Sil)</Text>
-                </TouchableOpacity>
-              )}
-            </View>
-          </View>
-        </View>
-      </Modal>
+      {renderMemberModal()}
     </ScrollView>
   );
 }
