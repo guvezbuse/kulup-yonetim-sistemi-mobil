@@ -14,6 +14,7 @@ import {
 import { db } from "../lib/firebase";
 import { COLLECTIONS } from "../lib/db";
 import { userService } from "./userService";
+import { sanctionService } from "./sanctionService";
 import {
   Event,
   EventApplication,
@@ -102,6 +103,20 @@ export const deleteEvent = async (eventId: string): Promise<void> => {
 // 7. Etkinliğe katıl (kontenjan kontrolü atomik)
 export const joinEvent = async (eventId: string, userId: string): Promise<void> => {
   const eventRef = doc(db, COLLECTIONS.events, eventId);
+
+  // Yaptırım kontrolü işlemden önce yapılır: süresi dolmuş ya da etkinlik
+  // sayısı tamamlanmış yasaklar katılımı engellemez.
+  const eventSnap = await getDoc(eventRef);
+  if (!eventSnap.exists()) throw new Error("Etkinlik bulunamadı.");
+
+  const clubId = eventSnap.data().club_id as string | undefined;
+  if (clubId) {
+    const clubEvents = await getClubEvents(clubId);
+    const blocked = await sanctionService.getActiveSanction(clubId, userId, clubEvents);
+    if (blocked) {
+      throw new Error(`Etkinlik katılım yasağınız var. ${blocked.state.detay}`);
+    }
+  }
 
   await runTransaction(db, async (transaction) => {
     const snap = await transaction.get(eventRef);

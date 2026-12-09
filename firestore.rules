@@ -349,6 +349,34 @@ service cloud.firestore {
     }
 
     // =========================================================
+    // YAPTIRIMLAR (etkinlik katılım yasağı)
+    // =========================================================
+
+    match /yaptirimlar/{sanctionId} {
+      allow read: if isSignedIn();
+
+      // Kulüp yöneticiliği Firestore kurallarında sorgulanamadığı için yetki
+      // kontrolü istemci tarafında yapılır. Kural; kaydı verenin kendi
+      // kimliğini yazmasını, türün tanımlı olmasını ve türe uygun alanın
+      // bulunmasını zorunlu kılar.
+      allow create, update: if isSignedIn()
+        && request.resource.data.veren_id == request.auth.uid
+        && request.resource.data.club_id is string
+        && request.resource.data.user_id is string
+        && (
+          (request.resource.data.get('tur', '') == 'sure'
+            && request.resource.data.get('bitis_tarihi', null) is timestamp)
+          || (request.resource.data.get('tur', '') == 'etkinlik'
+            && request.resource.data.get('etkinlik_sayisi', 0) is int
+            && request.resource.data.get('etkinlik_sayisi', 0) > 0)
+        );
+
+      // Yaptırımı veren yönetici veya sistem admini kaldırabilir.
+      allow delete: if isSuperAdmin()
+        || (isSignedIn() && resource.data.get('veren_id', '') == request.auth.uid);
+    }
+
+    // =========================================================
     // TANIMSIZ TÜM YOLLAR KAPALI
     // =========================================================
 

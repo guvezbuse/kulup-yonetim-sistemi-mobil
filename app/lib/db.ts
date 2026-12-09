@@ -57,6 +57,13 @@
  *        kayıtları ve mazeret işaretlerini tutar; aynı ikili için türetilmiş
  *        kayıt varsa burası onu geçersiz kılar, ikinci kez sayılmaz.
  *
+ * yaptirimlar/{clubId}_{userId}
+ *   Belge kimliği: deterministik — bir üyenin bir kulüpte tek aktif yaptırımı.
+ *   Alanlar: club_id, user_id, tur (sure|etkinlik), bitis_tarihi (tur=sure),
+ *            etkinlik_sayisi (tur=etkinlik), sebep, veren_id, createdAt
+ *   Not: Etkinlik yasağında kalan sayı saklanmaz; createdAt'ten sonra yapılan
+ *        kulüp etkinlikleri sayılarak türetilir.
+ *
  * ─────────────────────────────────────────────────────────────
  * INDEKSLER
  * ─────────────────────────────────────────────────────────────
@@ -79,6 +86,7 @@ export const COLLECTIONS = {
   notifications: "notifications",
   attendance: "attendance",
   devamsizlik: "devamsizlik",
+  yaptirimlar: "yaptirimlar",
 } as const;
 
 export type CollectionName = (typeof COLLECTIONS)[keyof typeof COLLECTIONS];

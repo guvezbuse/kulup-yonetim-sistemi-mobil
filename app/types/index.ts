@@ -38,6 +38,14 @@ export const ABSENCE_TYPE = {
   MAZERETLI: "mazeretli",
 } as const;
 
+// Yaptırım türü: süreli yasak (bitiş tarihi) veya belirli sayıda etkinlik yasağı.
+// Etkinlik yasağında kalan sayı saklanmaz; yaptırımın başlangıcından sonra
+// yapılan kulüp etkinlikleri sayılarak türetilir.
+export const SANCTION_TYPE = {
+  SURE: "sure",
+  ETKINLIK: "etkinlik",
+} as const;
+
 export const RSVP_STATUS = {
   ATTENDING: "katiliyor",
   NOT_ATTENDING: "katilmiyor",
@@ -77,6 +85,7 @@ export const ANNOUNCEMENT_SCOPE = {
 export type ClubRole = (typeof CLUB_ROLE)[keyof typeof CLUB_ROLE];
 export type MembershipStatus = (typeof MEMBERSHIP_STATUS)[keyof typeof MEMBERSHIP_STATUS];
 export type AbsenceType = (typeof ABSENCE_TYPE)[keyof typeof ABSENCE_TYPE];
+export type SanctionType = (typeof SANCTION_TYPE)[keyof typeof SANCTION_TYPE];
 export type EventStatus = (typeof EVENT_STATUS)[keyof typeof EVENT_STATUS];
 export type RSVPStatus = (typeof RSVP_STATUS)[keyof typeof RSVP_STATUS];
 export type ClubStatus = (typeof CLUB_STATUS)[keyof typeof CLUB_STATUS];
@@ -141,6 +150,23 @@ export interface Absence {
   tur: AbsenceType;
   aciklama?: string;
   kaydeden_id: string;
+  createdAt?: FirestoreDate;
+}
+
+// 3.2 Yaptırım Modeli
+// Kulüp yöneticisinin üyeye uyguladığı etkinlik katılım yasağı. Bir üyenin bir
+// kulüpte aynı anda tek aktif yaptırımı olur; yeni yaptırım öncekini değiştirir.
+export interface Sanction {
+  id: string;
+  club_id: string;
+  user_id: string;
+  tur: SanctionType;
+  /** tur === "sure" için yasağın bittiği an. */
+  bitis_tarihi?: FirestoreDate;
+  /** tur === "etkinlik" için yasaklanan etkinlik sayısı. */
+  etkinlik_sayisi?: number;
+  sebep?: string;
+  veren_id: string;
   createdAt?: FirestoreDate;
 }
 
