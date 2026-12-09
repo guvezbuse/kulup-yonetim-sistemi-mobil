@@ -18,16 +18,47 @@ import {
   DisciplineSummary,
 } from "../../services/disciplineService";
 import { getClubEvents } from "../../services/eventService";
+import { sanctionService } from "../../services/sanctionService";
+import { membershipService } from "../../services/membershipService";
 import { formatEventDate, toMillis } from "../../lib/eventDate";
+import { describeSanction, donemSonu } from "../../lib/sanction";
 import { normalizeText } from "../../lib/text";
 import { getErrorMessage } from "../../lib/errors";
 import { useAuthStore } from "../../store/authStore";
-import { ABSENCE_TYPE, AbsenceType, Event } from "../../types";
+import {
+  ABSENCE_TYPE,
+  AbsenceType,
+  Event,
+  MEMBERSHIP_STATUS,
+  SANCTION_TYPE,
+  Sanction,
+} from "../../types";
 
 interface Props {
   clubId: string;
   clubName: string;
 }
+
+const GUN_MS = 24 * 60 * 60 * 1000;
+
+// Yöneticinin tek dokunuşla seçebileceği hazır yaptırımlar.
+interface SanctionPreset {
+  id: string;
+  label: string;
+  tur: typeof SANCTION_TYPE.SURE | typeof SANCTION_TYPE.ETKINLIK;
+  gun?: number;
+  donem?: boolean;
+  etkinlik?: number;
+}
+
+const SANCTION_PRESETS: SanctionPreset[] = [
+  { id: "3g", label: "3 Gün", tur: SANCTION_TYPE.SURE, gun: 3 },
+  { id: "7g", label: "7 Gün", tur: SANCTION_TYPE.SURE, gun: 7 },
+  { id: "30g", label: "30 Gün", tur: SANCTION_TYPE.SURE, gun: 30 },
+  { id: "donem", label: "Dönem Sonu", tur: SANCTION_TYPE.SURE, donem: true },
+  { id: "3e", label: "3 Etkinlik", tur: SANCTION_TYPE.ETKINLIK, etkinlik: 3 },
+  { id: "5e", label: "5 Etkinlik", tur: SANCTION_TYPE.ETKINLIK, etkinlik: 5 },
+];
 
 // Kulüp yönetimi menüsünden açılan devamsızlık sekmesi.
 // Veri tamamen türetilir: etkinliğe "katılacağım" deyip yoklamada
@@ -48,6 +79,21 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
   const [showEventPicker, setShowEventPicker] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
+  const [sanctions, setSanctions] = useState<Record<string, Sanction>>({});
+  const [sanctionOpen, setSanctionOpen] = useState(false);
+  const [selectedPreset, setSelectedPreset] = useState<string | null>(null);
+  const [sebep, setSebep] = useState("");
+
+  const loadSanctions = useCallback(async () => {
+    try {
+      setSanctions(await sanctionService.getClubSanctions(clubId));
+    } catch (error) {
+      // Yaptırım koleksiyonunun kuralları yayınlanmamışsa ekranı kilitlemeyelim.
+      console.log("Yaptırımlar okunamadı:", error);
+      setSanctions({});
+    }
+  }, [clubId]);
+
   const loadSummary = useCallback(async () => {
     const data = await disciplineService.getClubDiscipline(clubId);
     setSummary(data);
@@ -58,12 +104,17 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
 
     (async () => {
       try {
-        const [data, clubEvents] = await Promise.all([
+        const [data, clubEvents, sanctionData] = await Promise.all([
           disciplineService.getClubDiscipline(clubId),
           getClubEvents(clubId),
+          sanctionService.getClubSanctions(clubId).catch((error) => {
+            console.log("Yaptırımlar okunamadı:", error);
+            return {};
+          }),
         ]);
         if (!active) return;
         setSummary(data);
+        setSanctions(sanctionData);
         setEvents(
           [...clubEvents].sort((a, b) => toMillis(b.tarih) - toMillis(a.tarih)),
         );
@@ -99,6 +150,9 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
     setSelectedRow(null);
     setDetails([]);
     setShowEventPicker(false);
+    setSanctionOpen(false);
+    setSelectedPreset(null);
+    setSebep("");
   };
 
   const refreshSelectedMember = async () => {
@@ -106,6 +160,11 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
     const data = await disciplineService.getMemberAbsences(clubId, selectedRow.user_id);
     setDetails(data);
     await loadSummary();
+  };
+
+  // Yaptırım / üyelik işlemlerinden sonra liste ve yaptırım rozetleri tazelenir.
+  const refreshAll = async () => {
+    await Promise.all([loadSummary(), loadSanctions()]);
   };
 
   const handleSetType = async (detail: AbsenceDetail, tur: AbsenceType) => {
@@ -190,12 +249,135 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
   const handleRefresh = async () => {
     setRefreshing(true);
     try {
-      await loadSummary();
+      await Promise.all([loadSummary(), loadSanctions()]);
     } catch (error) {
       Alert.alert("Hata", getErrorMessage(error, "Liste yenilenemedi."));
     } finally {
       setRefreshing(false);
     }
+  };
+
+  const handleApplySanction = async () => {
+    if (!selectedRow || !user) return;
+
+    const preset = SANCTION_PRESETS.find((item) => item.id === selectedPreset);
+    if (!preset) {
+      Alert.alert("Seçim yapın", "Uygulanacak yaptırımı seçin.");
+      return;
+    }
+
+    setBusy(true);
+    try {
+      if (preset.tur === SANCTION_TYPE.SURE) {
+        const bitisTarihi = preset.donem
+          ? donemSonu()
+          : new Date(Date.now() + (preset.gun ?? 3) * GUN_MS);
+
+        await sanctionService.apply(
+          {
+            clubId,
+            userId: selectedRow.user_id,
+            tur: SANCTION_TYPE.SURE,
+            bitisTarihi,
+            sebep,
+          },
+          user.uid,
+        );
+      } else {
+        await sanctionService.apply(
+          {
+            clubId,
+            userId: selectedRow.user_id,
+            tur: SANCTION_TYPE.ETKINLIK,
+            etkinlikSayisi: preset.etkinlik ?? 3,
+            sebep,
+          },
+          user.uid,
+        );
+      }
+
+      setSanctionOpen(false);
+      setSelectedPreset(null);
+      setSebep("");
+      await refreshAll();
+      Alert.alert(
+        "Yaptırım uygulandı",
+        `${selectedRow.ad || selectedRow.email} artık yeni etkinliklere katılamaz.`,
+      );
+    } catch (error) {
+      Alert.alert("Hata", getErrorMessage(error, "Yaptırım uygulanamadı."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleClearSanction = () => {
+    if (!selectedRow) return;
+
+    Alert.alert("Yaptırımı Kaldır", "Üyenin etkinlik katılım yasağı kaldırılacak.", [
+      { text: "Vazgeç", style: "cancel" },
+      {
+        text: "Kaldır",
+        onPress: async () => {
+          setBusy(true);
+          try {
+            await sanctionService.clear(clubId, selectedRow.user_id);
+            await refreshAll();
+          } catch (error) {
+            Alert.alert("Hata", getErrorMessage(error, "Yaptırım kaldırılamadı."));
+          } finally {
+            setBusy(false);
+          }
+        },
+      },
+    ]);
+  };
+
+  const handleToggleMemberStatus = async () => {
+    if (!selectedRow) return;
+
+    setBusy(true);
+    try {
+      await membershipService.toggleMemberStatus(selectedRow.membership_id, selectedRow.status);
+      closeMember();
+      await refreshAll();
+    } catch (error) {
+      Alert.alert("Hata", getErrorMessage(error, "Üye durumu güncellenemedi."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRemoveMember = () => {
+    if (!selectedRow) return;
+
+    Alert.alert(
+      "Kulüpten Çıkar",
+      `${selectedRow.ad || selectedRow.email} kulüpten tamamen çıkarılacak. Onaylıyor musunuz?`,
+      [
+        { text: "Vazgeç", style: "cancel" },
+        {
+          text: "Çıkar",
+          style: "destructive",
+          onPress: async () => {
+            setBusy(true);
+            try {
+              await membershipService.removeMemberFromClub(selectedRow.membership_id);
+              // Üyelik gitti; varsa yaptırım kaydı da temizlenir. Silme
+              // yetkisi yaptırımı veren yöneticide olduğu için hata olsa bile
+              // üye çıkarma işlemini geri almayız.
+              await sanctionService.clear(clubId, selectedRow.user_id).catch(() => {});
+              closeMember();
+              await refreshAll();
+            } catch (error) {
+              Alert.alert("Hata", getErrorMessage(error, "Üye çıkarılamadı."));
+            } finally {
+              setBusy(false);
+            }
+          },
+        },
+      ],
+    );
   };
 
   const mevcutEventIdler = useMemo(
@@ -212,6 +394,20 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
       (row) => normalizeText(row.ad).includes(term) || normalizeText(row.email).includes(term),
     );
   }, [summary, searchQuery]);
+
+  const sanctionLabels = useMemo(() => {
+    const labels: Record<string, string> = {};
+    Object.entries(sanctions).forEach(([userId, sanction]) => {
+      const state = describeSanction(sanction, events);
+      if (state.active) labels[userId] = state.etiket;
+    });
+    return labels;
+  }, [sanctions, events]);
+
+  const selectedSanctionState = describeSanction(
+    selectedRow ? sanctions[selectedRow.user_id] : undefined,
+    events,
+  );
 
   if (loading) {
     return (
@@ -315,6 +511,11 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
                     {row.status === "pasif" && (
                       <Text className="text-rose-400 text-[9px] font-bold ml-2">PASİF</Text>
                     )}
+                    {sanctionLabels[row.user_id] && (
+                      <Text className="text-amber-400 text-[9px] font-bold ml-2">
+                        {sanctionLabels[row.user_id]}
+                      </Text>
+                    )}
                   </View>
                   <Text className="text-slate-400 text-[10px]" numberOfLines={1}>
                     {row.email}
@@ -374,12 +575,29 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
                   {selectedRow?.email}
                 </Text>
               </View>
-              <TouchableOpacity onPress={closeMember}>
-                <Text className="text-slate-400 text-sm font-bold">Kapat</Text>
+              <TouchableOpacity
+                onPress={closeMember}
+                hitSlop={8}
+                className="bg-slate-800 p-2 rounded-full w-8 h-8 items-center justify-center"
+              >
+                <Text className="text-slate-300 font-bold text-sm">✕</Text>
               </TouchableOpacity>
             </View>
 
             <ScrollView className="px-4" showsVerticalScrollIndicator={false}>
+              {selectedSanctionState.active && (
+                <View className="bg-amber-500/10 border border-amber-500/40 rounded-xl p-3 mb-4">
+                  <Text className="text-amber-400 text-[11px] font-bold">
+                    🚫 {selectedSanctionState.detay}
+                  </Text>
+                  {sanctions[selectedRow?.user_id ?? ""]?.sebep ? (
+                    <Text className="text-slate-400 text-[10px] mt-1 italic">
+                      Sebep: {sanctions[selectedRow?.user_id ?? ""].sebep}
+                    </Text>
+                  ) : null}
+                </View>
+              )}
+
               <View className="flex-row bg-slate-800 rounded-xl border border-slate-700 p-3 mb-4">
                 <View className="flex-1 items-center">
                   <Text className="text-emerald-400 font-bold">{selectedRow?.katildi ?? 0}</Text>
@@ -521,10 +739,129 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
               )}
 
               <View className="mb-6">
-                <Button title="Kapat" variant="secondary" onPress={closeMember} />
+                <Button
+                  title="⚠️ Yaptırım Uygula"
+                  variant="danger"
+                  onPress={() => {
+                    setSelectedPreset(null);
+                    setSebep("");
+                    setSanctionOpen(true);
+                  }}
+                />
               </View>
             </ScrollView>
           </View>
+
+          {/* YAPTIRIM SEÇİM KATMANI */}
+          {sanctionOpen && selectedRow && (
+            <View className="absolute inset-0 bg-black/80 justify-center px-4">
+              <View className="bg-slate-900 rounded-2xl border border-slate-700 max-h-[88%]">
+                <View className="flex-row items-center justify-between px-4 pt-4 pb-2">
+                  <View className="flex-1 mr-2">
+                    <Text className="text-white font-bold text-base">Yaptırım Uygula</Text>
+                    <Text className="text-slate-400 text-[10px]" numberOfLines={1}>
+                      {selectedRow.ad || selectedRow.email}
+                    </Text>
+                  </View>
+                  <TouchableOpacity
+                    onPress={() => setSanctionOpen(false)}
+                    hitSlop={8}
+                    className="bg-slate-800 p-2 rounded-full w-8 h-8 items-center justify-center"
+                  >
+                    <Text className="text-slate-300 font-bold text-sm">✕</Text>
+                  </TouchableOpacity>
+                </View>
+
+                <ScrollView className="px-4" showsVerticalScrollIndicator={false}>
+                  {selectedSanctionState.active ? (
+                    <View className="bg-amber-500/10 border border-amber-500/40 rounded-xl p-3 mb-4">
+                      <Text className="text-amber-400 text-[11px] font-bold">🚫 Aktif yaptırım</Text>
+                      <Text className="text-slate-300 text-[11px] mt-1">
+                        {selectedSanctionState.detay}
+                      </Text>
+                      <TouchableOpacity
+                        onPress={handleClearSanction}
+                        disabled={busy}
+                        className="mt-2 self-start px-3 py-1.5 rounded-lg bg-slate-700/60 border border-slate-600"
+                      >
+                        <Text className="text-slate-200 text-[10px] font-bold">
+                          Yaptırımı Kaldır
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  ) : (
+                    <Text className="text-slate-400 text-[11px] mb-3 leading-4">
+                      Üye, seçilen süre veya etkinlik sayısı boyunca kulüp etkinliklerine katılamaz.
+                    </Text>
+                  )}
+
+                  <Text className="text-white text-xs font-bold mb-2">Etkinlik Yasağı</Text>
+                  <View className="flex-row flex-wrap justify-between mb-2">
+                    {SANCTION_PRESETS.map((preset) => {
+                      const secili = selectedPreset === preset.id;
+                      return (
+                        <TouchableOpacity
+                          key={preset.id}
+                          onPress={() => setSelectedPreset(preset.id)}
+                          className={`w-[48%] mb-2 py-2.5 rounded-xl border items-center ${
+                            secili
+                              ? "bg-rose-600/20 border-rose-500"
+                              : "bg-slate-800 border-slate-700"
+                          }`}
+                        >
+                          <Text
+                            className={`text-[11px] font-bold ${
+                              secili ? "text-rose-300" : "text-slate-300"
+                            }`}
+                          >
+                            {preset.label}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+
+                  <TextInput
+                    value={sebep}
+                    onChangeText={setSebep}
+                    placeholder="Sebep (opsiyonel)"
+                    placeholderTextColor="#64748b"
+                    className="bg-slate-800 text-white px-3 py-2.5 rounded-xl border border-slate-700 text-xs mb-3"
+                  />
+
+                  <Button
+                    title="Yaptırımı Uygula"
+                    variant="danger"
+                    loading={busy}
+                    disabled={!selectedPreset}
+                    onPress={() => void handleApplySanction()}
+                  />
+
+                  <View className="h-px bg-slate-800 my-4" />
+
+                  <Text className="text-white text-xs font-bold mb-2">Diğer İşlemler</Text>
+                  <TouchableOpacity
+                    onPress={() => void handleToggleMemberStatus()}
+                    disabled={busy}
+                    className="bg-slate-700/70 py-3 rounded-xl items-center mb-2"
+                  >
+                    <Text className="text-slate-200 font-bold text-xs">
+                      {selectedRow.status === MEMBERSHIP_STATUS.ACTIVE
+                        ? "Üyeyi Pasife Al"
+                        : "Üyeyi Aktif Yap"}
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={handleRemoveMember}
+                    disabled={busy}
+                    className="bg-rose-950/60 border border-rose-600/50 py-3 rounded-xl items-center mb-6"
+                  >
+                    <Text className="text-rose-400 font-bold text-xs">Kulüpten Çıkar</Text>
+                  </TouchableOpacity>
+                </ScrollView>
+              </View>
+            </View>
+          )}
         </View>
       </Modal>
     </ScrollView>
