@@ -204,6 +204,8 @@ export interface Announcement {
   baslik: string;
   icerik: string;
   tarih: string;
+  /** İsteğe bağlı yayın bitiş tarihi (ISO). Boşsa duyuru süresizdir. */
+  bitis_tarihi?: string | null;
   gorselUrl?: string | null;
   dosyaUrl?: string | null;
   dosya_ad?: string | null;

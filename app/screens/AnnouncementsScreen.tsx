@@ -422,29 +422,38 @@ export default function AnnouncementsScreen({
                 </View>
               )}
 
-              {/* Üst satır: hedef kitle etiketi solda, admin aksiyonları sağda */}
+              {/* Üst satır: hedef kitle etiketi solda; yayın bitiş tarihi ve
+                  admin aksiyonları sağda. Bitiş tarihi yoksa yazı gösterilmez. */}
               <View className="flex-row items-start justify-between mb-2">
                 <View className="flex-row flex-wrap items-center gap-2 flex-1 mr-2">
                   {renderAnnouncementTag(item)}
                 </View>
 
-                {isSystemAdmin && (
-                  <View className="flex-row items-center gap-1.5">
-                    <TouchableOpacity
-                      onPress={() => setEditingAnnouncement(item)}
-                      className="bg-amber-500/20 p-1.5 rounded-lg border border-amber-500/30"
-                    >
-                      <Text className="text-xs">✏️</Text>
-                    </TouchableOpacity>
+                <View className="items-end gap-1.5">
+                  {item.bitis_tarihi && (
+                    <Text className="text-slate-400 text-[10px] font-semibold">
+                      Son yayınlanma: {formatFilterDate(new Date(item.bitis_tarihi).getTime())}
+                    </Text>
+                  )}
 
-                    <TouchableOpacity
-                      onPress={() => handleDeleteAnnouncement(item.id, item.baslik)}
-                      className="bg-red-500/20 p-1.5 rounded-lg border border-red-500/30"
-                    >
-                      <Text className="text-xs">🗑️</Text>
-                    </TouchableOpacity>
-                  </View>
-                )}
+                  {isSystemAdmin && (
+                    <View className="flex-row items-center gap-1.5">
+                      <TouchableOpacity
+                        onPress={() => setEditingAnnouncement(item)}
+                        className="bg-amber-500/20 p-1.5 rounded-lg border border-amber-500/30"
+                      >
+                        <Text className="text-xs">✏️</Text>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        onPress={() => handleDeleteAnnouncement(item.id, item.baslik)}
+                        className="bg-red-500/20 p-1.5 rounded-lg border border-red-500/30"
+                      >
+                        <Text className="text-xs">🗑️</Text>
+                      </TouchableOpacity>
+                    </View>
+                  )}
+                </View>
               </View>
 
               <Text className="text-white font-bold text-base">{item.baslik}</Text>

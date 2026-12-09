@@ -3,7 +3,8 @@ import { View, Text, Modal, Alert, TouchableOpacity, ScrollView } from "react-na
 import { Input } from "../../components/Input";
 import { Button } from "../../components/Button";
 import AnnouncementAttachmentPicker from "../../components/AnnouncementAttachmentPicker";
-import { announcementService } from "../../services/announcementService";
+import DateRangePickerModal from "../../components/DateRangePickerModal";
+import { announcementService, endOfDayIso } from "../../services/announcementService";
 import { useAnnouncementAttachments } from "../../hooks/useAnnouncementAttachments";
 import { useAuthStore } from "../../store/authStore";
 import { getErrorMessage } from "../../lib/errors";
@@ -32,14 +33,25 @@ export default function CreateAnnouncementModal({
   const [baslik, setBaslik] = useState("");
   const [icerik, setIcerik] = useState("");
   const [hedefKitle, setHedefKitle] = useState<HedefKitleOption>(TARGET_AUDIENCE.ALL_MEMBERS);
+  const [bitisTarihi, setBitisTarihi] = useState<number | null>(null);
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const attachments = useAnnouncementAttachments();
+
+  const bitisEtiketi = bitisTarihi
+    ? new Date(bitisTarihi).toLocaleDateString("tr-TR", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+      })
+    : "Süresiz (bitiş tarihi yok)";
 
   // Vazgeç / geri tuşu: form ve seçilen ekler atılır.
   const handleClose = () => {
     setBaslik("");
     setIcerik("");
     setHedefKitle(TARGET_AUDIENCE.ALL_MEMBERS);
+    setBitisTarihi(null);
     attachments.reset();
     onClose();
   };
@@ -65,6 +77,7 @@ export default function CreateAnnouncementModal({
         yayinlayanAd,
         hedefKitle,
         ek,
+        bitisTarihi ? endOfDayIso(bitisTarihi) : null,
       );
 
       Alert.alert("Başarılı", "Duyuru başarıyla yayınlandı.");
@@ -118,6 +131,41 @@ export default function CreateAnnouncementModal({
               disabled={loading}
             />
 
+            <View className="mb-4">
+              <Text className="text-slate-300 text-xs font-semibold mb-2">
+                Yayın Bitiş Tarihi (opsiyonel)
+              </Text>
+              <View className="flex-row items-center gap-2">
+                <TouchableOpacity
+                  onPress={() => setDatePickerOpen(true)}
+                  activeOpacity={0.8}
+                  className="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 flex-row items-center justify-between"
+                >
+                  <Text
+                    className={`text-xs ${
+                      bitisTarihi ? "text-white font-semibold" : "text-slate-400"
+                    }`}
+                  >
+                    {bitisEtiketi}
+                  </Text>
+                  <Text className="text-slate-500 text-xs">📅</Text>
+                </TouchableOpacity>
+
+                {bitisTarihi != null && (
+                  <TouchableOpacity
+                    onPress={() => setBitisTarihi(null)}
+                    activeOpacity={0.8}
+                    className="px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700"
+                  >
+                    <Text className="text-rose-400 text-[11px] font-bold">Temizle</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+              <Text className="text-slate-500 text-[10px] mt-1.5">
+                Boş bırakılırsa duyuru süresiz yayında kalır.
+              </Text>
+            </View>
+
             <Text className="text-slate-300 text-xs font-semibold mb-2">Hedef Kitle</Text>
             <View className="flex-row gap-2 mb-4">
               <TouchableOpacity
@@ -165,6 +213,19 @@ export default function CreateAnnouncementModal({
             </View>
           </ScrollView>
         </View>
+
+        <DateRangePickerModal
+          visible={datePickerOpen}
+          mode="single"
+          initialStart={bitisTarihi}
+          initialEnd={bitisTarihi}
+          onClose={() => setDatePickerOpen(false)}
+          onApply={(start) => {
+            setBitisTarihi(start);
+            setDatePickerOpen(false);
+          }}
+          onClear={() => setBitisTarihi(null)}
+        />
       </View>
     </Modal>
   );

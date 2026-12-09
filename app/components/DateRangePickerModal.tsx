@@ -23,10 +23,15 @@ interface DateRangePickerModalProps {
   onClose: () => void;
   onApply: (start: number, end: number) => void;
   onClear: () => void;
+  /**
+   * "single" seçildiğinde yalnızca tek gün seçilir ve onApply(seçilen, seçilen)
+   * çağrılır. Varsayılan "range" davranışı değişmez.
+   */
+  mode?: "range" | "single";
 }
 
-// İki tarih arası seçim için klasik takvim görünümü.
-// İlk dokunuş başlangıcı, ikinci dokunuş bitişi belirler.
+// İki tarih arası (veya tek tarih) seçim için klasik takvim görünümü.
+// Aralık modunda ilk dokunuş başlangıcı, ikinci dokunuş bitişi belirler.
 export default function DateRangePickerModal({
   visible,
   initialStart,
@@ -34,7 +39,9 @@ export default function DateRangePickerModal({
   onClose,
   onApply,
   onClear,
+  mode = "range",
 }: DateRangePickerModalProps) {
+  const single = mode === "single";
   const [cursor, setCursor] = useState(() => {
     const base = initialStart ? new Date(initialStart) : new Date();
     return new Date(base.getFullYear(), base.getMonth(), 1);
@@ -81,6 +88,12 @@ export default function DateRangePickerModal({
   }, [year, month, daysInMonth, leadingBlanks]);
 
   const handleDayPress = (ms: number) => {
+    if (single) {
+      setStart(ms);
+      setEnd(ms);
+      return;
+    }
+
     // Yeni aralık başlat.
     if (start == null || end != null) {
       setStart(ms);
@@ -98,8 +111,11 @@ export default function DateRangePickerModal({
     setEnd(ms);
   };
 
-  const rangeLabel =
-    start == null
+  const rangeLabel = single
+    ? start == null
+      ? "Bir tarih seçin"
+      : formatShortDate(start)
+    : start == null
       ? "Başlangıç ve bitiş tarihi seçin"
       : end == null
         ? `${formatShortDate(start)} - bitiş seçin`
@@ -203,7 +219,7 @@ export default function DateRangePickerModal({
               <TouchableOpacity
                 onPress={() => {
                   if (start == null) return;
-                  onApply(start, end ?? start);
+                  onApply(start, single ? start : (end ?? start));
                 }}
                 disabled={start == null}
                 activeOpacity={0.8}

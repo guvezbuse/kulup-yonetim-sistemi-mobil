@@ -74,6 +74,22 @@ const toIsoString = (value: unknown): string | null => {
   return null;
 };
 
+// İsteğe bağlı yayın bitiş tarihi geçmiş mi?
+// bitis_tarihi, seçilen günün 23:59'una ayarlanarak kaydedilir; yani duyuru
+// bitiş günü boyunca yayında kalır, ertesi gün akıştan düşer.
+const isExpired = (value?: string | null): boolean => {
+  if (!value) return false;
+  const end = new Date(value).getTime();
+  return Number.isFinite(end) && end < Date.now();
+};
+
+// Takvimden seçilen günün sonunu (23:59:59.999) ISO metnine çevirir.
+export const endOfDayIso = (ms: number): string => {
+  const date = new Date(ms);
+  date.setHours(23, 59, 59, 999);
+  return date.toISOString();
+};
+
 export const announcementService = {
   // 0. Duyuru Ekini Firebase Storage'a Yükleme
   // Not: Firebase JS SDK'nın uploadString yolu React Native'de Blob üretemediği
@@ -99,6 +115,7 @@ export const announcementService = {
     adminName: string,
     hedefKitle: TargetAudience,
     ek: AnnouncementAttachment = emptyAttachment,
+    bitisTarihi?: string | null,
   ) => {
     if (!baslik.trim() || !icerik.trim()) {
       throw new Error("Başlık ve içerik boş bırakılamaz.");
@@ -118,6 +135,8 @@ export const announcementService = {
       dosya_ad: ek.dosya_ad ?? null,
       dosya_tipi: ek.dosya_tipi ?? null,
       tarih: new Date().toISOString(),
+      // Yayın bitiş tarihi isteğe bağlıdır; boşsa duyuru süresiz yayında kalır.
+      bitis_tarihi: bitisTarihi ?? null,
       createdAt: serverTimestamp(),
     });
 
@@ -146,6 +165,7 @@ export const announcementService = {
     managerId: string,
     managerName: string,
     ek: AnnouncementAttachment = emptyAttachment,
+    bitisTarihi?: string | null,
   ) => {
     if (!baslik.trim() || !icerik.trim()) {
       throw new Error("Başlık ve içerik boş bırakılamaz.");
@@ -165,6 +185,8 @@ export const announcementService = {
       dosya_ad: ek.dosya_ad ?? null,
       dosya_tipi: ek.dosya_tipi ?? null,
       tarih: new Date().toISOString(),
+      // Yayın bitiş tarihi isteğe bağlıdır; boşsa duyuru süresiz yayında kalır.
+      bitis_tarihi: bitisTarihi ?? null,
       createdAt: serverTimestamp(),
     });
 
@@ -213,6 +235,7 @@ export const announcementService = {
           dosyaUrl: data.dosyaUrl || null,
           dosya_ad: data.dosya_ad || null,
           dosya_tipi: data.dosya_tipi === "pdf" ? "pdf" : null,
+          bitis_tarihi: toIsoString(data.bitis_tarihi),
           tarih: createdAtIso || tarihIso || new Date().toISOString(),
         };
       });
@@ -243,6 +266,10 @@ export const announcementService = {
       });
 
       const filtered = all.filter((item) => {
+        // Süresi dolan duyurular üye akışında gösterilmez. Yönetici görünümü
+        // (isSuperAdmin) arşivi görebilsin diye bu kontrol atlanır.
+        if (!isSuperAdmin && isExpired(item.bitis_tarihi)) return false;
+
         if (item.kapsam === ANNOUNCEMENT_SCOPE.SYSTEM) {
           if (
             item.hedef_kitle === TARGET_AUDIENCE.ALL_MEMBERS ||
