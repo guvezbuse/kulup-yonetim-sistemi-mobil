@@ -323,6 +323,32 @@ service cloud.firestore {
     }
 
     // =========================================================
+    // DEVAMSIZLIK (elle girilen kayıtlar ve mazeret işaretleri)
+    // =========================================================
+
+    match /devamsizlik/{absenceId} {
+      // Devamsızlık dökümü üye ve yönetici tarafından okunabilir.
+      allow read: if isSignedIn();
+
+      // Kulüp yöneticiliği Firestore kurallarında sorgulanamadığı için
+      // (memberships üzerinde lookup yapılamıyor) yetki kontrolü istemci
+      // tarafında yapılır. Kural, kaydı yazanın kendi kimliğini yazmasını,
+      // geçerli bir etkinliğe bağlanmasını ve türün tanımlı olmasını zorunlu
+      // kılar.
+      allow create, update: if isSignedIn()
+        && request.resource.data.kaydeden_id == request.auth.uid
+        && request.resource.data.club_id is string
+        && request.resource.data.user_id is string
+        && request.resource.data.tur in ['mazeretli', 'mazeretsiz']
+        && request.resource.data.get('event_id', '') != ''
+        && exists(/databases/$(database)/documents/events/$(request.resource.data.event_id));
+
+      // Kaydı giren yönetici veya sistem admini silebilir.
+      allow delete: if isSuperAdmin()
+        || (isSignedIn() && resource.data.get('kaydeden_id', '') == request.auth.uid);
+    }
+
+    // =========================================================
     // TANIMSIZ TÜM YOLLAR KAPALI
     // =========================================================
 
