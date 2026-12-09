@@ -5,6 +5,7 @@ import {
   Modal,
   ScrollView,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -18,6 +19,7 @@ import {
 } from "../../services/disciplineService";
 import { getClubEvents } from "../../services/eventService";
 import { formatEventDate, toMillis } from "../../lib/eventDate";
+import { normalizeText } from "../../lib/text";
 import { getErrorMessage } from "../../lib/errors";
 import { useAuthStore } from "../../store/authStore";
 import { ABSENCE_TYPE, AbsenceType, Event } from "../../types";
@@ -44,6 +46,7 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
   const [detailLoading, setDetailLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [showEventPicker, setShowEventPicker] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const loadSummary = useCallback(async () => {
     const data = await disciplineService.getClubDiscipline(clubId);
@@ -200,6 +203,16 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
     [details],
   );
 
+  const filteredRows = useMemo(() => {
+    const base = summary?.rows || [];
+    const term = normalizeText(searchQuery.trim());
+    if (!term) return base;
+
+    return base.filter(
+      (row) => normalizeText(row.ad).includes(term) || normalizeText(row.email).includes(term),
+    );
+  }, [summary, searchQuery]);
+
   if (loading) {
     return (
       <View className="flex-1 bg-slate-900 justify-center items-center">
@@ -267,14 +280,30 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
         Devamsızlık sayısına göre sıralı. Detay için üyeye dokunun.
       </Text>
 
-      {rows.length === 0 ? (
+      {/* ARAMA ÇUBUĞU */}
+      <View className="mb-3">
+        <TextInput
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          placeholder="Üye adı veya e-posta ara..."
+          placeholderTextColor="#64748b"
+          className="bg-slate-800 text-white px-4 py-2.5 rounded-xl border border-slate-700 text-xs"
+          returnKeyType="search"
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
+      </View>
+
+      {filteredRows.length === 0 ? (
         <View className="bg-slate-800/60 p-4 rounded-xl border border-slate-700/60">
           <Text className="text-slate-400 text-xs text-center">
-            Bu kulüpte değerlendirilecek etkinlik veya üye bulunamadı.
+            {rows.length > 0
+              ? "Aramanıza uygun üye bulunamadı."
+              : "Bu kulüpte değerlendirilecek etkinlik veya üye bulunamadı."}
           </Text>
         </View>
       ) : (
-        rows.map((row) => (
+        filteredRows.map((row) => (
           <TouchableOpacity key={row.user_id} onPress={() => void openMember(row)}>
             <View className="bg-slate-800 p-3 rounded-xl mb-2 border border-slate-700">
               <View className="flex-row items-center justify-between">
