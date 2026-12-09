@@ -54,10 +54,6 @@ export default function ClubMembersListScreen({
   return (
     <View className="flex-1 bg-slate-900">
       <View className="px-4 pt-4">
-        <TouchableOpacity onPress={onBack} hitSlop={8} className="self-start py-1 pr-3 mb-1">
-          <Text className="text-indigo-400 text-xs font-bold">← Geri</Text>
-        </TouchableOpacity>
-
         <Text className="text-2xl font-bold text-white">👥 Kulüp Üyeleri</Text>
         <Text className="text-slate-400 text-xs mt-0.5 mb-4">
           {clubName} · {members.length} üye
