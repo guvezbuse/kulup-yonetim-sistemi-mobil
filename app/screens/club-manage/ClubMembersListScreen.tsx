@@ -47,8 +47,7 @@ export default function ClubMembersListScreen({
 
     return members.filter(
       (member) =>
-        normalizeText(member.ad_soyad).includes(term) ||
-        normalizeText(member.email).includes(term),
+        normalizeText(member.ad_soyad).includes(term) || normalizeText(member.email).includes(term),
     );
   }, [members, search]);
 
@@ -90,9 +89,7 @@ export default function ClubMembersListScreen({
           ListEmptyComponent={
             <View className="bg-slate-800/60 p-3 rounded-xl border border-slate-700/60">
               <Text className="text-slate-400 text-xs text-center">
-                {members.length > 0
-                  ? "Aramanıza uygun üye bulunamadı."
-                  : "Henüz kayıtlı üye yok."}
+                {members.length > 0 ? "Aramanıza uygun üye bulunamadı." : "Henüz kayıtlı üye yok."}
               </Text>
             </View>
           }
