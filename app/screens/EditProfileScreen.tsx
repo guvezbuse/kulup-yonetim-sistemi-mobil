@@ -8,7 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { getErrorCode, getErrorMessage } from "../lib/errors";
+import { getErrorMessage } from "../lib/errors";
 import { useAuthStore } from "../store/authStore";
 
 interface EditProfileScreenProps {
@@ -60,20 +60,16 @@ export default function EditProfileScreen({ onBack }: EditProfileScreenProps) {
   const [ad, setAd] = useState(profile?.ad || "");
   const [soyad, setSoyad] = useState(profile?.soyad || "");
   const [telefon, setTelefon] = useState(profile?.telefon || "");
-  const [email, setEmail] = useState(profile?.email || "");
   const [studentNo, setStudentNo] = useState(profile?.student_no || "");
   const [bolum, setBolum] = useState(profile?.bolum || "");
   const [saving, setSaving] = useState(false);
 
-  const handleSave = async () => {
-    if (!ad.trim() || !soyad.trim() || !email.trim()) {
-      Alert.alert("Hata", "Ad, soyad ve e-posta alanları zorunludur.");
-      return;
-    }
+  // E-posta giriş adresi olduğu için buradan değiştirilmez; yalnızca gösterilir.
+  const email = profile?.email || "";
 
-    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailPattern.test(email.trim())) {
-      Alert.alert("Hata", "Geçerli bir e-posta adresi girin.");
+  const handleSave = async () => {
+    if (!ad.trim() || !soyad.trim()) {
+      Alert.alert("Hata", "Ad ve soyad alanları zorunludur.");
       return;
     }
 
@@ -83,7 +79,6 @@ export default function EditProfileScreen({ onBack }: EditProfileScreenProps) {
         ad: ad.trim(),
         soyad: soyad.trim(),
         telefon: telefon.trim(),
-        email: email.trim(),
         ...(isAdmin
           ? {}
           : {
@@ -95,19 +90,7 @@ export default function EditProfileScreen({ onBack }: EditProfileScreenProps) {
       Alert.alert("Başarılı", "Profil bilgileriniz güncellendi.");
       onBack();
     } catch (error) {
-      const code = getErrorCode(error);
-      let message = getErrorMessage(error, "Profil güncellenemedi.");
-
-      if (code === "auth/requires-recent-login") {
-        message =
-          "E-posta değiştirmek için güvenlik nedeniyle çıkış yapıp tekrar giriş yapmalısınız.";
-      } else if (code === "auth/email-already-in-use") {
-        message = "Bu e-posta adresi başka bir hesapta kullanılıyor.";
-      } else if (code === "auth/invalid-email") {
-        message = "Geçerli bir e-posta adresi girin.";
-      }
-
-      Alert.alert("Güncelleme Hatası", message);
+      Alert.alert("Güncelleme Hatası", getErrorMessage(error, "Profil güncellenemedi."));
     } finally {
       setSaving(false);
     }
@@ -141,14 +124,15 @@ export default function EditProfileScreen({ onBack }: EditProfileScreenProps) {
       <View className="bg-slate-800/70 border border-slate-700 p-4 rounded-2xl mb-4">
         <Field label="Ad *" value={ad} onChangeText={setAd} placeholder="Adınız" />
         <Field label="Soyad *" value={soyad} onChangeText={setSoyad} placeholder="Soyadınız" />
-        <Field
-          label="E-posta *"
-          value={email}
-          onChangeText={setEmail}
-          placeholder="ornek@ogrenci.edu.tr"
-          keyboardType="email-address"
-          autoCapitalize="none"
-        />
+        <View className="mb-3">
+          <Text className="text-slate-300 text-xs font-semibold mb-1.5">E-posta</Text>
+          <View className="bg-slate-900/60 border border-slate-700 rounded-xl px-3.5 py-3">
+            <Text className="text-slate-400 text-sm">{email || "-"}</Text>
+          </View>
+          <Text className="text-slate-500 text-[10px] mt-1.5">
+            Giriş adresiniz olduğu için buradan değiştirilemez.
+          </Text>
+        </View>
         <Field
           label="Telefon"
           value={telefon}
@@ -179,8 +163,8 @@ export default function EditProfileScreen({ onBack }: EditProfileScreenProps) {
         <View className="bg-amber-500/10 border border-amber-500/25 rounded-xl p-3 mt-1">
           <Text className="text-amber-300 text-[11px] font-semibold">Güvenlik notu</Text>
           <Text className="text-slate-400 text-[11px] mt-1 leading-4">
-            E-posta adresinizi değiştirdiğinizde giriş adresiniz de güncellenir. Firebase güvenlik
-            kuralı gerektirirse çıkış yapıp yeniden giriş yapmanız istenebilir.
+            E-posta adresiniz giriş adresiniz olarak kullanıldığı için profil düzenleme ekranından
+            değiştirilemez. Değişiklik gerekiyorsa sistem yöneticisiyle iletişime geçin.
           </Text>
         </View>
       </View>
