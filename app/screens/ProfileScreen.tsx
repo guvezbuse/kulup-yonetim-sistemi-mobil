@@ -9,10 +9,23 @@ import {
   View,
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
+import { Ionicons } from "@expo/vector-icons";
+import { useColorScheme } from "nativewind";
 import { getErrorCode, getErrorMessage } from "../lib/errors";
 import { avatarService } from "../services/avatarService";
 import { useAuthStore } from "../store/authStore";
+import { useThemeStore, ThemeMode } from "../store/themeStore";
 import DeleteAccountModal from "../components/DeleteAccountModal";
+
+const THEME_OPTIONS: Array<{
+  value: ThemeMode;
+  label: string;
+  icon: React.ComponentProps<typeof Ionicons>["name"];
+}> = [
+  { value: "system", label: "Sistem", icon: "phone-portrait-outline" },
+  { value: "light", label: "Açık", icon: "sunny-outline" },
+  { value: "dark", label: "Koyu", icon: "moon-outline" },
+];
 
 interface ProfileScreenProps {
   onEditProfile?: () => void;
@@ -26,11 +39,13 @@ interface InfoRowProps {
 }
 
 const InfoRow = ({ icon, label, value }: InfoRowProps) => (
-  <View className="flex-row items-center py-2.5 border-b border-slate-700/50 last:border-b-0">
+  <View className="flex-row items-center py-2.5 border-b border-slate-300/50 dark:border-slate-700/50 last:border-b-0">
     <Text className="text-base w-8">{icon}</Text>
     <View className="flex-1">
-      <Text className="text-slate-500 text-[10px] font-semibold uppercase">{label}</Text>
-      <Text className="text-slate-200 text-sm mt-0.5">{value}</Text>
+      <Text className="text-slate-600 dark:text-slate-500 text-[10px] font-semibold uppercase">
+        {label}
+      </Text>
+      <Text className="text-slate-800 dark:text-slate-200 text-sm mt-0.5">{value}</Text>
     </View>
   </View>
 );
@@ -39,6 +54,11 @@ export default function ProfileScreen({ onEditProfile, onLogout }: ProfileScreen
   const user = useAuthStore((state) => state.user);
   const profile = useAuthStore((state) => state.profile);
   const updateProfile = useAuthStore((state) => state.updateProfile);
+  const themeMode = useThemeStore((state) => state.mode);
+  const setThemeMode = useThemeStore((state) => state.setMode);
+
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme !== "light";
 
   const [avatarUri, setAvatarUri] = useState<string | null>(profile?.avatarUrl || null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -122,25 +142,27 @@ export default function ProfileScreen({ onEditProfile, onLogout }: ProfileScreen
 
   return (
     <ScrollView
-      className="flex-1 bg-slate-900 px-4 pt-4"
+      className="flex-1 bg-slate-50 dark:bg-slate-900 px-4 pt-4"
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{ paddingBottom: 40 }}
     >
       <View className="mb-5">
-        <Text className="text-2xl font-bold text-white">Profilim</Text>
-        <Text className="text-slate-400 text-xs mt-0.5">
+        <Text className="text-2xl font-bold text-slate-900 dark:text-white">Profilim</Text>
+        <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
           Hesap bilgilerinizi görüntüleyin ve yönetin
         </Text>
       </View>
 
-      <View className="bg-slate-800 p-4 rounded-2xl border border-slate-700 mb-4">
+      <View className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-300 dark:border-slate-700 mb-4">
         <View className="flex-row items-center gap-4">
           <TouchableOpacity onPress={pickImage} activeOpacity={0.8} className="relative">
             <View className="w-20 h-20 rounded-full bg-indigo-600/30 border-2 border-indigo-500/40 items-center justify-center overflow-hidden">
               {avatarUri ? (
                 <Image source={{ uri: avatarUri }} className="w-full h-full" resizeMode="cover" />
               ) : (
-                <Text className="text-indigo-300 font-bold text-2xl">{avatarFallback}</Text>
+                <Text className="text-indigo-700 dark:text-indigo-300 font-bold text-2xl">
+                  {avatarFallback}
+                </Text>
               )}
               {uploadingAvatar && (
                 <View className="absolute inset-0 bg-slate-950/70 items-center justify-center">
@@ -148,14 +170,17 @@ export default function ProfileScreen({ onEditProfile, onLogout }: ProfileScreen
                 </View>
               )}
             </View>
-            <View className="absolute bottom-0 right-0 bg-indigo-600 w-7 h-7 rounded-full items-center justify-center border-2 border-white/10">
+            <View className="absolute bottom-0 right-0 bg-indigo-600 w-7 h-7 rounded-full items-center justify-center border-2 border-slate-900/10 dark:border-white/10">
               <Text className="text-white text-xs">📷</Text>
             </View>
           </TouchableOpacity>
 
           <View className="flex-1">
             <View className="flex-row items-center gap-2 mb-1">
-              <Text className="text-white font-bold text-lg flex-shrink" numberOfLines={1}>
+              <Text
+                className="text-slate-900 dark:text-white font-bold text-lg flex-shrink"
+                numberOfLines={1}
+              >
                 {displayName}
               </Text>
               <View
@@ -167,22 +192,28 @@ export default function ProfileScreen({ onEditProfile, onLogout }: ProfileScreen
               >
                 <Text
                   className={`text-[10px] font-bold ${
-                    isSystemAdmin ? "text-rose-400" : "text-indigo-400"
+                    isSystemAdmin
+                      ? "text-rose-600 dark:text-rose-400"
+                      : "text-indigo-600 dark:text-indigo-400"
                   }`}
                 >
                   {roleText}
                 </Text>
               </View>
             </View>
-            <Text className="text-slate-400 text-xs" numberOfLines={1}>
+            <Text className="text-slate-600 dark:text-slate-400 text-xs" numberOfLines={1}>
               {email}
             </Text>
             {!isSystemAdmin && (
-              <Text className="text-slate-500 text-[11px] mt-1">Öğrenci No: {studentNo}</Text>
+              <Text className="text-slate-600 dark:text-slate-500 text-[11px] mt-1">
+                Öğrenci No: {studentNo}
+              </Text>
             )}
             {avatarUri && (
               <TouchableOpacity onPress={removeAvatar} className="mt-2 self-start">
-                <Text className="text-rose-400 text-[11px] font-semibold">Fotoğrafı kaldır</Text>
+                <Text className="text-rose-600 dark:text-rose-400 text-[11px] font-semibold">
+                  Fotoğrafı kaldır
+                </Text>
               </TouchableOpacity>
             )}
           </View>
@@ -191,15 +222,15 @@ export default function ProfileScreen({ onEditProfile, onLogout }: ProfileScreen
         <TouchableOpacity
           onPress={onEditProfile}
           activeOpacity={0.8}
-          className="mt-4 bg-slate-700/70 border border-slate-600/60 py-2.5 rounded-xl items-center justify-center"
+          className="mt-4 bg-slate-200/70 dark:bg-slate-700/70 border border-slate-300/60 dark:border-slate-600/60 py-2.5 rounded-xl items-center justify-center"
         >
-          <Text className="text-slate-100 font-semibold text-xs">
+          <Text className="text-slate-900 dark:text-slate-100 font-semibold text-xs">
             ✏️ Profil Bilgilerini Düzenle
           </Text>
         </TouchableOpacity>
       </View>
 
-      <View className="bg-slate-800 px-4 py-1 rounded-2xl border border-slate-700 mb-4">
+      <View className="bg-white dark:bg-slate-800 px-4 py-1 rounded-2xl border border-slate-300 dark:border-slate-700 mb-4">
         <InfoRow icon="👤" label="Ad Soyad" value={fullName || "Belirtilmedi"} />
         <InfoRow icon="✉️" label="E-posta" value={email} />
         <InfoRow icon="📞" label="Telefon" value={phone} />
@@ -209,22 +240,64 @@ export default function ProfileScreen({ onEditProfile, onLogout }: ProfileScreen
         ) : null}
       </View>
 
+      <View className="bg-white dark:bg-slate-800 px-4 py-4 rounded-2xl border border-slate-300 dark:border-slate-700 mb-4">
+        <Text className="text-slate-600 dark:text-slate-500 text-[10px] font-semibold uppercase">
+          Görünüm
+        </Text>
+        <Text className="text-slate-600 dark:text-slate-400 text-[11px] mt-1 leading-4">
+          Uygulamanın açık ya da koyu temayla görünmesini seçin. Sistem seçildiğinde cihazın ayarı
+          izlenir.
+        </Text>
+        <View className="flex-row gap-2 mt-3">
+          {THEME_OPTIONS.map((option) => {
+            const active = themeMode === option.value;
+            return (
+              <TouchableOpacity
+                key={option.value}
+                onPress={() => setThemeMode(option.value)}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                className={`flex-1 py-2 rounded-xl border items-center ${
+                  active
+                    ? "bg-indigo-600 border-indigo-500"
+                    : "bg-slate-50 dark:bg-slate-900 border-slate-300 dark:border-slate-700"
+                }`}
+              >
+                <Ionicons
+                  name={option.icon}
+                  size={16}
+                  color={active ? "#FFFFFF" : isDark ? "#B9C6DC" : "#274E92"}
+                />
+                <Text
+                  className={`text-[11px] font-semibold mt-0.5 ${
+                    active ? "text-white" : "text-slate-700 dark:text-slate-300"
+                  }`}
+                >
+                  {option.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      </View>
+
       {onLogout && (
         <TouchableOpacity
           onPress={onLogout}
           activeOpacity={0.8}
           className="bg-rose-500/10 border border-rose-500/40 py-3 rounded-2xl items-center mt-1"
         >
-          <Text className="text-rose-400 font-bold text-sm">🚪 Çıkış Yap</Text>
+          <Text className="text-rose-600 dark:text-rose-400 font-bold text-sm">🚪 Çıkış Yap</Text>
         </TouchableOpacity>
       )}
 
       {/* Hesap silme yalnızca normal kullanıcıya gösterilir; sistem admini
           hesabı bu ekrandan silinemez. */}
       {onLogout && !isSystemAdmin && (
-        <View className="mt-4 bg-slate-800 border border-rose-500/25 rounded-2xl p-4">
-          <Text className="text-rose-300 text-xs font-bold">Hesap Yönetimi</Text>
-          <Text className="text-slate-400 text-[11px] mt-1 leading-4">
+        <View className="mt-4 bg-white dark:bg-slate-800 border border-rose-500/25 rounded-2xl p-4">
+          <Text className="text-rose-700 dark:text-rose-300 text-xs font-bold">Hesap Yönetimi</Text>
+          <Text className="text-slate-600 dark:text-slate-400 text-[11px] mt-1 leading-4">
             Hesabınızı sildiğinizde profil bilgileriniz ve kulüp üyelikleriniz kalıcı olarak
             kaldırılır. Bu işlem geri alınamaz.
           </Text>
@@ -233,7 +306,9 @@ export default function ProfileScreen({ onEditProfile, onLogout }: ProfileScreen
             activeOpacity={0.8}
             className="mt-3 border border-rose-500/40 bg-rose-500/10 py-2.5 rounded-xl items-center"
           >
-            <Text className="text-rose-400 font-bold text-xs">🗑️ Hesabımı Sil</Text>
+            <Text className="text-rose-600 dark:text-rose-400 font-bold text-xs">
+              🗑️ Hesabımı Sil
+            </Text>
           </TouchableOpacity>
         </View>
       )}

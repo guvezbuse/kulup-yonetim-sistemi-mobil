@@ -90,11 +90,13 @@ export default function CreateClubAnnouncementModal({
     <Modal visible={visible} animationType="slide" transparent={true} onRequestClose={handleClose}>
       <View className="flex-1 justify-center items-center bg-slate-950/80 px-4">
         <View
-          className="bg-slate-900 border border-white/10 w-full rounded-2xl p-5 shadow-xl"
+          className="bg-slate-50 dark:bg-slate-900 border border-slate-900/10 dark:border-white/10 w-full rounded-2xl p-5 shadow-xl"
           style={{ maxHeight: "92%" }}
         >
           <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-            <Text className="text-xl font-bold text-white mb-4">{clubName} - Yeni Duyuru</Text>
+            <Text className="text-xl font-bold text-slate-900 dark:text-white mb-4">
+              {clubName} - Yeni Duyuru
+            </Text>
 
             <Input
               label="Duyuru Başlığı"
@@ -123,42 +125,50 @@ export default function CreateClubAnnouncementModal({
             />
 
             <View className="mb-4">
-              <Text className="text-slate-300 text-xs font-semibold mb-2">
+              <Text className="text-slate-700 dark:text-slate-300 text-xs font-semibold mb-2">
                 Yayın Bitiş Tarihi (opsiyonel)
               </Text>
               <View className="flex-row items-center gap-2">
                 <TouchableOpacity
                   onPress={() => setDatePickerOpen(true)}
                   activeOpacity={0.8}
-                  className="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 flex-row items-center justify-between"
+                  className="flex-1 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 flex-row items-center justify-between"
                 >
                   <Text
                     className={`text-xs ${
-                      bitisTarihi ? "text-white font-semibold" : "text-slate-400"
+                      bitisTarihi
+                        ? "text-slate-900 dark:text-white font-semibold"
+                        : "text-slate-600 dark:text-slate-400"
                     }`}
                   >
                     {bitisEtiketi}
                   </Text>
-                  <Text className="text-slate-500 text-xs">📅</Text>
+                  <Text className="text-slate-600 dark:text-slate-500 text-xs">📅</Text>
                 </TouchableOpacity>
 
                 {bitisTarihi != null && (
                   <TouchableOpacity
                     onPress={() => setBitisTarihi(null)}
                     activeOpacity={0.8}
-                    className="px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700"
+                    className="px-3 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700"
                   >
-                    <Text className="text-rose-400 text-[11px] font-bold">Temizle</Text>
+                    <Text className="text-rose-600 dark:text-rose-400 text-[11px] font-bold">
+                      Temizle
+                    </Text>
                   </TouchableOpacity>
                 )}
               </View>
-              <Text className="text-slate-500 text-[10px] mt-1.5">
+              <Text className="text-slate-600 dark:text-slate-500 text-[10px] mt-1.5">
                 Boş bırakılırsa duyuru süresiz yayında kalır.
               </Text>
             </View>
 
             <View className="flex-row justify-end gap-3 mt-4">
-              <Button title="İptal" onPress={handleClose} className="bg-slate-700 flex-1" />
+              <Button
+                title="İptal"
+                onPress={handleClose}
+                className="bg-slate-200 dark:bg-slate-700 flex-1"
+              />
               <Button title="Yayınla" onPress={handleCreate} loading={loading} className="flex-1" />
             </View>
           </ScrollView>

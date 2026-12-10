@@ -32,19 +32,19 @@ const TYPE_META: Record<
   [NOTIFICATION_TYPE.SYSTEM]: {
     icon: "🔔",
     label: "Sistem",
-    accent: "text-slate-300",
-    bg: "bg-slate-700/60",
+    accent: "text-slate-700 dark:text-slate-300",
+    bg: "bg-slate-200/60 dark:bg-slate-700/60",
   },
   [NOTIFICATION_TYPE.ANNOUNCEMENT]: {
     icon: "📢",
     label: "Duyuru",
-    accent: "text-emerald-300",
+    accent: "text-emerald-700 dark:text-emerald-300",
     bg: "bg-emerald-500/15",
   },
   [NOTIFICATION_TYPE.EVENT]: {
     icon: "🗓️",
     label: "Etkinlik",
-    accent: "text-indigo-300",
+    accent: "text-indigo-700 dark:text-indigo-300",
     bg: "bg-indigo-500/15",
   },
   [NOTIFICATION_TYPE.APPLICATION]: {
@@ -56,19 +56,19 @@ const TYPE_META: Record<
   [NOTIFICATION_TYPE.DECISION]: {
     icon: "✅",
     label: "Karar",
-    accent: "text-indigo-300",
+    accent: "text-indigo-700 dark:text-indigo-300",
     bg: "bg-indigo-500/15",
   },
   [NOTIFICATION_TYPE.INVITATION]: {
     icon: "✉️",
     label: "Davet",
-    accent: "text-indigo-300",
+    accent: "text-indigo-700 dark:text-indigo-300",
     bg: "bg-indigo-500/15",
   },
   [NOTIFICATION_TYPE.ATTENDANCE]: {
     icon: "📍",
     label: "Yoklama",
-    accent: "text-rose-300",
+    accent: "text-rose-700 dark:text-rose-300",
     bg: "bg-rose-500/15",
   },
 };
@@ -110,7 +110,9 @@ function NotificationCard({ item, onPress }: { item: NotificationItem; onPress: 
       onPress={onPress}
       activeOpacity={0.8}
       className={`p-3.5 rounded-2xl mb-2.5 border flex-row ${
-        item.read ? "bg-slate-800/50 border-slate-700/50" : "bg-slate-800 border-indigo-500/40"
+        item.read
+          ? "bg-white/50 dark:bg-slate-800/50 border-slate-300/50 dark:border-slate-700/50"
+          : "bg-white dark:bg-slate-800 border-indigo-500/40"
       }`}
     >
       <View className={`w-10 h-10 rounded-xl items-center justify-center mr-3 ${meta.bg}`}>
@@ -121,7 +123,9 @@ function NotificationCard({ item, onPress }: { item: NotificationItem; onPress: 
         <View className="flex-row items-start justify-between">
           <Text
             className={`text-sm flex-1 pr-2 ${
-              item.read ? "text-slate-300 font-semibold" : "text-white font-bold"
+              item.read
+                ? "text-slate-700 dark:text-slate-300 font-semibold"
+                : "text-slate-900 dark:text-white font-bold"
             }`}
             numberOfLines={1}
           >
@@ -130,7 +134,10 @@ function NotificationCard({ item, onPress }: { item: NotificationItem; onPress: 
           {!item.read && <View className="w-2 h-2 rounded-full bg-indigo-400 mt-1.5" />}
         </View>
 
-        <Text className="text-slate-400 text-xs leading-5 mt-1" numberOfLines={3}>
+        <Text
+          className="text-slate-600 dark:text-slate-400 text-xs leading-5 mt-1"
+          numberOfLines={3}
+        >
           {item.body}
         </Text>
 
@@ -140,12 +147,14 @@ function NotificationCard({ item, onPress }: { item: NotificationItem; onPress: 
           </View>
 
           {item.club_ad ? (
-            <Text className="text-slate-500 text-[10px] mr-2" numberOfLines={1}>
+            <Text className="text-slate-600 dark:text-slate-500 text-[10px] mr-2" numberOfLines={1}>
               {item.club_ad}
             </Text>
           ) : null}
 
-          <Text className="text-slate-500 text-[10px]">{formatShortDateTime(item.createdAt)}</Text>
+          <Text className="text-slate-600 dark:text-slate-500 text-[10px]">
+            {formatShortDateTime(item.createdAt)}
+          </Text>
         </View>
       </View>
     </TouchableOpacity>
@@ -278,10 +287,10 @@ export default function NotificationsScreen({ onBack, onOpenTarget }: Notificati
   };
 
   return (
-    <View className="flex-1 bg-slate-900 px-4 pt-4">
+    <View className="flex-1 bg-slate-50 dark:bg-slate-900 px-4 pt-4">
       <View className="mb-3">
-        <Text className="text-2xl font-bold text-white">Bildirimler</Text>
-        <Text className="text-slate-400 text-xs mt-0.5">
+        <Text className="text-2xl font-bold text-slate-900 dark:text-white">Bildirimler</Text>
+        <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
           {unreadCount > 0 ? `${unreadCount} okunmamış bildirim` : "Tüm bildirimler okundu"}
         </Text>
       </View>
@@ -294,12 +303,12 @@ export default function NotificationsScreen({ onBack, onOpenTarget }: Notificati
           className={`px-3.5 py-1.5 rounded-full border ${
             activeFilter === "all"
               ? "bg-indigo-600 border-indigo-500"
-              : "bg-slate-800/70 border-slate-700"
+              : "bg-white/70 dark:bg-slate-800/70 border-slate-300 dark:border-slate-700"
           }`}
         >
           <Text
             className={`text-[11px] font-bold ${
-              activeFilter === "all" ? "text-white" : "text-slate-300"
+              activeFilter === "all" ? "text-white" : "text-slate-700 dark:text-slate-300"
             }`}
           >
             Tümü ({notifications.length})
@@ -312,12 +321,12 @@ export default function NotificationsScreen({ onBack, onOpenTarget }: Notificati
           className={`px-3.5 py-1.5 rounded-full border ${
             activeFilter === "unread"
               ? "bg-indigo-600 border-indigo-500"
-              : "bg-slate-800/70 border-slate-700"
+              : "bg-white/70 dark:bg-slate-800/70 border-slate-300 dark:border-slate-700"
           }`}
         >
           <Text
             className={`text-[11px] font-bold ${
-              activeFilter === "unread" ? "text-white" : "text-slate-300"
+              activeFilter === "unread" ? "text-white" : "text-slate-700 dark:text-slate-300"
             }`}
           >
             Okunmamış ({unreadCount})
@@ -332,13 +341,13 @@ export default function NotificationsScreen({ onBack, onOpenTarget }: Notificati
         activeOpacity={0.7}
         className={`mb-3 py-2 rounded-xl border items-center ${
           unreadCount === 0
-            ? "bg-slate-800/40 border-white/10"
+            ? "bg-white/40 dark:bg-slate-800/40 border-slate-900/10 dark:border-white/10"
             : "bg-emerald-500/10 border-emerald-500/30"
         }`}
       >
         <Text
           className={`text-[11px] font-bold ${
-            unreadCount === 0 ? "text-slate-600" : "text-emerald-300"
+            unreadCount === 0 ? "text-slate-600" : "text-emerald-700 dark:text-emerald-300"
           }`}
         >
           ✓ Hepsini Okundu İşaretle
@@ -349,8 +358,10 @@ export default function NotificationsScreen({ onBack, onOpenTarget }: Notificati
         <ActivityIndicator color="#5C8FD9" size="large" className="mt-8" />
       ) : errorCode ? (
         <View className="flex-1 justify-center items-center px-8">
-          <Text className="text-slate-300 text-sm font-semibold mb-1">Bildirimler yüklenemedi</Text>
-          <Text className="text-slate-500 text-[11px] text-center mb-3">
+          <Text className="text-slate-700 dark:text-slate-300 text-sm font-semibold mb-1">
+            Bildirimler yüklenemedi
+          </Text>
+          <Text className="text-slate-600 dark:text-slate-500 text-[11px] text-center mb-3">
             {errorCode === "permission-denied"
               ? "Firestore kuralları notifications koleksiyonuna okuma izni vermiyor."
               : `Teknik kod: ${errorCode}`}
@@ -381,7 +392,7 @@ export default function NotificationsScreen({ onBack, onOpenTarget }: Notificati
             />
           }
           renderSectionHeader={({ section }) => (
-            <Text className="text-slate-500 text-[11px] font-bold uppercase mt-2 mb-2">
+            <Text className="text-slate-600 dark:text-slate-500 text-[11px] font-bold uppercase mt-2 mb-2">
               {section.title}
             </Text>
           )}
@@ -391,10 +402,10 @@ export default function NotificationsScreen({ onBack, onOpenTarget }: Notificati
           ListEmptyComponent={
             <View className="items-center justify-center py-16 px-8">
               <Text className="text-4xl mb-3">{activeFilter === "unread" ? "✅" : "🔔"}</Text>
-              <Text className="text-slate-300 text-sm font-semibold">
+              <Text className="text-slate-700 dark:text-slate-300 text-sm font-semibold">
                 {activeFilter === "unread" ? "Okunmamış bildirim yok" : "Henüz bildiriminiz yok"}
               </Text>
-              <Text className="text-slate-500 text-xs text-center mt-1 leading-5">
+              <Text className="text-slate-600 dark:text-slate-500 text-xs text-center mt-1 leading-5">
                 Yeni duyurular, etkinlikler ve üyelik hareketleri burada listelenecek.
               </Text>
             </View>

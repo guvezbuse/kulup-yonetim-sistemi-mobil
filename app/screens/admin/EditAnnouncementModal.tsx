@@ -64,11 +64,13 @@ export default function EditAnnouncementModal({
     <Modal visible={visible} animationType="slide" transparent={true} onRequestClose={onClose}>
       <View className="flex-1 justify-center items-center bg-slate-950/80 px-4">
         <View
-          className="bg-slate-900 border border-white/10 w-full rounded-2xl p-5 shadow-xl"
+          className="bg-slate-50 dark:bg-slate-900 border border-slate-900/10 dark:border-white/10 w-full rounded-2xl p-5 shadow-xl"
           style={{ maxHeight: "92%" }}
         >
           <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-            <Text className="text-xl font-bold text-white mb-4">Duyuruyu Düzenle</Text>
+            <Text className="text-xl font-bold text-slate-900 dark:text-white mb-4">
+              Duyuruyu Düzenle
+            </Text>
 
             <Input label="Duyuru Başlığı" value={baslik} onChangeText={setBaslik} />
 
@@ -86,7 +88,11 @@ export default function EditAnnouncementModal({
             />
 
             <View className="flex-row justify-end gap-3 mt-4">
-              <Button title="İptal" onPress={onClose} className="bg-slate-700 flex-1" />
+              <Button
+                title="İptal"
+                onPress={onClose}
+                className="bg-slate-200 dark:bg-slate-700 flex-1"
+              />
               <Button title="Kaydet" onPress={handleUpdate} loading={loading} className="flex-1" />
             </View>
           </ScrollView>

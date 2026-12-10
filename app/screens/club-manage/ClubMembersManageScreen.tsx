@@ -303,23 +303,25 @@ export default function ClubMembersManageScreen({
       onRequestClose={closeMemberModal}
     >
       <View className="flex-1 bg-black/70 justify-center items-center px-6">
-        <View className="bg-slate-800 w-full rounded-2xl p-5 border border-slate-700 shadow-2xl">
+        <View className="bg-white dark:bg-slate-800 w-full rounded-2xl p-5 border border-slate-300 dark:border-slate-700 shadow-2xl">
           <View className="flex-row justify-between items-start mb-4">
             <View className="flex-1 mr-3">
-              <Text className="text-white text-base font-bold">
+              <Text className="text-slate-900 dark:text-white text-base font-bold">
                 {selectedMember?.ad_soyad || selectedMember?.email}
               </Text>
-              <Text className="text-slate-400 text-xs mt-0.5">{selectedMember?.email}</Text>
-              <Text className="text-indigo-400 text-xs font-semibold mt-1">
+              <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
+                {selectedMember?.email}
+              </Text>
+              <Text className="text-indigo-600 dark:text-indigo-400 text-xs font-semibold mt-1">
                 Rol: {selectedMember?.role?.toUpperCase()} • Durum:{" "}
                 {selectedMember?.status?.toUpperCase()}
               </Text>
             </View>
             <TouchableOpacity
               onPress={closeMemberModal}
-              className="bg-slate-700/60 p-2 rounded-full w-8 h-8 items-center justify-center"
+              className="bg-slate-200/60 dark:bg-slate-700/60 p-2 rounded-full w-8 h-8 items-center justify-center"
             >
-              <Text className="text-slate-300 font-bold text-sm">✕</Text>
+              <Text className="text-slate-700 dark:text-slate-300 font-bold text-sm">✕</Text>
             </TouchableOpacity>
           </View>
 
@@ -335,9 +337,9 @@ export default function ClubMembersManageScreen({
 
             <TouchableOpacity
               onPress={handleToggleStatus}
-              className="bg-slate-700 active:bg-slate-600 py-3 rounded-xl items-center"
+              className="bg-slate-200 dark:bg-slate-700 active:bg-slate-300 dark:bg-slate-600 py-3 rounded-xl items-center"
             >
-              <Text className="text-slate-200 font-bold text-xs">
+              <Text className="text-slate-800 dark:text-slate-200 font-bold text-xs">
                 {selectedMember?.status === MEMBERSHIP_STATUS.ACTIVE
                   ? "Üyeyi Pasife Al"
                   : "Üyeyi Aktif Yap"}
@@ -347,9 +349,11 @@ export default function ClubMembersManageScreen({
             {!isAdminView && (
               <TouchableOpacity
                 onPress={handleDeleteMember}
-                className="bg-rose-950/60 border border-rose-600/50 py-3 rounded-xl items-center mt-1"
+                className="bg-rose-500/10 dark:bg-rose-950/60 border border-rose-600/50 py-3 rounded-xl items-center mt-1"
               >
-                <Text className="text-rose-400 font-bold text-xs">Kulüpten Çıkar (Sil)</Text>
+                <Text className="text-rose-600 dark:text-rose-400 font-bold text-xs">
+                  Kulüpten Çıkar (Sil)
+                </Text>
               </TouchableOpacity>
             )}
           </View>
@@ -362,7 +366,7 @@ export default function ClubMembersManageScreen({
   // görünümde de aynı state'i kullandığı için burada tanımlanır.
   if (showMembersPage) {
     return (
-      <View className="flex-1 bg-slate-900">
+      <View className="flex-1 bg-slate-50 dark:bg-slate-900">
         <ClubMembersListScreen
           clubName={clubName}
           members={members}
@@ -376,15 +380,20 @@ export default function ClubMembersManageScreen({
   }
 
   return (
-    <ScrollView className="flex-1 bg-slate-900 px-4 pt-4" showsVerticalScrollIndicator={false}>
-      <Text className="text-2xl font-bold text-white mb-4">👥 Üye ve Davet Yönetimi</Text>
+    <ScrollView
+      className="flex-1 bg-slate-50 dark:bg-slate-900 px-4 pt-4"
+      showsVerticalScrollIndicator={false}
+    >
+      <Text className="text-2xl font-bold text-slate-900 dark:text-white mb-4">
+        👥 Üye ve Davet Yönetimi
+      </Text>
 
       {isAdminView && (
         <View className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 mb-4">
-          <Text className="text-amber-400 text-[11px] font-bold">
+          <Text className="text-amber-600 dark:text-amber-400 text-[11px] font-bold">
             🛡️ Sistem Yöneticisi Görünümü
           </Text>
-          <Text className="text-slate-400 text-[11px] mt-1 leading-4">
+          <Text className="text-slate-600 dark:text-slate-400 text-[11px] mt-1 leading-4">
             Başvuruları ve üyeleri görüntüleyebilir, üye durumunu ve rolünü yönetebilirsiniz.
             Başvuru onaylama/reddetme ve yeni üye daveti kulüp yöneticisine aittir.
           </Text>
@@ -392,34 +401,40 @@ export default function ClubMembersManageScreen({
       )}
 
       {/* 1. BEKLEYEN BAŞVURULAR */}
-      <Text className="text-base font-bold text-white mb-2">
+      <Text className="text-base font-bold text-slate-900 dark:text-white mb-2">
         Bekleyen Başvurular ({requests.length})
       </Text>
       <View className="mb-6">
         {loadingData ? (
           <ActivityIndicator color="#5C8FD9" />
         ) : requests.length === 0 ? (
-          <View className="bg-slate-800/60 p-3 rounded-xl border border-slate-700/60">
-            <Text className="text-slate-400 text-xs text-center">Bekleyen başvuru yok.</Text>
+          <View className="bg-white/60 dark:bg-slate-800/60 p-3 rounded-xl border border-slate-300/60 dark:border-slate-700/60">
+            <Text className="text-slate-600 dark:text-slate-400 text-xs text-center">
+              Bekleyen başvuru yok.
+            </Text>
           </View>
         ) : (
           requests.map((item) => (
             <View
               key={item.id}
-              className="bg-slate-800 p-3 rounded-xl mb-2 border border-slate-700 flex-row justify-between items-center"
+              className="bg-white dark:bg-slate-800 p-3 rounded-xl mb-2 border border-slate-300 dark:border-slate-700 flex-row justify-between items-center"
             >
               <View className="flex-1 mr-2">
-                <Text className="text-white font-semibold text-xs">
+                <Text className="text-slate-900 dark:text-white font-semibold text-xs">
                   {item.ad_soyad || item.user_email}
                 </Text>
-                <Text className="text-slate-400 text-[10px]">{item.user_email}</Text>
+                <Text className="text-slate-600 dark:text-slate-400 text-[10px]">
+                  {item.user_email}
+                </Text>
                 {item.mesaj ? (
-                  <Text className="text-slate-300 text-[11px] italic mt-0.5">"{item.mesaj}"</Text>
+                  <Text className="text-slate-700 dark:text-slate-300 text-[11px] italic mt-0.5">
+                    "{item.mesaj}"
+                  </Text>
                 ) : null}
               </View>
               <View className="flex-row gap-1.5">
                 {isAdminView ? (
-                  <Text className="text-amber-400/80 text-[10px] font-semibold italic">
+                  <Text className="text-amber-600 dark:text-amber-400/80 text-[10px] font-semibold italic">
                     Onay/red kulüp yöneticisine aittir
                   </Text>
                 ) : (
@@ -450,26 +465,28 @@ export default function ClubMembersManageScreen({
           <View className="flex-row items-center flex-1 mr-2">
             <Text className="text-2xl mr-3">👥</Text>
             <View className="flex-1">
-              <Text className="text-white font-bold text-sm">Kulüp Üyeleri</Text>
-              <Text className="text-slate-400 text-[11px] mt-0.5">
+              <Text className="text-slate-900 dark:text-white font-bold text-sm">
+                Kulüp Üyeleri
+              </Text>
+              <Text className="text-slate-600 dark:text-slate-400 text-[11px] mt-0.5">
                 {members.length} üye · rol ve durum yönetimi
               </Text>
             </View>
           </View>
-          <Text className="text-slate-400 text-lg font-bold">→</Text>
+          <Text className="text-slate-600 dark:text-slate-400 text-lg font-bold">→</Text>
         </Card>
       </TouchableOpacity>
 
       {/* 3. BEKLEYEN DIŞ DAVETLER */}
-      <Text className="text-base font-bold text-white mb-2">
+      <Text className="text-base font-bold text-slate-900 dark:text-white mb-2">
         Bekleyen Dış Davetler ({invitations.length})
       </Text>
       <View className="mb-6">
         {loadingData ? (
           <ActivityIndicator color="#5C8FD9" />
         ) : invitations.length === 0 ? (
-          <View className="bg-slate-800/60 p-3 rounded-xl border border-slate-700/60">
-            <Text className="text-slate-400 text-xs text-center">
+          <View className="bg-white/60 dark:bg-slate-800/60 p-3 rounded-xl border border-slate-300/60 dark:border-slate-700/60">
+            <Text className="text-slate-600 dark:text-slate-400 text-xs text-center">
               Bekleyen dış davet bulunmuyor.
             </Text>
           </View>
@@ -482,15 +499,19 @@ export default function ClubMembersManageScreen({
             return (
               <View
                 key={inv.id}
-                className="bg-slate-800 p-3 rounded-xl mb-2 border border-slate-700 flex-row justify-between items-center"
+                className="bg-white dark:bg-slate-800 p-3 rounded-xl mb-2 border border-slate-300 dark:border-slate-700 flex-row justify-between items-center"
               >
                 <View className="flex-1 mr-2">
-                  <Text className="text-white font-bold text-xs">{inv.email}</Text>
-                  <Text className="text-slate-400 text-[10px] mt-0.5">
+                  <Text className="text-slate-900 dark:text-white font-bold text-xs">
+                    {inv.email}
+                  </Text>
+                  <Text className="text-slate-600 dark:text-slate-400 text-[10px] mt-0.5">
                     Rol: {isInvYonetici ? "YÖNETİCİ" : "ÜYE"} •{" "}
                     <Text
                       className={
-                        isExpired ? "text-rose-400 font-bold" : "text-amber-400 font-semibold"
+                        isExpired
+                          ? "text-rose-600 dark:text-rose-400 font-bold"
+                          : "text-amber-600 dark:text-amber-400 font-semibold"
                       }
                     >
                       {statusText}
@@ -501,9 +522,11 @@ export default function ClubMembersManageScreen({
                   <View className="flex-row items-center gap-1.5">
                     <TouchableOpacity
                       onPress={() => handleCancelInvite(inv.id, inv.email)}
-                      className="bg-rose-950/50 border border-rose-600/60 px-2 py-1.5 rounded-lg"
+                      className="bg-rose-500/10 dark:bg-rose-950/50 border border-rose-600/60 px-2 py-1.5 rounded-lg"
                     >
-                      <Text className="text-rose-400 text-[10px] font-bold">İptal</Text>
+                      <Text className="text-rose-600 dark:text-rose-400 text-[10px] font-bold">
+                        İptal
+                      </Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                       onPress={() => handleResendInvite(inv)}
@@ -526,8 +549,10 @@ export default function ClubMembersManageScreen({
       {/* 4. E-POSTA İLE DAVET OLUŞTURMA KARTI */}
       {!isAdminView && (
         <Card className="mb-10">
-          <Text className="text-white font-bold text-sm mb-1">E-Posta ile Üye / Yönetici Ekle</Text>
-          <Text className="text-slate-400 text-xs mb-3">
+          <Text className="text-slate-900 dark:text-white font-bold text-sm mb-1">
+            E-Posta ile Üye / Yönetici Ekle
+          </Text>
+          <Text className="text-slate-600 dark:text-slate-400 text-xs mb-3">
             Öğrenci sistemde yoksa 72 saat geçerli davet bağlantısı üretilir.
           </Text>
           <Input
@@ -544,7 +569,7 @@ export default function ClubMembersManageScreen({
               className={`flex-1 py-2 rounded-lg items-center border ${
                 role === CLUB_ROLE.MEMBER
                   ? "bg-indigo-600 border-indigo-500"
-                  : "bg-slate-800 border-slate-700"
+                  : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700"
               }`}
             >
               <Text className="text-white text-xs font-bold">Kulüp Üyesi</Text>
@@ -554,7 +579,7 @@ export default function ClubMembersManageScreen({
               className={`flex-1 py-2 rounded-lg items-center border ${
                 role === CLUB_ROLE.MANAGER
                   ? "bg-amber-600 border-amber-500"
-                  : "bg-slate-800 border-slate-700"
+                  : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700"
               }`}
             >
               <Text className="text-white text-xs font-bold">Kulüp Yöneticisi</Text>
@@ -567,12 +592,15 @@ export default function ClubMembersManageScreen({
           />
 
           {createdInviteLink && (
-            <View className="mt-4 p-3 bg-amber-950/40 border border-amber-500/50 rounded-xl">
-              <Text className="text-amber-400 font-bold text-xs mb-2">
+            <View className="mt-4 p-3 bg-amber-500/10 dark:bg-amber-950/40 border border-amber-500/50 rounded-xl">
+              <Text className="text-amber-600 dark:text-amber-400 font-bold text-xs mb-2">
                 🔗 Oluşturulan Davet Linki (72 Saat Geçerli):
               </Text>
-              <View className="bg-slate-900/90 p-2.5 rounded-lg border border-slate-700 mb-2.5">
-                <Text numberOfLines={2} className="text-slate-300 text-[11px] font-mono">
+              <View className="bg-slate-100/90 dark:bg-slate-900/90 p-2.5 rounded-lg border border-slate-300 dark:border-slate-700 mb-2.5">
+                <Text
+                  numberOfLines={2}
+                  className="text-slate-700 dark:text-slate-300 text-[11px] font-mono"
+                >
                   {createdInviteLink}
                 </Text>
               </View>

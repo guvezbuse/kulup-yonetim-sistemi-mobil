@@ -73,15 +73,19 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : "height"}
-      className="flex-1 bg-slate-900 justify-center px-4"
+      className="flex-1 bg-slate-50 dark:bg-slate-900 justify-center px-4"
     >
       <ScrollView
         contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}
         keyboardShouldPersistTaps="handled"
       >
-        <Card className="p-6 bg-slate-800/90 border border-slate-700">
-          <Text className="text-white text-2xl font-bold text-center mb-1">Kulüp Yönetimi</Text>
-          <Text className="text-slate-400 text-sm text-center mb-6">Hesabınıza giriş yapın</Text>
+        <Card className="p-6 bg-white/90 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700">
+          <Text className="text-slate-900 dark:text-white text-2xl font-bold text-center mb-1">
+            Kulüp Yönetimi
+          </Text>
+          <Text className="text-slate-600 dark:text-slate-400 text-sm text-center mb-6">
+            Hesabınıza giriş yapın
+          </Text>
 
           <View className="gap-4">
             <Input
@@ -107,7 +111,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               activeOpacity={0.7}
               className="self-end py-1 px-2"
             >
-              <Text className="text-indigo-400 text-xs font-semibold">Şifremi Unuttum</Text>
+              <Text className="text-indigo-600 dark:text-indigo-400 text-xs font-semibold">
+                Şifremi Unuttum
+              </Text>
             </TouchableOpacity>
 
             <Button
@@ -119,13 +125,15 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             />
 
             <View className="flex-row justify-center items-center mt-4">
-              <Text className="text-slate-400 text-xs">Hesabınız yok mu? </Text>
+              <Text className="text-slate-600 dark:text-slate-400 text-xs">Hesabınız yok mu? </Text>
               <TouchableOpacity
                 onPress={onNavigateToRegister}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 activeOpacity={0.7}
               >
-                <Text className="text-indigo-400 text-xs font-bold">Kayıt Ol</Text>
+                <Text className="text-indigo-600 dark:text-indigo-400 text-xs font-bold">
+                  Kayıt Ol
+                </Text>
               </TouchableOpacity>
             </View>
 
@@ -135,7 +143,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               activeOpacity={0.7}
               className="mt-2 py-2 items-center"
             >
-              <Text className="text-amber-400 text-xs font-semibold">
+              <Text className="text-amber-600 dark:text-amber-400 text-xs font-semibold">
                 🎟️ Kulüp Davet Kodunuz mu Var? Buraya Tıklayın
               </Text>
             </TouchableOpacity>

@@ -52,10 +52,10 @@ export default function ClubMembersListScreen({
   }, [members, search]);
 
   return (
-    <View className="flex-1 bg-slate-900">
+    <View className="flex-1 bg-slate-50 dark:bg-slate-900">
       <View className="px-4 pt-4">
-        <Text className="text-2xl font-bold text-white">👥 Kulüp Üyeleri</Text>
-        <Text className="text-slate-400 text-xs mt-0.5 mb-4">
+        <Text className="text-2xl font-bold text-slate-900 dark:text-white">👥 Kulüp Üyeleri</Text>
+        <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5 mb-4">
           {clubName} · {members.length} üye
         </Text>
 
@@ -64,7 +64,7 @@ export default function ClubMembersListScreen({
           onChangeText={setSearch}
           placeholder="Üye adı veya e-posta ara..."
           placeholderTextColor="#8496B4"
-          className="bg-slate-800 text-white px-4 py-2.5 rounded-xl border border-slate-700 text-xs mb-3"
+          className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs mb-3"
           returnKeyType="search"
           autoCapitalize="none"
           autoCorrect={false}
@@ -83,8 +83,8 @@ export default function ClubMembersListScreen({
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           ListEmptyComponent={
-            <View className="bg-slate-800/60 p-3 rounded-xl border border-slate-700/60">
-              <Text className="text-slate-400 text-xs text-center">
+            <View className="bg-white/60 dark:bg-slate-800/60 p-3 rounded-xl border border-slate-300/60 dark:border-slate-700/60">
+              <Text className="text-slate-600 dark:text-slate-400 text-xs text-center">
                 {members.length > 0 ? "Aramanıza uygun üye bulunamadı." : "Henüz kayıtlı üye yok."}
               </Text>
             </View>
@@ -95,13 +95,15 @@ export default function ClubMembersListScreen({
               <TouchableOpacity
                 onPress={() => onSelectMember(item)}
                 activeOpacity={0.7}
-                className="bg-slate-800 p-3 rounded-xl mb-2 border border-slate-700/80 flex-row justify-between items-center"
+                className="bg-white dark:bg-slate-800 p-3 rounded-xl mb-2 border border-slate-300/80 dark:border-slate-700/80 flex-row justify-between items-center"
               >
                 <View className="flex-1 mr-2">
-                  <Text className="text-white font-bold text-xs">
+                  <Text className="text-slate-900 dark:text-white font-bold text-xs">
                     {item.ad_soyad || item.email}
                   </Text>
-                  <Text className="text-slate-400 text-[10px]">{item.email}</Text>
+                  <Text className="text-slate-600 dark:text-slate-400 text-[10px]">
+                    {item.email}
+                  </Text>
                 </View>
                 <View className="flex-row items-center gap-2">
                   <View
@@ -111,7 +113,9 @@ export default function ClubMembersListScreen({
                   >
                     <Text
                       className={`text-[10px] font-bold uppercase ${
-                        isYonetici ? "text-amber-400" : "text-indigo-400"
+                        isYonetici
+                          ? "text-amber-600 dark:text-amber-400"
+                          : "text-indigo-600 dark:text-indigo-400"
                       }`}
                     >
                       {isYonetici ? CLUB_ROLE.MANAGER : CLUB_ROLE.MEMBER}
@@ -127,14 +131,16 @@ export default function ClubMembersListScreen({
                     <Text
                       className={`text-[10px] font-bold uppercase ${
                         item.status === MEMBERSHIP_STATUS.ACTIVE
-                          ? "text-emerald-400"
-                          : "text-rose-400"
+                          ? "text-emerald-600 dark:text-emerald-400"
+                          : "text-rose-600 dark:text-rose-400"
                       }`}
                     >
                       {item.status}
                     </Text>
                   </View>
-                  <Text className="text-slate-500 text-xs font-bold ml-1">⋮</Text>
+                  <Text className="text-slate-600 dark:text-slate-500 text-xs font-bold ml-1">
+                    ⋮
+                  </Text>
                 </View>
               </TouchableOpacity>
             );

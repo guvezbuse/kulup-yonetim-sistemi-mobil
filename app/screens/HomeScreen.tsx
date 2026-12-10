@@ -9,6 +9,7 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useColorScheme } from "nativewind";
 import { formatEventDate, formatShortDateTime, toDate, toMillis } from "../lib/eventDate";
 import { announcementService, AnnouncementItem } from "../services/announcementService";
 import { getEvents } from "../services/eventService";
@@ -41,6 +42,9 @@ export default function HomeScreen({
 }: HomeScreenProps) {
   const user = useAuthStore((state) => state.user);
   const profile = useAuthStore((state) => state.profile);
+
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme !== "light";
 
   const isAdmin = profile?.is_admin === true;
 
@@ -147,7 +151,7 @@ export default function HomeScreen({
 
   if (loading) {
     return (
-      <View className="flex-1 bg-slate-900 items-center justify-center">
+      <View className="flex-1 bg-slate-50 dark:bg-slate-900 items-center justify-center">
         <ActivityIndicator size="large" color="#5C8FD9" />
       </View>
     );
@@ -155,7 +159,7 @@ export default function HomeScreen({
 
   return (
     <ScrollView
-      className="flex-1 bg-slate-900"
+      className="flex-1 bg-slate-50 dark:bg-slate-900"
       contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
       showsVerticalScrollIndicator={false}
       refreshControl={
@@ -165,9 +169,13 @@ export default function HomeScreen({
       {/* Selamlama ve bildirim kısayolu */}
       <View className="flex-row items-start justify-between mb-5">
         <View className="flex-1 pr-3">
-          <Text className="text-slate-400 text-xs capitalize">{todayLabel}</Text>
-          <Text className="text-2xl font-bold text-white mt-0.5">Merhaba, {displayName}</Text>
-          <Text className="text-slate-400 text-xs mt-1">
+          <Text className="text-slate-600 dark:text-slate-400 text-xs capitalize">
+            {todayLabel}
+          </Text>
+          <Text className="text-2xl font-bold text-slate-900 dark:text-white mt-0.5">
+            Merhaba, {displayName}
+          </Text>
+          <Text className="text-slate-600 dark:text-slate-400 text-xs mt-1">
             {isAdmin ? "Sistem yöneticisi olarak neler oluyor?" : "Kulüp dünyandan son gelişmeler"}
           </Text>
         </View>
@@ -179,9 +187,9 @@ export default function HomeScreen({
               activeOpacity={0.7}
               accessibilityRole="button"
               accessibilityLabel="Dijital kimlik QR kodu"
-              className="bg-slate-800 border border-white/15 w-11 h-11 rounded-2xl items-center justify-center"
+              className="bg-white dark:bg-slate-800 border border-slate-900/15 dark:border-white/15 w-11 h-11 rounded-2xl items-center justify-center"
             >
-              <Ionicons name="qr-code-outline" size={20} color="#FFFFFF" />
+              <Ionicons name="qr-code-outline" size={20} color={isDark ? "#FFFFFF" : "#274E92"} />
             </TouchableOpacity>
           )}
 
@@ -190,11 +198,11 @@ export default function HomeScreen({
             activeOpacity={0.7}
             accessibilityRole="button"
             accessibilityLabel="Bildirimler"
-            className="relative bg-slate-800 border border-white/15 w-11 h-11 rounded-2xl items-center justify-center"
+            className="relative bg-white dark:bg-slate-800 border border-slate-900/15 dark:border-white/15 w-11 h-11 rounded-2xl items-center justify-center"
           >
             <Text className="text-lg">🔔</Text>
             {unreadCount > 0 && (
-              <View className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 items-center justify-center border border-slate-900">
+              <View className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 items-center justify-center border border-white dark:border-slate-900">
                 <Text className="text-white text-[9px] font-bold">
                   {unreadCount > 9 ? "9+" : unreadCount}
                 </Text>
@@ -206,11 +214,11 @@ export default function HomeScreen({
 
       {/* Sıradaki etkinlikler */}
       <View className="flex-row items-center justify-between mb-2">
-        <Text className="text-slate-400 text-[11px] font-bold uppercase">
+        <Text className="text-slate-600 dark:text-slate-400 text-[11px] font-bold uppercase">
           {isAdmin ? "Sıradaki Admin Etkinlikleri" : "Sıradaki Etkinlikler"}
         </Text>
         <TouchableOpacity onPress={onOpenEvents} activeOpacity={0.7}>
-          <Text className="text-indigo-400 text-[11px] font-bold">Tümü →</Text>
+          <Text className="text-indigo-600 dark:text-indigo-400 text-[11px] font-bold">Tümü →</Text>
         </TouchableOpacity>
       </View>
 
@@ -225,12 +233,12 @@ export default function HomeScreen({
               key={event.id}
               onPress={() => onOpenEvent(event.id)}
               activeOpacity={0.85}
-              className="w-44 bg-slate-800 border border-slate-700 rounded-2xl overflow-hidden"
+              className="w-44 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-2xl overflow-hidden"
             >
               {event.gorselUrl ? (
                 <Image
                   source={{ uri: event.gorselUrl }}
-                  className="w-full h-20 bg-slate-700"
+                  className="w-full h-20 bg-slate-200 dark:bg-slate-700"
                   resizeMode="cover"
                 />
               ) : (
@@ -240,17 +248,26 @@ export default function HomeScreen({
               )}
 
               <View className="p-3">
-                <Text className="text-indigo-300 text-[10px] font-bold uppercase" numberOfLines={1}>
+                <Text
+                  className="text-indigo-700 dark:text-indigo-300 text-[10px] font-bold uppercase"
+                  numberOfLines={1}
+                >
                   {event.club_ad || "Etkinlik"}
                 </Text>
-                <Text className="text-white font-bold text-sm mt-1" numberOfLines={2}>
+                <Text
+                  className="text-slate-900 dark:text-white font-bold text-sm mt-1"
+                  numberOfLines={2}
+                >
                   {event.baslik}
                 </Text>
-                <Text className="text-slate-400 text-[10px] mt-1.5">
+                <Text className="text-slate-600 dark:text-slate-400 text-[10px] mt-1.5">
                   📅 {formatEventDate(event.tarih)}
                 </Text>
                 {!!event.konum && (
-                  <Text className="text-slate-500 text-[10px] mt-0.5" numberOfLines={1}>
+                  <Text
+                    className="text-slate-600 dark:text-slate-500 text-[10px] mt-0.5"
+                    numberOfLines={1}
+                  >
                     📍 {event.konum}
                   </Text>
                 )}
@@ -259,8 +276,8 @@ export default function HomeScreen({
           ))}
         </ScrollView>
       ) : (
-        <View className="bg-slate-800/60 border border-slate-700 rounded-2xl p-4 mb-5">
-          <Text className="text-slate-400 text-xs">
+        <View className="bg-white/60 dark:bg-slate-800/60 border border-slate-300 dark:border-slate-700 rounded-2xl p-4 mb-5">
+          <Text className="text-slate-600 dark:text-slate-400 text-xs">
             {isAdmin ? "Adminlere özel yaklaşan bir etkinlik yok." : "Yaklaşan bir etkinlik yok."}
           </Text>
         </View>
@@ -278,7 +295,7 @@ export default function HomeScreen({
           </View>
           <View className="flex-1">
             <Text className="text-amber-300 font-bold text-sm">Kullanıcı Yönetimi</Text>
-            <Text className="text-slate-400 text-[11px] mt-0.5">
+            <Text className="text-slate-600 dark:text-slate-400 text-[11px] mt-0.5">
               Kullanıcıları listeleyin ve rollerini yönetin
             </Text>
           </View>
@@ -288,9 +305,13 @@ export default function HomeScreen({
         <>
           {/* Kulüplerim */}
           <View className="flex-row items-center justify-between mb-2">
-            <Text className="text-slate-400 text-[11px] font-bold uppercase">Kulüplerim</Text>
+            <Text className="text-slate-600 dark:text-slate-400 text-[11px] font-bold uppercase">
+              Kulüplerim
+            </Text>
             <TouchableOpacity onPress={onOpenClubs} activeOpacity={0.7}>
-              <Text className="text-indigo-400 text-[11px] font-bold">Tümü →</Text>
+              <Text className="text-indigo-600 dark:text-indigo-400 text-[11px] font-bold">
+                Tümü →
+              </Text>
             </TouchableOpacity>
           </View>
 
@@ -305,27 +326,32 @@ export default function HomeScreen({
                   key={club.id}
                   onPress={() => onOpenClub(club)}
                   activeOpacity={0.85}
-                  className="w-40 bg-slate-800 border border-slate-700 rounded-2xl overflow-hidden"
+                  className="w-40 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-2xl overflow-hidden"
                 >
                   {club.gorselUrl ? (
                     <Image
                       source={{ uri: club.gorselUrl }}
-                      className="w-full h-16 bg-slate-700"
+                      className="w-full h-16 bg-slate-200 dark:bg-slate-700"
                       resizeMode="cover"
                     />
                   ) : (
-                    <View className="w-full h-16 bg-slate-700/60 items-center justify-center">
+                    <View className="w-full h-16 bg-slate-200/60 dark:bg-slate-700/60 items-center justify-center">
                       <Text className="text-2xl">🏛️</Text>
                     </View>
                   )}
 
                   <View className="p-3">
-                    <Text className="text-white font-bold text-sm" numberOfLines={1}>
+                    <Text
+                      className="text-slate-900 dark:text-white font-bold text-sm"
+                      numberOfLines={1}
+                    >
                       {club.ad}
                     </Text>
                     <Text
                       className={`text-[10px] font-bold mt-1 ${
-                        club.role === CLUB_ROLE.MANAGER ? "text-amber-300" : "text-indigo-300"
+                        club.role === CLUB_ROLE.MANAGER
+                          ? "text-amber-300"
+                          : "text-indigo-700 dark:text-indigo-300"
                       }`}
                     >
                       {club.role === CLUB_ROLE.MANAGER ? "Yönetici" : "Üye"}
@@ -338,12 +364,14 @@ export default function HomeScreen({
             <TouchableOpacity
               onPress={onOpenClubs}
               activeOpacity={0.85}
-              className="bg-slate-800/60 border border-dashed border-slate-600 rounded-2xl p-4 mb-5"
+              className="bg-white/60 dark:bg-slate-800/60 border border-dashed border-slate-300 dark:border-slate-600 rounded-2xl p-4 mb-5"
             >
-              <Text className="text-white text-sm font-semibold">
+              <Text className="text-slate-900 dark:text-white text-sm font-semibold">
                 Henüz bir kulübe üye değilsin
               </Text>
-              <Text className="text-slate-400 text-xs mt-1">Kulüpleri keşfetmek için dokun.</Text>
+              <Text className="text-slate-600 dark:text-slate-400 text-xs mt-1">
+                Kulüpleri keşfetmek için dokun.
+              </Text>
             </TouchableOpacity>
           )}
         </>
@@ -351,11 +379,13 @@ export default function HomeScreen({
 
       {/* Son duyurular */}
       <View className="flex-row items-center justify-between mb-2">
-        <Text className="text-slate-400 text-[11px] font-bold uppercase">
+        <Text className="text-slate-600 dark:text-slate-400 text-[11px] font-bold uppercase">
           {isAdmin ? "Admin Duyuruları" : "Son Duyurular"}
         </Text>
         <TouchableOpacity onPress={onOpenAnnouncements} activeOpacity={0.7}>
-          <Text className="text-indigo-400 text-[11px] font-bold">Tümünü Gör →</Text>
+          <Text className="text-indigo-600 dark:text-indigo-400 text-[11px] font-bold">
+            Tümünü Gör →
+          </Text>
         </TouchableOpacity>
       </View>
 
@@ -365,25 +395,33 @@ export default function HomeScreen({
             key={item.id}
             onPress={onOpenAnnouncements}
             activeOpacity={0.85}
-            className="bg-slate-800 border border-slate-700/70 rounded-2xl p-3.5 mb-2.5"
+            className="bg-white dark:bg-slate-800 border border-slate-300/70 dark:border-slate-700/70 rounded-2xl p-3.5 mb-2.5"
           >
-            <Text className="text-white font-bold text-sm" numberOfLines={1}>
+            <Text className="text-slate-900 dark:text-white font-bold text-sm" numberOfLines={1}>
               {item.baslik}
             </Text>
-            <Text className="text-slate-400 text-xs mt-1 leading-5" numberOfLines={2}>
+            <Text
+              className="text-slate-600 dark:text-slate-400 text-xs mt-1 leading-5"
+              numberOfLines={2}
+            >
               {item.icerik}
             </Text>
             <View className="flex-row items-center justify-between mt-2">
-              <Text className="text-slate-500 text-[10px] flex-1 mr-2" numberOfLines={1}>
+              <Text
+                className="text-slate-600 dark:text-slate-500 text-[10px] flex-1 mr-2"
+                numberOfLines={1}
+              >
                 {item.club_ad || item.yayinlayan_ad || "Duyuru"}
               </Text>
-              <Text className="text-slate-500 text-[10px]">{formatShortDateTime(item.tarih)}</Text>
+              <Text className="text-slate-600 dark:text-slate-500 text-[10px]">
+                {formatShortDateTime(item.tarih)}
+              </Text>
             </View>
           </TouchableOpacity>
         ))
       ) : (
-        <View className="bg-slate-800/60 border border-slate-700 rounded-2xl p-4">
-          <Text className="text-slate-400 text-xs">
+        <View className="bg-white/60 dark:bg-slate-800/60 border border-slate-300 dark:border-slate-700 rounded-2xl p-4">
+          <Text className="text-slate-600 dark:text-slate-400 text-xs">
             {isAdmin ? "Adminlere özel bir duyuru yok." : "Henüz duyuru yok."}
           </Text>
         </View>

@@ -246,7 +246,7 @@ export default function AnnouncementsScreen({
     if (item.kapsam === ANNOUNCEMENT_SCOPE.CLUB) {
       return (
         <View className="bg-indigo-500/20 px-2 py-0.5 rounded border border-indigo-500/30">
-          <Text className="text-indigo-300 text-[10px] font-bold">
+          <Text className="text-indigo-700 dark:text-indigo-300 text-[10px] font-bold">
             {item.club_ad || "Kulüp Duyurusu"}
           </Text>
         </View>
@@ -265,7 +265,9 @@ export default function AnnouncementsScreen({
     if (item.hedef_kitle === TARGET_AUDIENCE.ALL_ADMINS) {
       return (
         <View className="bg-indigo-500/20 px-2 py-0.5 rounded border border-indigo-500/30">
-          <Text className="text-indigo-300 text-[10px] font-bold">🔑 Adminler</Text>
+          <Text className="text-indigo-700 dark:text-indigo-300 text-[10px] font-bold">
+            🔑 Adminler
+          </Text>
         </View>
       );
     }
@@ -273,17 +275,19 @@ export default function AnnouncementsScreen({
     // Varsayılan / tum_uyeler
     return (
       <View className="bg-emerald-500/20 px-2 py-0.5 rounded border border-emerald-500/30">
-        <Text className="text-emerald-300 text-[10px] font-bold">📢 Tüm Üyeler</Text>
+        <Text className="text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
+          📢 Tüm Üyeler
+        </Text>
       </View>
     );
   };
 
   return (
-    <View className="flex-1 bg-slate-900 px-4 pt-4">
+    <View className="flex-1 bg-slate-50 dark:bg-slate-900 px-4 pt-4">
       <View className="flex-row items-center justify-between mb-3">
         <View>
-          <Text className="text-2xl font-bold text-white">Duyurular</Text>
-          <Text className="text-slate-400 text-xs mt-0.5">
+          <Text className="text-2xl font-bold text-slate-900 dark:text-white">Duyurular</Text>
+          <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
             Kampüs ve kulüp duyurularını takip edin
           </Text>
         </View>
@@ -300,15 +304,15 @@ export default function AnnouncementsScreen({
       </View>
 
       {/* Arama çubuğu */}
-      <View className="flex-row items-center bg-slate-800 border border-slate-700 rounded-xl px-3 mb-3">
-        <Text className="text-slate-400 mr-2">🔍</Text>
+      <View className="flex-row items-center bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 mb-3">
+        <Text className="text-slate-600 dark:text-slate-400 mr-2">🔍</Text>
         <TextInput
           value={searchQuery}
           onChangeText={setSearchQuery}
           placeholder="Duyuru başlığı veya içeriğinde ara"
           placeholderTextColor="#8496B4"
           returnKeyType="search"
-          className="flex-1 text-white text-sm py-2.5"
+          className="flex-1 text-slate-900 dark:text-white text-sm py-2.5"
         />
         {searchQuery.length > 0 && (
           <TouchableOpacity
@@ -317,7 +321,7 @@ export default function AnnouncementsScreen({
             accessibilityRole="button"
             accessibilityLabel="Aramayı temizle"
           >
-            <Text className="text-slate-400 text-base">✕</Text>
+            <Text className="text-slate-600 dark:text-slate-400 text-base">✕</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -327,35 +331,47 @@ export default function AnnouncementsScreen({
         <TouchableOpacity
           onPress={() => setTypePickerOpen(true)}
           activeOpacity={0.8}
-          className="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5"
+          className="flex-1 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5"
         >
-          <Text className="text-slate-500 text-[10px] font-bold uppercase">Tür</Text>
+          <Text className="text-slate-600 dark:text-slate-500 text-[10px] font-bold uppercase">
+            Tür
+          </Text>
           <View className="flex-row items-center justify-between mt-1">
-            <Text className="text-white text-xs font-semibold flex-1 mr-1" numberOfLines={1}>
+            <Text
+              className="text-slate-900 dark:text-white text-xs font-semibold flex-1 mr-1"
+              numberOfLines={1}
+            >
               {typeLabel}
             </Text>
-            <Text className="text-slate-400 text-xs">▾</Text>
+            <Text className="text-slate-600 dark:text-slate-400 text-xs">▾</Text>
           </View>
         </TouchableOpacity>
 
         <TouchableOpacity
           onPress={() => setDatePickerOpen(true)}
           activeOpacity={0.8}
-          className="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5"
+          className="flex-1 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5"
         >
-          <Text className="text-slate-500 text-[10px] font-bold uppercase">Tarih</Text>
+          <Text className="text-slate-600 dark:text-slate-500 text-[10px] font-bold uppercase">
+            Tarih
+          </Text>
           <View className="flex-row items-center justify-between mt-1">
-            <Text className="text-white text-xs font-semibold flex-1 mr-1" numberOfLines={1}>
+            <Text
+              className="text-slate-900 dark:text-white text-xs font-semibold flex-1 mr-1"
+              numberOfLines={1}
+            >
               {dateLabel}
             </Text>
-            <Text className="text-slate-400 text-xs">▾</Text>
+            <Text className="text-slate-600 dark:text-slate-400 text-xs">▾</Text>
           </View>
         </TouchableOpacity>
       </View>
 
       {hasActiveFilter && (
         <TouchableOpacity onPress={clearFilters} activeOpacity={0.7} className="self-end mb-2">
-          <Text className="text-indigo-400 text-[11px] font-bold">Filtreleri Temizle</Text>
+          <Text className="text-indigo-600 dark:text-indigo-400 text-[11px] font-bold">
+            Filtreleri Temizle
+          </Text>
         </TouchableOpacity>
       )}
 
@@ -363,11 +379,13 @@ export default function AnnouncementsScreen({
         <ActivityIndicator color="#5C8FD9" size="large" className="mt-8" />
       ) : announcements.length === 0 ? (
         <View className="flex-1 justify-center items-center">
-          <Text className="text-slate-400 text-sm">Henüz yayınlanmış bir duyuru bulunmuyor.</Text>
+          <Text className="text-slate-600 dark:text-slate-400 text-sm">
+            Henüz yayınlanmış bir duyuru bulunmuyor.
+          </Text>
         </View>
       ) : filteredAnnouncements.length === 0 ? (
         <View className="flex-1 justify-center items-center px-6">
-          <Text className="text-slate-400 text-sm text-center">
+          <Text className="text-slate-600 dark:text-slate-400 text-sm text-center">
             Arama ve filtrelere uygun duyuru bulunamadı.
           </Text>
           {hasActiveFilter && (
@@ -410,12 +428,12 @@ export default function AnnouncementsScreen({
               className={`p-4 rounded-xl mb-3 border ${
                 focusedId === item.id
                   ? "bg-indigo-500/10 border-indigo-400"
-                  : "bg-slate-800 border-slate-700/60"
+                  : "bg-white dark:bg-slate-800 border-slate-300/60 dark:border-slate-700/60"
               }`}
             >
               {focusedId === item.id && (
                 <View className="self-start px-2 py-0.5 rounded bg-indigo-500/20 border border-indigo-400/40 mb-2">
-                  <Text className="text-indigo-300 text-[10px] font-bold">
+                  <Text className="text-indigo-700 dark:text-indigo-300 text-[10px] font-bold">
                     🔔 Bildirimden açıldı
                   </Text>
                 </View>
@@ -430,7 +448,7 @@ export default function AnnouncementsScreen({
 
                 <View className="items-end gap-1.5">
                   {item.bitis_tarihi && (
-                    <Text className="text-slate-400 text-[10px] font-semibold">
+                    <Text className="text-slate-600 dark:text-slate-400 text-[10px] font-semibold">
                       Son yayınlanma: {formatFilterDate(new Date(item.bitis_tarihi).getTime())}
                     </Text>
                   )}
@@ -455,37 +473,44 @@ export default function AnnouncementsScreen({
                 </View>
               </View>
 
-              <Text className="text-white font-bold text-base">{item.baslik}</Text>
+              <Text className="text-slate-900 dark:text-white font-bold text-base">
+                {item.baslik}
+              </Text>
 
               {item.gorselUrl && (
                 <Image
                   source={{ uri: item.gorselUrl }}
-                  className="w-full h-36 rounded-xl bg-slate-700 mt-2"
+                  className="w-full h-36 rounded-xl bg-slate-200 dark:bg-slate-700 mt-2"
                   resizeMode="cover"
                 />
               )}
 
               <LinkifiedText
                 text={item.icerik}
-                className="text-slate-300 text-xs leading-5 mt-1.5"
+                className="text-slate-700 dark:text-slate-300 text-xs leading-5 mt-1.5"
               />
 
               {item.dosyaUrl && (
                 <TouchableOpacity
                   onPress={() => openPdf(item.dosyaUrl as string)}
                   activeOpacity={0.8}
-                  className="flex-row items-center bg-slate-700/40 border border-slate-600 rounded-lg px-3 py-2 mt-2"
+                  className="flex-row items-center bg-slate-200/40 dark:bg-slate-700/40 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 mt-2"
                 >
                   <Text className="text-base mr-2">📄</Text>
-                  <Text className="text-slate-200 text-[11px] flex-1 mr-2" numberOfLines={1}>
+                  <Text
+                    className="text-slate-800 dark:text-slate-200 text-[11px] flex-1 mr-2"
+                    numberOfLines={1}
+                  >
                     {item.dosya_ad || "Duyuru dosyası (PDF)"}
                   </Text>
-                  <Text className="text-indigo-300 text-[11px] font-bold">Aç →</Text>
+                  <Text className="text-indigo-700 dark:text-indigo-300 text-[11px] font-bold">
+                    Aç →
+                  </Text>
                 </TouchableOpacity>
               )}
 
               {item.tarih && (
-                <Text className="text-slate-500 text-[10px] mt-2 text-right">
+                <Text className="text-slate-600 dark:text-slate-500 text-[10px] mt-2 text-right">
                   {formatDate(item.tarih)}
                 </Text>
               )}

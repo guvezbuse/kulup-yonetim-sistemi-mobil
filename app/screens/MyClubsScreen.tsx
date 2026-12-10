@@ -54,7 +54,7 @@ export default function MyClubsScreen({ onBack, onSelectClub }: MyClubsScreenPro
       <TouchableOpacity
         onPress={() => onSelectClub(item)}
         activeOpacity={0.8}
-        className="bg-slate-800 border border-slate-700 rounded-2xl overflow-hidden mb-3"
+        className="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-2xl overflow-hidden mb-3"
       >
         <View className="h-24 w-full relative">
           <Image
@@ -72,7 +72,7 @@ export default function MyClubsScreen({ onBack, onSelectClub }: MyClubsScreenPro
           >
             <Text
               className={`text-[10px] font-bold ${
-                isManager ? "text-amber-300" : "text-indigo-300"
+                isManager ? "text-amber-300" : "text-indigo-700 dark:text-indigo-300"
               }`}
             >
               {isManager ? "YÖNETİCİ" : "ÜYE"}
@@ -81,17 +81,22 @@ export default function MyClubsScreen({ onBack, onSelectClub }: MyClubsScreenPro
         </View>
 
         <View className="p-4">
-          <Text className="text-white font-bold text-base">{item.ad}</Text>
-          <Text className="text-slate-400 text-xs mt-1 leading-4" numberOfLines={2}>
+          <Text className="text-slate-900 dark:text-white font-bold text-base">{item.ad}</Text>
+          <Text
+            className="text-slate-600 dark:text-slate-400 text-xs mt-1 leading-4"
+            numberOfLines={2}
+          >
             {item.aciklama || "Açıklama eklenmemiş."}
           </Text>
-          <View className="flex-row items-center justify-between mt-3 pt-3 border-t border-slate-700/60">
-            <Text className="text-slate-500 text-[10px]">
+          <View className="flex-row items-center justify-between mt-3 pt-3 border-t border-slate-300/60 dark:border-slate-700/60">
+            <Text className="text-slate-600 dark:text-slate-500 text-[10px]">
               {item.katilim_tarihi
                 ? `Üyelik: ${formatShortDateTime(item.katilim_tarihi).split(" ")[0]}`
                 : "Aktif üyelik"}
             </Text>
-            <Text className="text-indigo-400 text-[11px] font-semibold">Kulübü Aç →</Text>
+            <Text className="text-indigo-600 dark:text-indigo-400 text-[11px] font-semibold">
+              Kulübü Aç →
+            </Text>
           </View>
         </View>
       </TouchableOpacity>
@@ -99,15 +104,17 @@ export default function MyClubsScreen({ onBack, onSelectClub }: MyClubsScreenPro
   };
 
   return (
-    <View className="flex-1 bg-slate-900 p-4">
+    <View className="flex-1 bg-slate-50 dark:bg-slate-900 p-4">
       <View className="flex-row items-center justify-end mb-4">
         <View className="bg-indigo-500/15 border border-indigo-500/30 px-3 py-1 rounded-full">
-          <Text className="text-indigo-300 text-[11px] font-bold">{clubs.length} kulüp</Text>
+          <Text className="text-indigo-700 dark:text-indigo-300 text-[11px] font-bold">
+            {clubs.length} kulüp
+          </Text>
         </View>
       </View>
 
-      <Text className="text-2xl font-bold text-white">Kulüplerim</Text>
-      <Text className="text-slate-400 text-xs mt-1 mb-4">
+      <Text className="text-2xl font-bold text-slate-900 dark:text-white">Kulüplerim</Text>
+      <Text className="text-slate-600 dark:text-slate-400 text-xs mt-1 mb-4">
         Aktif üyelikleriniz ve kulüp rolleriniz
       </Text>
 
@@ -133,8 +140,10 @@ export default function MyClubsScreen({ onBack, onSelectClub }: MyClubsScreenPro
           ListEmptyComponent={
             <View className="items-center justify-center py-16">
               <Text className="text-4xl mb-3">🏛️</Text>
-              <Text className="text-white font-bold text-base">Henüz kulüp üyeliğiniz yok</Text>
-              <Text className="text-slate-400 text-xs text-center mt-1">
+              <Text className="text-slate-900 dark:text-white font-bold text-base">
+                Henüz kulüp üyeliğiniz yok
+              </Text>
+              <Text className="text-slate-600 dark:text-slate-400 text-xs text-center mt-1">
                 Kulüpler ekranından ilgilendiğiniz kulüplere başvurabilirsiniz.
               </Text>
             </View>

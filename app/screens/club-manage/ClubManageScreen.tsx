@@ -121,7 +121,7 @@ export default function ClubManageScreen({
 
   if (authorized === null) {
     return (
-      <View className="flex-1 bg-slate-900 justify-center items-center">
+      <View className="flex-1 bg-slate-50 dark:bg-slate-900 justify-center items-center">
         <ActivityIndicator size="large" color="#5C8FD9" />
       </View>
     );
@@ -177,25 +177,28 @@ export default function ClubManageScreen({
   }
 
   return (
-    <ScrollView className="flex-1 bg-slate-900 px-4 pt-4" showsVerticalScrollIndicator={false}>
+    <ScrollView
+      className="flex-1 bg-slate-50 dark:bg-slate-900 px-4 pt-4"
+      showsVerticalScrollIndicator={false}
+    >
       {/* Üst Bar */}
       <View className="flex-row justify-end items-center mb-6">
-        <Text className="text-slate-400 text-xs font-bold uppercase">
+        <Text className="text-slate-600 dark:text-slate-400 text-xs font-bold uppercase">
           {isClubManager ? "Kulüp Yöneticisi" : "Sistem Yöneticisi"}
         </Text>
       </View>
 
-      <Text className="text-2xl font-bold text-white mb-1">{clubName}</Text>
-      <Text className="text-slate-400 text-xs mb-4">
+      <Text className="text-2xl font-bold text-slate-900 dark:text-white mb-1">{clubName}</Text>
+      <Text className="text-slate-600 dark:text-slate-400 text-xs mb-4">
         Yönetmek istediğiniz modülü aşağıdaki menüden seçebilirsiniz.
       </Text>
 
       {!isClubManager && profile?.is_admin === true && (
         <View className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 mb-5">
-          <Text className="text-amber-400 text-[11px] font-bold">
+          <Text className="text-amber-600 dark:text-amber-400 text-[11px] font-bold">
             🛡️ Sistem yöneticisi yetkisiyle işlem yapıyorsunuz
           </Text>
-          <Text className="text-slate-400 text-[11px] mt-1 leading-4">
+          <Text className="text-slate-600 dark:text-slate-400 text-[11px] mt-1 leading-4">
             Bu kulübün yöneticisi değilsiniz. Kulüp etkinliği ve duyurusu oluşturamazsınız; üye
             başvurularını yalnızca görüntüleyebilir, üye durumlarını ve rolleri yönetebilirsiniz.
           </Text>
@@ -210,15 +213,15 @@ export default function ClubManageScreen({
           <View className="flex-row items-center flex-1 mr-2">
             <Text className="text-2xl mr-3">⚙️</Text>
             <View className="flex-1">
-              <Text className="text-emerald-400 font-bold text-base">
+              <Text className="text-emerald-600 dark:text-emerald-400 font-bold text-base">
                 Kulüp Bilgilerini Düzenle
               </Text>
-              <Text className="text-slate-400 text-xs mt-0.5">
+              <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
                 Başlık, açıklama ve kapak fotoğrafını güncelleyin
               </Text>
             </View>
           </View>
-          <Text className="text-slate-400 text-lg font-bold">→</Text>
+          <Text className="text-slate-600 dark:text-slate-400 text-lg font-bold">→</Text>
         </Card>
       </TouchableOpacity>
 
@@ -229,13 +232,15 @@ export default function ClubManageScreen({
             <View className="flex-row items-center flex-1 mr-2">
               <Text className="text-2xl mr-3">🗓️</Text>
               <View className="flex-1">
-                <Text className="text-indigo-400 font-bold text-base">Etkinlik İşlemleri</Text>
-                <Text className="text-slate-400 text-xs mt-0.5">
+                <Text className="text-indigo-600 dark:text-indigo-400 font-bold text-base">
+                  Etkinlik İşlemleri
+                </Text>
+                <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
                   Kulüp etkinliği oluşturun, durumunu değiştirin ve katılımcıları görün
                 </Text>
               </View>
             </View>
-            <Text className="text-slate-400 text-lg font-bold">→</Text>
+            <Text className="text-slate-600 dark:text-slate-400 text-lg font-bold">→</Text>
           </Card>
         </TouchableOpacity>
       )}
@@ -247,13 +252,15 @@ export default function ClubManageScreen({
             <View className="flex-row items-center flex-1 mr-2">
               <Text className="text-2xl mr-3">📢</Text>
               <View className="flex-1">
-                <Text className="text-indigo-400 font-bold text-base">Kulüp Duyuruları</Text>
-                <Text className="text-slate-400 text-xs mt-0.5">
+                <Text className="text-indigo-600 dark:text-indigo-400 font-bold text-base">
+                  Kulüp Duyuruları
+                </Text>
+                <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
                   Yalnızca bu kulübün üyelerine ulaşacak yeni duyuru yayınlayın
                 </Text>
               </View>
             </View>
-            <Text className="text-slate-400 text-lg font-bold">→</Text>
+            <Text className="text-slate-600 dark:text-slate-400 text-lg font-bold">→</Text>
           </Card>
         </TouchableOpacity>
       )}
@@ -264,15 +271,17 @@ export default function ClubManageScreen({
           <View className="flex-row items-center flex-1 mr-2">
             <Text className="text-2xl mr-3">👥</Text>
             <View className="flex-1">
-              <Text className="text-amber-400 font-bold text-base">Üyeler ve Davetler</Text>
-              <Text className="text-slate-400 text-xs mt-0.5">
+              <Text className="text-amber-600 dark:text-amber-400 font-bold text-base">
+                Üyeler ve Davetler
+              </Text>
+              <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
                 {isAdminView
                   ? "Başvuruları ve üyeleri görüntüleyin, üye durumunu ve rolünü yönetin"
                   : "Başvuruları inceleyin, üyeleri/rolleri yönetin ve e-posta daveti gönderin"}
               </Text>
             </View>
           </View>
-          <Text className="text-slate-400 text-lg font-bold">→</Text>
+          <Text className="text-slate-600 dark:text-slate-400 text-lg font-bold">→</Text>
         </Card>
       </TouchableOpacity>
 
@@ -282,20 +291,22 @@ export default function ClubManageScreen({
           <View className="flex-row items-center flex-1 mr-2">
             <Text className="text-2xl mr-3">📊</Text>
             <View className="flex-1">
-              <Text className="text-indigo-400 font-bold text-base">Devamsızlık Takibi</Text>
-              <Text className="text-slate-400 text-xs mt-0.5">
+              <Text className="text-indigo-600 dark:text-indigo-400 font-bold text-base">
+                Devamsızlık Takibi
+              </Text>
+              <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
                 Katılacağını bildirip gelmeyen üyeleri görün, devamsızlık ve mazeret kaydı girin
               </Text>
             </View>
           </View>
-          <Text className="text-slate-400 text-lg font-bold">→</Text>
+          <Text className="text-slate-600 dark:text-slate-400 text-lg font-bold">→</Text>
         </Card>
       </TouchableOpacity>
 
       {/* 6. Kulübü Sil — yalnızca sistem yöneticisi */}
       {profile?.is_admin === true && (
         <>
-          <Text className="text-xs font-bold text-rose-400 uppercase mb-2 mt-2">
+          <Text className="text-xs font-bold text-rose-600 dark:text-rose-400 uppercase mb-2 mt-2">
             Tehlikeli Bölge
           </Text>
           <TouchableOpacity onPress={handleDeleteClub} disabled={deletingClub} activeOpacity={0.7}>
@@ -303,8 +314,10 @@ export default function ClubManageScreen({
               <View className="flex-row items-center flex-1 mr-2">
                 <Text className="text-2xl mr-3">🗑️</Text>
                 <View className="flex-1">
-                  <Text className="text-rose-400 font-bold text-base">Kulübü Sil</Text>
-                  <Text className="text-slate-400 text-xs mt-0.5">
+                  <Text className="text-rose-600 dark:text-rose-400 font-bold text-base">
+                    Kulübü Sil
+                  </Text>
+                  <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
                     Kulübü ve bağlı tüm kayıtları kalıcı olarak siler. Bu işlem geri alınamaz.
                   </Text>
                 </View>
@@ -312,7 +325,7 @@ export default function ClubManageScreen({
               {deletingClub ? (
                 <ActivityIndicator color="#f43f5e" size="small" />
               ) : (
-                <Text className="text-rose-400 text-lg font-bold">→</Text>
+                <Text className="text-rose-600 dark:text-rose-400 text-lg font-bold">→</Text>
               )}
             </Card>
           </TouchableOpacity>

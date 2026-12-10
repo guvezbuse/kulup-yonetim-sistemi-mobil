@@ -35,7 +35,7 @@ const Field = ({
   editable = true,
 }: FieldProps) => (
   <View className="mb-3">
-    <Text className="text-slate-300 text-xs font-semibold mb-1.5">{label}</Text>
+    <Text className="text-slate-700 dark:text-slate-300 text-xs font-semibold mb-1.5">{label}</Text>
     <TextInput
       value={value}
       onChangeText={onChangeText}
@@ -44,7 +44,7 @@ const Field = ({
       keyboardType={keyboardType}
       autoCapitalize={autoCapitalize}
       editable={editable}
-      className={`bg-slate-800 text-white px-3.5 py-3 rounded-xl border border-slate-700 text-sm ${
+      className={`bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3.5 py-3 rounded-xl border border-slate-300 dark:border-slate-700 text-sm ${
         editable ? "" : "opacity-50"
       }`}
     />
@@ -98,38 +98,44 @@ export default function EditProfileScreen({ onBack }: EditProfileScreenProps) {
 
   return (
     <ScrollView
-      className="flex-1 bg-slate-900 px-4 pt-4"
+      className="flex-1 bg-slate-50 dark:bg-slate-900 px-4 pt-4"
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={{ paddingBottom: 40 }}
     >
       <View className="flex-row items-center justify-between mb-5">
-        <Text className="text-slate-400 text-xs font-bold uppercase">Hesap Ayarları</Text>
+        <Text className="text-slate-600 dark:text-slate-400 text-xs font-bold uppercase">
+          Hesap Ayarları
+        </Text>
         <TouchableOpacity
           onPress={onBack}
           activeOpacity={0.7}
           accessibilityRole="button"
           accessibilityLabel="Vazgeç"
-          className="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 items-center justify-center"
+          className="w-9 h-9 rounded-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 items-center justify-center"
         >
-          <Text className="text-slate-300 text-base font-bold">✕</Text>
+          <Text className="text-slate-700 dark:text-slate-300 text-base font-bold">✕</Text>
         </TouchableOpacity>
       </View>
 
-      <Text className="text-2xl font-bold text-white">Profil Bilgilerini Düzenle</Text>
-      <Text className="text-slate-400 text-xs mt-1 mb-5">
+      <Text className="text-2xl font-bold text-slate-900 dark:text-white">
+        Profil Bilgilerini Düzenle
+      </Text>
+      <Text className="text-slate-600 dark:text-slate-400 text-xs mt-1 mb-5">
         Bilgileriniz tüm cihazlarınızda hesabınıza bağlı olarak güncellenir.
       </Text>
 
-      <View className="bg-slate-800/70 border border-slate-700 p-4 rounded-2xl mb-4">
+      <View className="bg-white/70 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-700 p-4 rounded-2xl mb-4">
         <Field label="Ad *" value={ad} onChangeText={setAd} placeholder="Adınız" />
         <Field label="Soyad *" value={soyad} onChangeText={setSoyad} placeholder="Soyadınız" />
         <View className="mb-3">
-          <Text className="text-slate-300 text-xs font-semibold mb-1.5">E-posta</Text>
-          <View className="bg-slate-900/60 border border-slate-700 rounded-xl px-3.5 py-3">
-            <Text className="text-slate-400 text-sm">{email || "-"}</Text>
+          <Text className="text-slate-700 dark:text-slate-300 text-xs font-semibold mb-1.5">
+            E-posta
+          </Text>
+          <View className="bg-slate-100/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-3">
+            <Text className="text-slate-600 dark:text-slate-400 text-sm">{email || "-"}</Text>
           </View>
-          <Text className="text-slate-500 text-[10px] mt-1.5">
+          <Text className="text-slate-600 dark:text-slate-500 text-[10px] mt-1.5">
             Giriş adresiniz olduğu için buradan değiştirilemez.
           </Text>
         </View>
@@ -162,7 +168,7 @@ export default function EditProfileScreen({ onBack }: EditProfileScreenProps) {
 
         <View className="bg-amber-500/10 border border-amber-500/25 rounded-xl p-3 mt-1">
           <Text className="text-amber-300 text-[11px] font-semibold">Güvenlik notu</Text>
-          <Text className="text-slate-400 text-[11px] mt-1 leading-4">
+          <Text className="text-slate-600 dark:text-slate-400 text-[11px] mt-1 leading-4">
             E-posta adresiniz giriş adresiniz olarak kullanıldığı için profil düzenleme ekranından
             değiştirilemez. Değişiklik gerekiyorsa sistem yöneticisiyle iletişime geçin.
           </Text>

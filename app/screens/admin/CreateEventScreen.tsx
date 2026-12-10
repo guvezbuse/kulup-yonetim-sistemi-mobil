@@ -187,14 +187,17 @@ export default function CreateEventScreen({ onBack, navigation, route }: CreateE
 
   return (
     <ScrollView
-      className="flex-1 bg-slate-900 p-4"
+      className="flex-1 bg-slate-50 dark:bg-slate-900 p-4"
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
     >
       <View className="flex-row items-center mb-4">
         <View className="w-9" />
-        <Text className="text-white font-bold text-xl text-center flex-1" numberOfLines={1}>
+        <Text
+          className="text-slate-900 dark:text-white font-bold text-xl text-center flex-1"
+          numberOfLines={1}
+        >
           {isClubMode && clubAd ? `${clubAd} · Yeni Etkinlik` : "Yeni Etkinlik Oluştur"}
         </Text>
         <TouchableOpacity
@@ -202,16 +205,18 @@ export default function CreateEventScreen({ onBack, navigation, route }: CreateE
           activeOpacity={0.7}
           accessibilityRole="button"
           accessibilityLabel="Vazgeç"
-          className="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 items-center justify-center"
+          className="w-9 h-9 rounded-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 items-center justify-center"
         >
-          <Text className="text-slate-300 text-base font-bold">✕</Text>
+          <Text className="text-slate-700 dark:text-slate-300 text-base font-bold">✕</Text>
         </TouchableOpacity>
       </View>
 
       {/* Hedef Kitle — yalnızca sistem yöneticisi etkinlik oluştururken gösterilir */}
       {!isClubMode && (
         <View className="mb-3">
-          <Text className="text-slate-300 text-xs font-semibold mb-1">Hedef Kitle</Text>
+          <Text className="text-slate-700 dark:text-slate-300 text-xs font-semibold mb-1">
+            Hedef Kitle
+          </Text>
           <View className="flex-row gap-2">
             {AUDIENCE_OPTIONS.map((item) => (
               <TouchableOpacity
@@ -220,7 +225,7 @@ export default function CreateEventScreen({ onBack, navigation, route }: CreateE
                 className={`flex-1 py-2 rounded-lg border items-center ${
                   hedefKitle === item.value
                     ? "bg-indigo-600 border-indigo-500"
-                    : "bg-slate-800 border-slate-700"
+                    : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700"
                 }`}
               >
                 <Text className="text-white text-xs font-semibold">{item.label}</Text>
@@ -237,7 +242,7 @@ export default function CreateEventScreen({ onBack, navigation, route }: CreateE
           className={`flex-1 py-2 rounded-lg border items-center ${
             status === EVENT_STATUS.PUBLISHED
               ? "bg-emerald-600 border-emerald-500"
-              : "bg-slate-800 border-slate-700"
+              : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700"
           }`}
         >
           <Text className="text-white text-xs font-semibold">Yayınla</Text>
@@ -247,7 +252,7 @@ export default function CreateEventScreen({ onBack, navigation, route }: CreateE
           className={`flex-1 py-2 rounded-lg border items-center ${
             status === EVENT_STATUS.DRAFT
               ? "bg-amber-600 border-amber-500"
-              : "bg-slate-800 border-slate-700"
+              : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700"
           }`}
         >
           <Text className="text-white text-xs font-semibold">Taslak</Text>
@@ -256,43 +261,49 @@ export default function CreateEventScreen({ onBack, navigation, route }: CreateE
 
       {/* Başlık ve Konum */}
       <View className="mb-3">
-        <Text className="text-slate-300 text-xs font-semibold mb-1">Etkinlik Başlığı *</Text>
+        <Text className="text-slate-700 dark:text-slate-300 text-xs font-semibold mb-1">
+          Etkinlik Başlığı *
+        </Text>
         <TextInput
           value={baslik}
           onChangeText={setBaslik}
           placeholder="Etkinlik adını girin"
           placeholderTextColor="#8496B4"
-          className="bg-slate-800 text-white p-3 rounded-lg border border-slate-700 text-sm"
+          className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white p-3 rounded-lg border border-slate-300 dark:border-slate-700 text-sm"
         />
       </View>
 
       <View className="mb-3">
-        <Text className="text-slate-300 text-xs font-semibold mb-1">Konum / Mekan *</Text>
+        <Text className="text-slate-700 dark:text-slate-300 text-xs font-semibold mb-1">
+          Konum / Mekan *
+        </Text>
         <TextInput
           value={konum}
           onChangeText={setKonum}
           placeholder="Örn: Konferans Salonu"
           placeholderTextColor="#8496B4"
-          className="bg-slate-800 text-white p-3 rounded-lg border border-slate-700 text-sm"
+          className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white p-3 rounded-lg border border-slate-300 dark:border-slate-700 text-sm"
         />
       </View>
 
       {/* Açıklama */}
       <View className="mb-3">
-        <Text className="text-slate-300 text-xs font-semibold mb-1">Açıklama *</Text>
+        <Text className="text-slate-700 dark:text-slate-300 text-xs font-semibold mb-1">
+          Açıklama *
+        </Text>
         <TextInput
           value={aciklama}
           onChangeText={setAciklama}
           placeholder="Etkinlik detayları..."
           placeholderTextColor="#8496B4"
-          className="bg-slate-800 text-white p-3 rounded-lg border border-slate-700 text-sm h-20"
+          className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white p-3 rounded-lg border border-slate-300 dark:border-slate-700 text-sm h-20"
           multiline
         />
       </View>
 
       {/* Tarih ve Kontenjan */}
       <View className="mb-3">
-        <Text className="text-slate-300 text-xs font-semibold mb-1">
+        <Text className="text-slate-700 dark:text-slate-300 text-xs font-semibold mb-1">
           Tarih ve Saat * (GG.AA.YYYY SS:DD)
         </Text>
         <TextInput
@@ -300,25 +311,27 @@ export default function CreateEventScreen({ onBack, navigation, route }: CreateE
           onChangeText={setTarihGirdi}
           placeholder="15.11.2026 14:30"
           placeholderTextColor="#8496B4"
-          className="bg-slate-800 text-white p-3 rounded-lg border border-slate-700 text-sm"
+          className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white p-3 rounded-lg border border-slate-300 dark:border-slate-700 text-sm"
         />
       </View>
 
       <View className="mb-3">
-        <Text className="text-slate-300 text-xs font-semibold mb-1">Kontenjan (Opsiyonel)</Text>
+        <Text className="text-slate-700 dark:text-slate-300 text-xs font-semibold mb-1">
+          Kontenjan (Opsiyonel)
+        </Text>
         <TextInput
           value={kontenjan}
           onChangeText={setKontenjan}
           keyboardType="numeric"
           placeholder="Sınırsız için boş bırakın"
           placeholderTextColor="#8496B4"
-          className="bg-slate-800 text-white p-3 rounded-lg border border-slate-700 text-sm"
+          className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white p-3 rounded-lg border border-slate-300 dark:border-slate-700 text-sm"
         />
       </View>
 
       {/* Görsel URL */}
       <View className="mb-6">
-        <Text className="text-slate-300 text-xs font-semibold mb-1">
+        <Text className="text-slate-700 dark:text-slate-300 text-xs font-semibold mb-1">
           Etkinlik Görseli URL (Opsiyonel)
         </Text>
         <TextInput
@@ -326,7 +339,7 @@ export default function CreateEventScreen({ onBack, navigation, route }: CreateE
           onChangeText={setGorselUrl}
           placeholder="https://ornek.com/afis.jpg"
           placeholderTextColor="#8496B4"
-          className="bg-slate-800 text-white p-3 rounded-lg border border-slate-700 text-sm"
+          className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white p-3 rounded-lg border border-slate-300 dark:border-slate-700 text-sm"
         />
       </View>
 

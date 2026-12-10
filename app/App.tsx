@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { useColorScheme } from "nativewind";
 
 import { LoginScreen } from "./screens/LoginScreen";
 import { RegisterScreen } from "./screens/RegisterScreen";
@@ -34,6 +35,8 @@ import NotificationsScreen from "./screens/NotificationsScreen";
 import AnnouncementsScreen from "./screens/AnnouncementsScreen";
 import ManageUsersScreen from "./screens/admin/ManageUsersScreen";
 import { useAuthStore } from "./store/authStore";
+import { useThemeStore } from "./store/themeStore";
+import { statusBarStyle, themeColors } from "./lib/themeColors";
 import type { Club, NotificationItem, NotificationTargetScreen } from "./types";
 import { notificationService } from "./services/notificationService";
 import { clubService } from "./services/clubService";
@@ -126,6 +129,16 @@ export default function App() {
   const profile = useAuthStore((state) => state.profile);
   const initializeAuthListener = useAuthStore((state) => state.initializeAuthListener);
   const logout = useAuthStore((state) => state.logout);
+
+  // Görünüm tercihini depodan yükle; NativeWind'e bildir.
+  const { colorScheme: activeScheme } = useColorScheme();
+  const hydrateTheme = useThemeStore((state) => state.hydrate);
+  const isDark = activeScheme !== "light";
+  const colors = themeColors(isDark);
+
+  useEffect(() => {
+    hydrateTheme();
+  }, [hydrateTheme]);
 
   const currentScreen = screenHistory[screenHistory.length - 1];
 
@@ -340,16 +353,16 @@ export default function App() {
   // Doğrulama bekleyen kullanıcıya uygulamanın geri kalanını gösterme.
   if (emailVerificationPending) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: "#0B1730" }}>
-        <StatusBar barStyle="light-content" />
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.page }}>
+        <StatusBar barStyle={statusBarStyle(isDark)} />
         <EmailVerificationScreen />
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0B1730" }}>
-      <StatusBar barStyle="light-content" />
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.page }}>
+      <StatusBar barStyle={statusBarStyle(isDark)} />
 
       {/* SAYFA YÖNLENDİRİCİ */}
       <View style={{ flex: 1 }} {...panResponder.panHandlers}>
@@ -518,9 +531,9 @@ export default function App() {
         <View
           style={{
             flexDirection: "row",
-            backgroundColor: "#060F22",
+            backgroundColor: colors.tabBar,
             borderTopWidth: 1,
-            borderTopColor: "#FFFFFF1A",
+            borderTopColor: colors.tabBarBorder,
             paddingTop: 6,
             paddingBottom: 6,
             paddingHorizontal: 4,
@@ -548,7 +561,7 @@ export default function App() {
                   <Ionicons
                     name={isActive ? item.activeIcon : item.icon}
                     size={21}
-                    color={isActive ? "#FFFFFF" : "#93A7C8"}
+                    color={isActive ? colors.tabActive : colors.tabInactive}
                   />
                 </View>
 
@@ -558,7 +571,7 @@ export default function App() {
                     marginTop: 2,
                     fontSize: 10,
                     fontWeight: isActive ? "700" : "500",
-                    color: isActive ? "#FFFFFF" : "#9BB0D2",
+                    color: isActive ? colors.tabActive : colors.tabInactive,
                   }}
                 >
                   {item.label}

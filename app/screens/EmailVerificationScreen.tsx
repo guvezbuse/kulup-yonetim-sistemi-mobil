@@ -106,20 +106,23 @@ export default function EmailVerificationScreen() {
   };
 
   return (
-    <View className="flex-1 bg-slate-900 px-6 justify-center">
+    <View className="flex-1 bg-slate-50 dark:bg-slate-900 px-6 justify-center">
       <View className="items-center mb-6">
         <Text className="text-5xl mb-3">✉️</Text>
-        <Text className="text-2xl font-bold text-white text-center">E-postanızı Doğrulayın</Text>
+        <Text className="text-2xl font-bold text-slate-900 dark:text-white text-center">
+          E-postanızı Doğrulayın
+        </Text>
       </View>
 
-      <View className="bg-slate-800 border border-slate-700 rounded-2xl p-5">
-        <Text className="text-slate-300 text-sm leading-6">
-          Kaydınızı tamamlamak için <Text className="text-indigo-300 font-semibold">{email}</Text>{" "}
+      <View className="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-2xl p-5">
+        <Text className="text-slate-700 dark:text-slate-300 text-sm leading-6">
+          Kaydınızı tamamlamak için{" "}
+          <Text className="text-indigo-700 dark:text-indigo-300 font-semibold">{email}</Text>{" "}
           adresine bir doğrulama bağlantısı gönderdik. Bağlantıya tıkladıktan sonra bu ekrana dönün;
           hesabınız otomatik olarak etkinleşecektir.
         </Text>
 
-        <Text className="text-slate-500 text-xs mt-3 leading-5">
+        <Text className="text-slate-600 dark:text-slate-500 text-xs mt-3 leading-5">
           E-posta gelmediyse spam/gereksiz klasörünü kontrol edin. Bağlantının süresi dolduysa
           aşağıdan yenisini gönderebilirsiniz.
         </Text>

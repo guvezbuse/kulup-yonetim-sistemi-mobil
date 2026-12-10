@@ -39,10 +39,26 @@ type DetailTabKey = "applications" | "attended" | "absent";
 type ViewMode = "list" | "drafts" | "create";
 
 const STATUS_META: Record<string, { label: string; bg: string; text: string }> = {
-  [EVENT_STATUS.PUBLISHED]: { label: "Yayında", bg: "bg-emerald-500/20", text: "text-emerald-400" },
-  [EVENT_STATUS.DRAFT]: { label: "Taslak", bg: "bg-amber-500/20", text: "text-amber-400" },
-  [EVENT_STATUS.COMPLETED]: { label: "Tamamlandı", bg: "bg-slate-600/30", text: "text-slate-300" },
-  [EVENT_STATUS.CANCELLED]: { label: "İptal", bg: "bg-rose-500/20", text: "text-rose-400" },
+  [EVENT_STATUS.PUBLISHED]: {
+    label: "Yayında",
+    bg: "bg-emerald-500/20",
+    text: "text-emerald-600 dark:text-emerald-400",
+  },
+  [EVENT_STATUS.DRAFT]: {
+    label: "Taslak",
+    bg: "bg-amber-500/20",
+    text: "text-amber-600 dark:text-amber-400",
+  },
+  [EVENT_STATUS.COMPLETED]: {
+    label: "Tamamlandı",
+    bg: "bg-slate-600/30",
+    text: "text-slate-700 dark:text-slate-300",
+  },
+  [EVENT_STATUS.CANCELLED]: {
+    label: "İptal",
+    bg: "bg-rose-500/20",
+    text: "text-rose-600 dark:text-rose-400",
+  },
 };
 
 const DETAIL_TABS: { key: DetailTabKey; label: string }[] = [
@@ -52,23 +68,23 @@ const DETAIL_TABS: { key: DetailTabKey; label: string }[] = [
 ];
 
 const PersonRow = ({ name, email, meta }: { name: string; email?: string; meta?: string }) => (
-  <View className="flex-row items-center justify-between py-2 border-b border-slate-700/50 last:border-b-0">
+  <View className="flex-row items-center justify-between py-2 border-b border-slate-300/50 dark:border-slate-700/50 last:border-b-0">
     <View className="flex-1 mr-2">
-      <Text className="text-slate-200 text-xs font-semibold" numberOfLines={1}>
+      <Text className="text-slate-800 dark:text-slate-200 text-xs font-semibold" numberOfLines={1}>
         {name || "Kullanıcı"}
       </Text>
       {!!email && (
-        <Text className="text-slate-500 text-[10px]" numberOfLines={1}>
+        <Text className="text-slate-600 dark:text-slate-500 text-[10px]" numberOfLines={1}>
           {email}
         </Text>
       )}
     </View>
-    {!!meta && <Text className="text-slate-500 text-[10px]">{meta}</Text>}
+    {!!meta && <Text className="text-slate-600 dark:text-slate-500 text-[10px]">{meta}</Text>}
   </View>
 );
 
 const DetailEmpty = ({ text }: { text: string }) => (
-  <Text className="text-slate-500 text-xs text-center py-4">{text}</Text>
+  <Text className="text-slate-600 dark:text-slate-500 text-xs text-center py-4">{text}</Text>
 );
 
 export default function ClubEventsManageScreen({
@@ -309,20 +325,27 @@ export default function ClubEventsManageScreen({
 
   if (mode === "drafts") {
     return (
-      <View className="flex-1 bg-slate-900 p-4">
+      <View className="flex-1 bg-slate-50 dark:bg-slate-900 p-4">
         <View className="flex-row items-center justify-end mb-2">
-          <Text className="text-slate-400 text-[11px] font-bold uppercase" numberOfLines={1}>
+          <Text
+            className="text-slate-600 dark:text-slate-400 text-[11px] font-bold uppercase"
+            numberOfLines={1}
+          >
             {clubName}
           </Text>
         </View>
 
         <View className="flex-row items-end justify-between mb-4 mt-1">
           <View>
-            <Text className="text-2xl font-bold text-white">Taslaklar</Text>
-            <Text className="text-slate-400 text-xs mt-0.5">Yayınlanmayı bekleyen etkinlikler</Text>
+            <Text className="text-2xl font-bold text-slate-900 dark:text-white">Taslaklar</Text>
+            <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
+              Yayınlanmayı bekleyen etkinlikler
+            </Text>
           </View>
           <View className="bg-amber-500/15 border border-amber-500/30 px-3 py-1.5 rounded-full">
-            <Text className="text-amber-400 text-xs font-bold">{drafts.length} taslak</Text>
+            <Text className="text-amber-600 dark:text-amber-400 text-xs font-bold">
+              {drafts.length} taslak
+            </Text>
           </View>
         </View>
 
@@ -347,8 +370,10 @@ export default function ClubEventsManageScreen({
             ListEmptyComponent={
               <View className="items-center justify-center py-16">
                 <Text className="text-4xl mb-3">📝</Text>
-                <Text className="text-white font-bold text-base">Henüz taslak yok</Text>
-                <Text className="text-slate-400 text-xs text-center mt-1">
+                <Text className="text-slate-900 dark:text-white font-bold text-base">
+                  Henüz taslak yok
+                </Text>
+                <Text className="text-slate-600 dark:text-slate-400 text-xs text-center mt-1">
                   Yeni etkinlik oluştururken &quot;Taslak&quot; seçeneğini kullanabilirsiniz.
                 </Text>
               </View>
@@ -357,41 +382,51 @@ export default function ClubEventsManageScreen({
               const isPublishing = publishingId === item.id;
 
               return (
-                <View className="bg-slate-800 p-4 rounded-2xl mb-3 border border-amber-500/30">
+                <View className="bg-white dark:bg-slate-800 p-4 rounded-2xl mb-3 border border-amber-500/30">
                   <View className="flex-row items-center gap-2 mb-1">
                     <View className="px-2 py-0.5 rounded bg-amber-500/20">
-                      <Text className="text-[10px] font-bold text-amber-400">TASLAK</Text>
+                      <Text className="text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                        TASLAK
+                      </Text>
                     </View>
                     {!!item.createdAt && (
-                      <Text className="text-slate-500 text-[10px]">
+                      <Text className="text-slate-600 dark:text-slate-500 text-[10px]">
                         {formatShortDateTime(item.createdAt)}
                       </Text>
                     )}
                   </View>
 
-                  <Text className="text-white font-bold text-base" numberOfLines={2}>
+                  <Text
+                    className="text-slate-900 dark:text-white font-bold text-base"
+                    numberOfLines={2}
+                  >
                     {item.baslik}
                   </Text>
 
                   {!!item.aciklama && (
-                    <Text className="text-slate-400 text-xs mt-1 leading-4" numberOfLines={2}>
+                    <Text
+                      className="text-slate-600 dark:text-slate-400 text-xs mt-1 leading-4"
+                      numberOfLines={2}
+                    >
                       {item.aciklama}
                     </Text>
                   )}
 
-                  <Text className="text-slate-400 text-xs mt-2">
+                  <Text className="text-slate-600 dark:text-slate-400 text-xs mt-2">
                     📅 {formatEventDate(item.tarih)}
                   </Text>
-                  <Text className="text-slate-400 text-xs mt-0.5">
+                  <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
                     📍 {item.konum || "Konum belirtilmedi"}
                   </Text>
 
                   <View className="flex-row gap-2 mt-3">
                     <TouchableOpacity
                       onPress={() => setEditingEventId(item.id)}
-                      className="flex-1 bg-slate-700 border border-slate-600 py-2.5 rounded-lg items-center active:opacity-80"
+                      className="flex-1 bg-slate-200 dark:bg-slate-700 border border-slate-300 dark:border-slate-600 py-2.5 rounded-lg items-center active:opacity-80"
                     >
-                      <Text className="text-slate-100 text-[11px] font-bold">✏️ Düzenle</Text>
+                      <Text className="text-slate-900 dark:text-slate-100 text-[11px] font-bold">
+                        ✏️ Düzenle
+                      </Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity
@@ -410,7 +445,9 @@ export default function ClubEventsManageScreen({
                       onPress={() => handleDelete(item)}
                       className="bg-rose-500/15 border border-rose-500/30 px-3.5 py-2.5 rounded-lg items-center active:opacity-80"
                     >
-                      <Text className="text-rose-400 text-[11px] font-bold">🗑️</Text>
+                      <Text className="text-rose-600 dark:text-rose-400 text-[11px] font-bold">
+                        🗑️
+                      </Text>
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -431,14 +468,16 @@ export default function ClubEventsManageScreen({
     return (
       <View
         className={`rounded-2xl mb-3 border overflow-hidden ${
-          isExpanded ? "bg-slate-800 border-indigo-500/50" : "bg-slate-800 border-slate-700"
+          isExpanded
+            ? "bg-white dark:bg-slate-800 border-indigo-500/50"
+            : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700"
         }`}
       >
         <TouchableOpacity onPress={() => handleToggleDetail(item)} activeOpacity={0.85}>
           {!!item.gorselUrl && (
             <Image
               source={{ uri: item.gorselUrl }}
-              className="w-full h-32 bg-slate-700"
+              className="w-full h-32 bg-slate-200 dark:bg-slate-700"
               resizeMode="cover"
             />
           )}
@@ -452,63 +491,79 @@ export default function ClubEventsManageScreen({
                   </Text>
                 </View>
                 {!!item.club_ad && (
-                  <Text className="text-slate-500 text-[10px] flex-1" numberOfLines={1}>
+                  <Text
+                    className="text-slate-600 dark:text-slate-500 text-[10px] flex-1"
+                    numberOfLines={1}
+                  >
                     {item.club_ad}
                   </Text>
                 )}
               </View>
-              <Text className="text-slate-400 text-[11px] font-bold">{isExpanded ? "▲" : "▼"}</Text>
+              <Text className="text-slate-600 dark:text-slate-400 text-[11px] font-bold">
+                {isExpanded ? "▲" : "▼"}
+              </Text>
             </View>
 
-            <Text className="text-white font-bold text-base" numberOfLines={2}>
+            <Text className="text-slate-900 dark:text-white font-bold text-base" numberOfLines={2}>
               {item.baslik}
             </Text>
 
             {!!item.aciklama && (
-              <Text className="text-slate-400 text-xs mt-1 leading-4" numberOfLines={2}>
+              <Text
+                className="text-slate-600 dark:text-slate-400 text-xs mt-1 leading-4"
+                numberOfLines={2}
+              >
                 {item.aciklama}
               </Text>
             )}
 
             <View className="mt-2">
-              <Text className="text-slate-400 text-xs">📅 {formatEventDate(item.tarih)}</Text>
-              <Text className="text-slate-400 text-xs mt-0.5">
+              <Text className="text-slate-600 dark:text-slate-400 text-xs">
+                📅 {formatEventDate(item.tarih)}
+              </Text>
+              <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
                 📍 {item.konum || "Konum belirtilmedi"}
               </Text>
-              <Text className="text-indigo-300 text-xs mt-1">
+              <Text className="text-indigo-700 dark:text-indigo-300 text-xs mt-1">
                 👥 {participantCount} başvuru
                 {kontenjan !== null ? ` / ${kontenjan} kontenjan` : ""}
               </Text>
             </View>
 
             {isExpanded && (
-              <View className="mt-3 pt-3 border-t border-slate-700">
+              <View className="mt-3 pt-3 border-t border-slate-300 dark:border-slate-700">
                 {detailLoading ? (
                   <ActivityIndicator color="#5C8FD9" className="my-4" />
                 ) : (
                   <>
                     <View className="flex-row gap-2 mb-3">
-                      <View className="flex-1 bg-slate-900 rounded-xl p-2.5 items-center">
-                        <Text className="text-slate-400 text-[10px]">Başvuru</Text>
-                        <Text className="text-white font-bold text-base">
+                      <View className="flex-1 bg-slate-50 dark:bg-slate-900 rounded-xl p-2.5 items-center">
+                        <Text className="text-slate-600 dark:text-slate-400 text-[10px]">
+                          Başvuru
+                        </Text>
+                        <Text className="text-slate-900 dark:text-white font-bold text-base">
                           {applications.length}
                         </Text>
                       </View>
                       <View className="flex-1 bg-emerald-500/10 border border-emerald-500/25 rounded-xl p-2.5 items-center">
-                        <Text className="text-emerald-300 text-[10px]">Katılan</Text>
-                        <Text className="text-emerald-300 font-bold text-base">
+                        <Text className="text-emerald-700 dark:text-emerald-300 text-[10px]">
+                          Katılan
+                        </Text>
+                        <Text className="text-emerald-700 dark:text-emerald-300 font-bold text-base">
                           {attendanceRecords.length}
                         </Text>
                       </View>
                       <View className="flex-1 bg-rose-500/10 border border-rose-500/25 rounded-xl p-2.5 items-center">
-                        <Text className="text-rose-300 text-[10px]">Gelmedi</Text>
-                        <Text className="text-rose-300 font-bold text-base">
+                        <Text className="text-rose-700 dark:text-rose-300 text-[10px]">
+                          Gelmedi
+                        </Text>
+                        <Text className="text-rose-700 dark:text-rose-300 font-bold text-base">
                           {absentApplications.length}
                         </Text>
                       </View>
                     </View>
 
-                    <View className="flex-row bg-slate-900 p-1 rounded-lg mb-1">
+                    <View className="flex-row bg-slate-50 dark:bg-slate-900 p-1 rounded-lg mb-1">
                       {DETAIL_TABS.map((detailItem) => (
                         <TouchableOpacity
                           key={detailItem.key}
@@ -519,7 +574,9 @@ export default function ClubEventsManageScreen({
                         >
                           <Text
                             className={`text-[10px] font-bold ${
-                              detailTab === detailItem.key ? "text-white" : "text-slate-400"
+                              detailTab === detailItem.key
+                                ? "text-white"
+                                : "text-slate-600 dark:text-slate-400"
                             }`}
                           >
                             {detailItem.label}
@@ -528,7 +585,7 @@ export default function ClubEventsManageScreen({
                       ))}
                     </View>
 
-                    <View className="bg-slate-900/60 rounded-xl px-3 py-1">
+                    <View className="bg-slate-100/60 dark:bg-slate-900/60 rounded-xl px-3 py-1">
                       {detailTab === "applications" &&
                         (applications.length === 0 ? (
                           <DetailEmpty text="Henüz başvuru yok." />
@@ -575,22 +632,26 @@ export default function ClubEventsManageScreen({
                 onPress={() => setAttendanceTarget({ id: item.id, title: item.baslik })}
                 className="flex-1 bg-emerald-500/15 border border-emerald-500/30 py-2.5 rounded-lg items-center active:opacity-80"
               >
-                <Text className="text-emerald-400 text-[11px] font-bold">📷 Yoklama Al</Text>
+                <Text className="text-emerald-600 dark:text-emerald-400 text-[11px] font-bold">
+                  📷 Yoklama Al
+                </Text>
               </TouchableOpacity>
             )}
 
             <TouchableOpacity
               onPress={() => setEditingEventId(item.id)}
-              className="flex-1 bg-slate-700 border border-slate-600 py-2.5 rounded-lg items-center active:opacity-80"
+              className="flex-1 bg-slate-200 dark:bg-slate-700 border border-slate-300 dark:border-slate-600 py-2.5 rounded-lg items-center active:opacity-80"
             >
-              <Text className="text-slate-100 text-[11px] font-bold">✏️ Düzenle</Text>
+              <Text className="text-slate-900 dark:text-slate-100 text-[11px] font-bold">
+                ✏️ Düzenle
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               onPress={() => handleDelete(item)}
               className="bg-rose-500/15 border border-rose-500/30 px-3.5 py-2.5 rounded-lg items-center active:opacity-80"
             >
-              <Text className="text-rose-400 text-[11px] font-bold">🗑️</Text>
+              <Text className="text-rose-600 dark:text-rose-400 text-[11px] font-bold">🗑️</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -599,11 +660,11 @@ export default function ClubEventsManageScreen({
   };
 
   return (
-    <View className="flex-1 bg-slate-900">
+    <View className="flex-1 bg-slate-50 dark:bg-slate-900">
       <View className="px-4 pt-4">
         <View className="flex-row items-center justify-end mb-3">
           <Text
-            className="text-slate-400 text-[11px] font-bold uppercase flex-1 text-right"
+            className="text-slate-600 dark:text-slate-400 text-[11px] font-bold uppercase flex-1 text-right"
             numberOfLines={1}
           >
             {clubName}
@@ -615,9 +676,9 @@ export default function ClubEventsManageScreen({
             <TouchableOpacity
               onPress={() => setMode("drafts")}
               activeOpacity={0.7}
-              className="flex-1 bg-white/5 border border-white/15 py-3.5 rounded-xl items-center justify-center"
+              className="flex-1 bg-white/5 border border-slate-900/15 dark:border-white/15 py-3.5 rounded-xl items-center justify-center"
             >
-              <Text className="text-slate-200 font-bold text-xs">
+              <Text className="text-slate-800 dark:text-slate-200 font-bold text-xs">
                 📋 Taslaklar{drafts.length > 0 ? ` (${drafts.length})` : ""}
               </Text>
             </TouchableOpacity>
@@ -632,22 +693,26 @@ export default function ClubEventsManageScreen({
           </View>
         )}
 
-        <Text className="text-2xl font-bold text-white">🗓️ Etkinlik Yönetimi</Text>
-        <Text className="text-slate-400 text-xs mt-0.5">
+        <Text className="text-2xl font-bold text-slate-900 dark:text-white">
+          🗓️ Etkinlik Yönetimi
+        </Text>
+        <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
           Etkinlik oluşturun, başvuruları ve yoklamayı yönetin
         </Text>
 
         {isAdminView && (
           <View className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 mt-4">
-            <Text className="text-amber-400 text-[11px] font-bold">🛡️ Salt Görüntüleme</Text>
-            <Text className="text-slate-400 text-[11px] mt-1 leading-4">
+            <Text className="text-amber-600 dark:text-amber-400 text-[11px] font-bold">
+              🛡️ Salt Görüntüleme
+            </Text>
+            <Text className="text-slate-600 dark:text-slate-400 text-[11px] mt-1 leading-4">
               Sistem yöneticisi olarak kulüp etkinliği oluşturamaz veya silemezsiniz. Mevcut
               etkinlikleri, başvuruları ve yoklama kayıtlarını inceleyebilirsiniz.
             </Text>
           </View>
         )}
 
-        <View className="flex-row bg-slate-800 p-1 rounded-xl mt-4 mb-4">
+        <View className="flex-row bg-white dark:bg-slate-800 p-1 rounded-xl mt-4 mb-4">
           <TouchableOpacity
             onPress={() => setTab("upcoming")}
             className={`flex-1 py-2.5 rounded-lg items-center ${
@@ -656,7 +721,7 @@ export default function ClubEventsManageScreen({
           >
             <Text
               className={`font-semibold text-xs ${
-                tab === "upcoming" ? "text-white" : "text-slate-400"
+                tab === "upcoming" ? "text-white" : "text-slate-600 dark:text-slate-400"
               }`}
             >
               Yaklaşan Etkinlikler
@@ -670,7 +735,7 @@ export default function ClubEventsManageScreen({
             }`}
           >
             <Text
-              className={`font-semibold text-xs ${tab === "past" ? "text-white" : "text-slate-400"}`}
+              className={`font-semibold text-xs ${tab === "past" ? "text-white" : "text-slate-600 dark:text-slate-400"}`}
             >
               Etkinlik Geçmişi
             </Text>
@@ -700,10 +765,10 @@ export default function ClubEventsManageScreen({
           ListEmptyComponent={
             <View className="items-center justify-center py-16">
               <Text className="text-4xl mb-3">📅</Text>
-              <Text className="text-white font-bold text-base">
+              <Text className="text-slate-900 dark:text-white font-bold text-base">
                 {tab === "upcoming" ? "Yaklaşan etkinlik yok" : "Geçmiş etkinlik yok"}
               </Text>
-              <Text className="text-slate-400 text-xs text-center mt-1">
+              <Text className="text-slate-600 dark:text-slate-400 text-xs text-center mt-1">
                 {tab === "upcoming"
                   ? "Yeni bir kulüp etkinliği oluşturduğunuzda burada görünecek."
                   : "Tarihi geçen etkinlikler burada listelenir."}

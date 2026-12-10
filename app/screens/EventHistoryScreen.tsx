@@ -67,7 +67,7 @@ export default function EventHistoryScreen({ onBack }: EventHistoryScreenProps) 
     const isUpcoming = eventDate ? eventDate.getTime() > Date.now() : false;
 
     return (
-      <View className="bg-slate-800 border border-slate-700 rounded-2xl p-4 mb-3">
+      <View className="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-2xl p-4 mb-3">
         <View className="flex-row items-center gap-2 mb-2">
           <View
             className={`px-2 py-0.5 rounded ${
@@ -76,7 +76,9 @@ export default function EventHistoryScreen({ onBack }: EventHistoryScreenProps) 
           >
             <Text
               className={`text-[10px] font-bold ${
-                isUpcoming ? "text-indigo-300" : "text-emerald-300"
+                isUpcoming
+                  ? "text-indigo-700 dark:text-indigo-300"
+                  : "text-emerald-700 dark:text-emerald-300"
               }`}
             >
               {isUpcoming ? "YAKLAŞAN" : "GEÇMİŞ"}
@@ -85,20 +87,28 @@ export default function EventHistoryScreen({ onBack }: EventHistoryScreenProps) 
 
           {item.yoklama_alindi && (
             <View className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/25">
-              <Text className="text-[10px] font-bold text-emerald-300">✓ YOKLAMA ALINDI</Text>
+              <Text className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                ✓ YOKLAMA ALINDI
+              </Text>
             </View>
           )}
         </View>
 
-        <Text className="text-white font-bold text-base">{item.baslik}</Text>
-        <Text className="text-slate-400 text-xs mt-1">📅 {formatEventDate(item.tarih)}</Text>
-        <Text className="text-slate-400 text-xs mt-0.5">
+        <Text className="text-slate-900 dark:text-white font-bold text-base">{item.baslik}</Text>
+        <Text className="text-slate-600 dark:text-slate-400 text-xs mt-1">
+          📅 {formatEventDate(item.tarih)}
+        </Text>
+        <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
           📍 {item.konum || "Konum belirtilmedi"}
         </Text>
 
-        <View className="flex-row items-center justify-between mt-3 pt-3 border-t border-slate-700/60">
-          <Text className="text-slate-500 text-[10px]">{item.club_ad || "Genel etkinlik"}</Text>
-          <Text className="text-slate-500 text-[10px]">{item.katilimcilar.length} katılımcı</Text>
+        <View className="flex-row items-center justify-between mt-3 pt-3 border-t border-slate-300/60 dark:border-slate-700/60">
+          <Text className="text-slate-600 dark:text-slate-500 text-[10px]">
+            {item.club_ad || "Genel etkinlik"}
+          </Text>
+          <Text className="text-slate-600 dark:text-slate-500 text-[10px]">
+            {item.katilimcilar.length} katılımcı
+          </Text>
         </View>
       </View>
     );
@@ -107,24 +117,34 @@ export default function EventHistoryScreen({ onBack }: EventHistoryScreenProps) 
   const checkedInCount = events.filter((event) => event.yoklama_alindi).length;
 
   return (
-    <View className="flex-1 bg-slate-900 p-4">
+    <View className="flex-1 bg-slate-50 dark:bg-slate-900 p-4">
       <View className="flex-row items-center justify-end mb-4">
-        <Text className="text-slate-400 text-xs font-bold uppercase">Kişisel Geçmiş</Text>
+        <Text className="text-slate-600 dark:text-slate-400 text-xs font-bold uppercase">
+          Kişisel Geçmiş
+        </Text>
       </View>
 
-      <Text className="text-2xl font-bold text-white">Etkinliklerim</Text>
-      <Text className="text-slate-400 text-xs mt-1">
+      <Text className="text-2xl font-bold text-slate-900 dark:text-white">Etkinliklerim</Text>
+      <Text className="text-slate-600 dark:text-slate-400 text-xs mt-1">
         Katıldığınız etkinlikler ve yoklama kayıtlarınız
       </Text>
 
       <View className="flex-row gap-3 mt-4 mb-4">
-        <View className="flex-1 bg-slate-800 border border-slate-700 rounded-xl p-3">
-          <Text className="text-slate-400 text-[10px] uppercase font-semibold">Etkinlik</Text>
-          <Text className="text-white text-xl font-bold mt-0.5">{events.length}</Text>
+        <View className="flex-1 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl p-3">
+          <Text className="text-slate-600 dark:text-slate-400 text-[10px] uppercase font-semibold">
+            Etkinlik
+          </Text>
+          <Text className="text-slate-900 dark:text-white text-xl font-bold mt-0.5">
+            {events.length}
+          </Text>
         </View>
         <View className="flex-1 bg-emerald-500/10 border border-emerald-500/25 rounded-xl p-3">
-          <Text className="text-emerald-400/80 text-[10px] uppercase font-semibold">Yoklama</Text>
-          <Text className="text-emerald-300 text-xl font-bold mt-0.5">{checkedInCount}</Text>
+          <Text className="text-emerald-600 dark:text-emerald-400/80 text-[10px] uppercase font-semibold">
+            Yoklama
+          </Text>
+          <Text className="text-emerald-700 dark:text-emerald-300 text-xl font-bold mt-0.5">
+            {checkedInCount}
+          </Text>
         </View>
       </View>
 
@@ -150,8 +170,10 @@ export default function EventHistoryScreen({ onBack }: EventHistoryScreenProps) 
           ListEmptyComponent={
             <View className="items-center justify-center py-16">
               <Text className="text-4xl mb-3">📜</Text>
-              <Text className="text-white font-bold text-base">Henüz etkinlik geçmişi yok</Text>
-              <Text className="text-slate-400 text-xs text-center mt-1">
+              <Text className="text-slate-900 dark:text-white font-bold text-base">
+                Henüz etkinlik geçmişi yok
+              </Text>
+              <Text className="text-slate-600 dark:text-slate-400 text-xs text-center mt-1">
                 Etkinliklere katıldıkça geçmişiniz burada oluşacak.
               </Text>
             </View>

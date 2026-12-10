@@ -50,17 +50,19 @@ export default function DeleteAccountModal({ visible, onClose }: DeleteAccountMo
   return (
     <Modal visible={visible} animationType="slide" transparent={true} onRequestClose={handleClose}>
       <View className="flex-1 justify-center items-center bg-slate-950/80 px-4">
-        <View className="bg-slate-900 border border-white/10 w-full rounded-2xl p-5 shadow-xl">
+        <View className="bg-slate-50 dark:bg-slate-900 border border-slate-900/10 dark:border-white/10 w-full rounded-2xl p-5 shadow-xl">
           <ScrollView
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ paddingBottom: 4 }}
           >
-            <Text className="text-xl font-bold text-white">Hesabımı Sil</Text>
+            <Text className="text-xl font-bold text-slate-900 dark:text-white">Hesabımı Sil</Text>
 
             <View className="bg-rose-500/10 border border-rose-500/30 rounded-xl p-3 mt-3">
-              <Text className="text-rose-300 text-xs font-bold mb-1">Bu işlem geri alınamaz</Text>
-              <Text className="text-slate-300 text-[11px] leading-4">
+              <Text className="text-rose-700 dark:text-rose-300 text-xs font-bold mb-1">
+                Bu işlem geri alınamaz
+              </Text>
+              <Text className="text-slate-700 dark:text-slate-300 text-[11px] leading-4">
                 Profil bilgileriniz, kulüp üyelikleriniz, katılım talepleriniz, size gönderilmiş
                 davetler, etkinlik katılımlarınız, bildirimleriniz ve profil fotoğrafınız kalıcı
                 olarak silinir. Aynı e-posta adresiyle yeni bir hesap açabilirsiniz, ancak eski
@@ -68,7 +70,7 @@ export default function DeleteAccountModal({ visible, onClose }: DeleteAccountMo
               </Text>
             </View>
 
-            <Text className="text-slate-400 text-[11px] leading-4 mt-3">
+            <Text className="text-slate-600 dark:text-slate-400 text-[11px] leading-4 mt-3">
               Yoklama, devamsızlık ve yaptırım kayıtları kulüp arşivinin parçası olduğu için
               silinmez; bu kayıtlar yönetici tarafından görüntülenmeye devam eder.
             </Text>

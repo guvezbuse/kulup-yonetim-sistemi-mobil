@@ -118,19 +118,21 @@ export default function ClubDetailScreen({ club, onBack, onManage }: ClubDetailS
     `${club.ad}, öğrencilerin sosyal, kültürel ve akademik yönden gelişimlerini desteklemek, kampüs içinde nitelikli etkinlikler düzenlemek ve üyeler arasında güçlü bir iletişim ağı kurmak amacıyla faaliyet göstermektedir.`;
 
   return (
-    <View className="flex-1 bg-slate-900 px-4 pt-4">
+    <View className="flex-1 bg-slate-50 dark:bg-slate-900 px-4 pt-4">
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 24 }}
       >
         {/* KULÜP KAPAK GÖRSELİ / BANNER */}
-        <View className="w-full h-44 rounded-2xl overflow-hidden mb-4 border border-white/10 bg-slate-800">
+        <View className="w-full h-44 rounded-2xl overflow-hidden mb-4 border border-slate-900/10 dark:border-white/10 bg-white dark:bg-slate-800">
           <Image source={{ uri: bannerUrl }} className="w-full h-full" resizeMode="cover" />
         </View>
 
         {/* KULÜP BAŞLIĞI VE KISA ÖZET */}
-        <Text className="text-2xl font-bold text-white">{club.ad}</Text>
-        <Text className="text-slate-400 text-xs mt-1 mb-5">{club.aciklama}</Text>
+        <Text className="text-2xl font-bold text-slate-900 dark:text-white">{club.ad}</Text>
+        <Text className="text-slate-600 dark:text-slate-400 text-xs mt-1 mb-5">
+          {club.aciklama}
+        </Text>
 
         {loading ? (
           <ActivityIndicator color="#5C8FD9" className="mt-6" />
@@ -141,8 +143,10 @@ export default function ClubDetailScreen({ club, onBack, onManage }: ClubDetailS
               <Card className="mb-4 border border-indigo-500/40 bg-indigo-950/20">
                 <View className="flex-row justify-between items-center">
                   <View className="flex-1 mr-2">
-                    <Text className="text-white font-bold text-sm">Kulüp Yönetici Yetkisi</Text>
-                    <Text className="text-slate-400 text-xs mt-0.5">
+                    <Text className="text-slate-900 dark:text-white font-bold text-sm">
+                      Kulüp Yönetici Yetkisi
+                    </Text>
+                    <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
                       Başvuruları onaylayabilir, üyelere duyuru ve etkinlik yayınlayabilirsiniz.
                     </Text>
                   </View>
@@ -159,30 +163,36 @@ export default function ClubDetailScreen({ club, onBack, onManage }: ClubDetailS
 
             {/* 2. KULÜP HAKKINDA (DETAYLI AÇIKLAMA KARTI) */}
             <Card className="mb-4">
-              <Text className="text-white font-bold text-sm mb-2">Kulüp Hakkında</Text>
-              <Text className="text-slate-300 text-xs leading-5">{aciklamaMetni}</Text>
+              <Text className="text-slate-900 dark:text-white font-bold text-sm mb-2">
+                Kulüp Hakkında
+              </Text>
+              <Text className="text-slate-700 dark:text-slate-300 text-xs leading-5">
+                {aciklamaMetni}
+              </Text>
             </Card>
 
             {/* 3. KULÜP BİLGİLERİ VE ÜYELİK DURUMU */}
             <Card className="mb-4">
-              <Text className="text-white font-bold text-sm mb-3">Kulüp Bilgileri</Text>
-              <View className="flex-row justify-between py-2 border-b border-white/10">
-                <Text className="text-slate-400 text-xs">Durum</Text>
-                <Text className="text-emerald-400 font-bold text-xs">
+              <Text className="text-slate-900 dark:text-white font-bold text-sm mb-3">
+                Kulüp Bilgileri
+              </Text>
+              <View className="flex-row justify-between py-2 border-b border-slate-900/10 dark:border-white/10">
+                <Text className="text-slate-600 dark:text-slate-400 text-xs">Durum</Text>
+                <Text className="text-emerald-600 dark:text-emerald-400 font-bold text-xs">
                   {club.durum ? club.durum.toUpperCase() : "AKTİF"}
                 </Text>
               </View>
               <View className="flex-row justify-between py-2 mt-1">
-                <Text className="text-slate-400 text-xs">Üyelik Durumunuz</Text>
+                <Text className="text-slate-600 dark:text-slate-400 text-xs">Üyelik Durumunuz</Text>
                 <Text
                   className={`font-bold text-xs ${
                     isSystemAdmin
-                      ? "text-amber-400"
+                      ? "text-amber-600 dark:text-amber-400"
                       : membershipStatus === MEMBERSHIP_STATUS.ACTIVE
-                        ? "text-emerald-400"
+                        ? "text-emerald-600 dark:text-emerald-400"
                         : membershipStatus === MEMBERSHIP_STATUS.PENDING
-                          ? "text-amber-400"
-                          : "text-slate-400"
+                          ? "text-amber-600 dark:text-amber-400"
+                          : "text-slate-600 dark:text-slate-400"
                   }`}
                 >
                   {isSystemAdmin
@@ -201,10 +211,10 @@ export default function ClubDetailScreen({ club, onBack, onManage }: ClubDetailS
             {/* 4. BAŞVURU VEYA ÜYELİK DURUM KARTLARI */}
             {isSystemAdmin ? (
               <Card className="mb-4 border border-amber-500/30 bg-amber-950/20">
-                <Text className="text-amber-400 font-bold text-sm">
+                <Text className="text-amber-600 dark:text-amber-400 font-bold text-sm">
                   🛡️ Sistem Yöneticisi Hesabı
                 </Text>
-                <Text className="text-slate-300 text-xs mt-1 leading-5">
+                <Text className="text-slate-700 dark:text-slate-300 text-xs mt-1 leading-5">
                   Sistem yöneticileri genel denetim yetkisine sahip olduklarından kulüplere üye
                   olamazlar. Kulüp ayarlarını ve yetkilerini kulüpler listesindeki{" "}
                   <Text className="text-amber-300 font-semibold">Yönet</Text> butonundan
@@ -213,24 +223,30 @@ export default function ClubDetailScreen({ club, onBack, onManage }: ClubDetailS
               </Card>
             ) : membershipStatus === MEMBERSHIP_STATUS.ACTIVE ? (
               <Card className="mb-4 border border-emerald-500/30 bg-emerald-950/20">
-                <Text className="text-emerald-400 font-bold text-sm">✓ Aktif Kulüp Üyesisiniz</Text>
-                <Text className="text-slate-300 text-xs mt-1">
+                <Text className="text-emerald-600 dark:text-emerald-400 font-bold text-sm">
+                  ✓ Aktif Kulüp Üyesisiniz
+                </Text>
+                <Text className="text-slate-700 dark:text-slate-300 text-xs mt-1">
                   Bu kulübün özel duyurularını, etkinliklerini takip edebilir ve organizasyonlarda
                   rol alabilirsiniz.
                 </Text>
               </Card>
             ) : membershipStatus === MEMBERSHIP_STATUS.PENDING ? (
               <Card className="mb-4 border border-amber-500/30 bg-amber-950/20">
-                <Text className="text-amber-400 font-bold text-sm">⏳ Başvurunuz İnceleniyor</Text>
-                <Text className="text-slate-300 text-xs mt-1">
+                <Text className="text-amber-600 dark:text-amber-400 font-bold text-sm">
+                  ⏳ Başvurunuz İnceleniyor
+                </Text>
+                <Text className="text-slate-700 dark:text-slate-300 text-xs mt-1">
                   Kulübe katılma talebiniz ve ilettiğiniz mesaj kulüp yöneticisi tarafından
                   incelenmektedir.
                 </Text>
               </Card>
             ) : (
               <Card className="mb-4">
-                <Text className="text-white font-bold text-sm mb-1">Kulübe Katılma Başvurusu</Text>
-                <Text className="text-slate-400 text-xs mb-3">
+                <Text className="text-slate-900 dark:text-white font-bold text-sm mb-1">
+                  Kulübe Katılma Başvurusu
+                </Text>
+                <Text className="text-slate-600 dark:text-slate-400 text-xs mb-3">
                   Kulüp yöneticisine kendinizi tanıtan kısa bir motivasyon mesajı iletin.
                 </Text>
                 <TextInput
@@ -240,7 +256,7 @@ export default function ClubDetailScreen({ club, onBack, onManage }: ClubDetailS
                   placeholderTextColor="#8496B4"
                   multiline
                   numberOfLines={3}
-                  className="bg-slate-800 text-white rounded-xl p-3 text-xs border border-slate-700 mb-3"
+                  className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl p-3 text-xs border border-slate-300 dark:border-slate-700 mb-3"
                   textAlignVertical="top"
                 />
                 <Button

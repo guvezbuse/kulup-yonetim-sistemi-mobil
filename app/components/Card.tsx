@@ -9,7 +9,7 @@ interface CardProps extends ViewProps {
 export const Card: React.FC<CardProps> = ({ children, className = "", ...props }) => {
   return (
     <View
-      className={`bg-slate-800/80 border border-white/10 rounded-2xl p-5 shadow-sm ${className}`}
+      className={`bg-white/80 dark:bg-slate-800/80 border border-slate-900/10 dark:border-white/10 rounded-2xl p-5 shadow-sm ${className}`}
       {...props}
     >
       {children}

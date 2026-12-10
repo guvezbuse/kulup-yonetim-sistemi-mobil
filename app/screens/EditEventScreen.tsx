@@ -185,14 +185,14 @@ export default function EditEventScreen({
 
   if (loading) {
     return (
-      <View className="flex-1 bg-slate-900 justify-center items-center">
+      <View className="flex-1 bg-slate-50 dark:bg-slate-900 justify-center items-center">
         <ActivityIndicator size="large" color="#5C8FD9" />
       </View>
     );
   }
 
   return (
-    <View className="flex-1 bg-slate-900">
+    <View className="flex-1 bg-slate-50 dark:bg-slate-900">
       <ScrollView
         className="flex-1 px-4 py-4"
         contentContainerStyle={{ paddingBottom: 40 }}
@@ -203,7 +203,10 @@ export default function EditEventScreen({
       >
         <View className="flex-row items-center mb-6">
           <View className="w-9" />
-          <Text className="text-white font-bold text-lg text-center flex-1" numberOfLines={1}>
+          <Text
+            className="text-slate-900 dark:text-white font-bold text-lg text-center flex-1"
+            numberOfLines={1}
+          >
             Etkinliği Düzenle
           </Text>
           <TouchableOpacity
@@ -211,9 +214,9 @@ export default function EditEventScreen({
             activeOpacity={0.7}
             accessibilityRole="button"
             accessibilityLabel="Vazgeç"
-            className="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 items-center justify-center"
+            className="w-9 h-9 rounded-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 items-center justify-center"
           >
-            <Text className="text-slate-300 text-base font-bold">✕</Text>
+            <Text className="text-slate-700 dark:text-slate-300 text-base font-bold">✕</Text>
           </TouchableOpacity>
         </View>
 
@@ -221,7 +224,9 @@ export default function EditEventScreen({
           {/* Hedef Kitle — yalnızca sistem yöneticisi düzenlemesinde gösterilir */}
           {!clubMode && (
             <View>
-              <Text className="text-slate-300 text-xs font-semibold mb-2">Hedef Kitle</Text>
+              <Text className="text-slate-700 dark:text-slate-300 text-xs font-semibold mb-2">
+                Hedef Kitle
+              </Text>
               <View className="flex-row flex-wrap gap-2">
                 {audienceOptions.map((item) => {
                   const isSelected = hedefKitle === item.value;
@@ -236,7 +241,7 @@ export default function EditEventScreen({
                       className={`py-3 px-3 rounded-xl border items-center ${
                         isSelected
                           ? "bg-indigo-600 border-indigo-500"
-                          : "bg-slate-800 border-slate-700"
+                          : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700"
                       }`}
                       style={{ minWidth: "30%", flexGrow: 1 }}
                     >
@@ -258,7 +263,7 @@ export default function EditEventScreen({
               className={`flex-1 py-3 rounded-xl border items-center ${
                 status === EVENT_STATUS.PUBLISHED
                   ? "bg-emerald-600 border-emerald-500"
-                  : "bg-slate-800 border-slate-700"
+                  : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700"
               }`}
             >
               <Text className="text-white text-xs font-semibold">Yayınla</Text>
@@ -271,7 +276,7 @@ export default function EditEventScreen({
               className={`flex-1 py-3 rounded-xl border items-center ${
                 status === EVENT_STATUS.DRAFT
                   ? "bg-amber-600 border-amber-500"
-                  : "bg-slate-800 border-slate-700"
+                  : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700"
               }`}
             >
               <Text className="text-white text-xs font-semibold">Taslak</Text>
@@ -281,36 +286,42 @@ export default function EditEventScreen({
           {/* Başlık ve Konum */}
           <View className="flex-row gap-3">
             <View className="flex-1">
-              <Text className="text-slate-300 text-xs font-semibold mb-2">Başlık *</Text>
+              <Text className="text-slate-700 dark:text-slate-300 text-xs font-semibold mb-2">
+                Başlık *
+              </Text>
               <TextInput
                 value={baslik}
                 onChangeText={setBaslik}
                 placeholder="Etkinlik adı"
                 placeholderTextColor="#8496B4"
-                className="bg-slate-800 text-white px-3.5 py-3 rounded-xl border border-slate-700 text-sm"
+                className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3.5 py-3 rounded-xl border border-slate-300 dark:border-slate-700 text-sm"
               />
             </View>
             <View className="flex-1">
-              <Text className="text-slate-300 text-xs font-semibold mb-2">Konum *</Text>
+              <Text className="text-slate-700 dark:text-slate-300 text-xs font-semibold mb-2">
+                Konum *
+              </Text>
               <TextInput
                 value={konum}
                 onChangeText={setKonum}
                 placeholder="Salon A"
                 placeholderTextColor="#8496B4"
-                className="bg-slate-800 text-white px-3.5 py-3 rounded-xl border border-slate-700 text-sm"
+                className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3.5 py-3 rounded-xl border border-slate-300 dark:border-slate-700 text-sm"
               />
             </View>
           </View>
 
           {/* Açıklama */}
           <View>
-            <Text className="text-slate-300 text-xs font-semibold mb-2">Açıklama *</Text>
+            <Text className="text-slate-700 dark:text-slate-300 text-xs font-semibold mb-2">
+              Açıklama *
+            </Text>
             <TextInput
               value={aciklama}
               onChangeText={setAciklama}
               placeholder="Etkinlik detayları..."
               placeholderTextColor="#8496B4"
-              className="bg-slate-800 text-white px-3.5 py-3 rounded-xl border border-slate-700 text-sm h-28"
+              className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3.5 py-3 rounded-xl border border-slate-300 dark:border-slate-700 text-sm h-28"
               multiline
               textAlignVertical="top"
             />
@@ -319,7 +330,7 @@ export default function EditEventScreen({
           {/* Tarih ve Kontenjan */}
           <View className="flex-row gap-3">
             <View className="flex-[2]">
-              <Text className="text-slate-300 text-xs font-semibold mb-2">
+              <Text className="text-slate-700 dark:text-slate-300 text-xs font-semibold mb-2">
                 Tarih (GG.AA.YYYY SS:DD) *
               </Text>
               <TextInput
@@ -327,25 +338,27 @@ export default function EditEventScreen({
                 onChangeText={setTarihGirdi}
                 placeholder="15.11.2026 14:30"
                 placeholderTextColor="#8496B4"
-                className="bg-slate-800 text-white px-3.5 py-3 rounded-xl border border-slate-700 text-sm"
+                className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3.5 py-3 rounded-xl border border-slate-300 dark:border-slate-700 text-sm"
               />
             </View>
             <View className="flex-1">
-              <Text className="text-slate-300 text-xs font-semibold mb-2">Kontenjan</Text>
+              <Text className="text-slate-700 dark:text-slate-300 text-xs font-semibold mb-2">
+                Kontenjan
+              </Text>
               <TextInput
                 value={kontenjan}
                 onChangeText={setKontenjan}
                 keyboardType="numeric"
                 placeholder="Sınırsız"
                 placeholderTextColor="#8496B4"
-                className="bg-slate-800 text-white px-3.5 py-3 rounded-xl border border-slate-700 text-sm"
+                className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3.5 py-3 rounded-xl border border-slate-300 dark:border-slate-700 text-sm"
               />
             </View>
           </View>
 
           {/* Görsel URL */}
           <View>
-            <Text className="text-slate-300 text-xs font-semibold mb-2">
+            <Text className="text-slate-700 dark:text-slate-300 text-xs font-semibold mb-2">
               Görsel URL (Opsiyonel)
             </Text>
             <TextInput
@@ -353,7 +366,7 @@ export default function EditEventScreen({
               onChangeText={setGorselUrl}
               placeholder="https://..."
               placeholderTextColor="#8496B4"
-              className="bg-slate-800 text-white px-3.5 py-3 rounded-xl border border-slate-700 text-xs"
+              className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3.5 py-3 rounded-xl border border-slate-300 dark:border-slate-700 text-xs"
             />
           </View>
         </View>
@@ -368,7 +381,9 @@ export default function EditEventScreen({
           {saving ? (
             <ActivityIndicator color="#ffffff" size="small" />
           ) : (
-            <Text className="text-white font-bold text-sm">Değişiklikleri Kaydet</Text>
+            <Text className="text-slate-900 dark:text-white font-bold text-sm">
+              Değişiklikleri Kaydet
+            </Text>
           )}
         </TouchableOpacity>
       </ScrollView>

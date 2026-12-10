@@ -83,9 +83,12 @@ export default function EditClubInfoScreen({ clubId, clubName, onBack, onDataUpd
   };
 
   return (
-    <ScrollView className="flex-1 bg-slate-900 px-4 pt-4" showsVerticalScrollIndicator={false}>
+    <ScrollView
+      className="flex-1 bg-slate-50 dark:bg-slate-900 px-4 pt-4"
+      showsVerticalScrollIndicator={false}
+    >
       <View className="flex-row items-center justify-between mb-4">
-        <Text className="text-2xl font-bold text-white flex-1 mr-3">
+        <Text className="text-2xl font-bold text-slate-900 dark:text-white flex-1 mr-3">
           ⚙️ Kulüp Bilgilerini Düzenle
         </Text>
         <TouchableOpacity
@@ -93,9 +96,9 @@ export default function EditClubInfoScreen({ clubId, clubName, onBack, onDataUpd
           activeOpacity={0.7}
           accessibilityRole="button"
           accessibilityLabel="Vazgeç"
-          className="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 items-center justify-center"
+          className="w-9 h-9 rounded-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 items-center justify-center"
         >
-          <Text className="text-slate-300 text-base font-bold">✕</Text>
+          <Text className="text-slate-700 dark:text-slate-300 text-base font-bold">✕</Text>
         </TouchableOpacity>
       </View>
 
@@ -114,7 +117,7 @@ export default function EditClubInfoScreen({ clubId, clubName, onBack, onDataUpd
         />
 
         <View className="mb-3">
-          <Text className="text-slate-300 text-xs font-semibold mb-1">
+          <Text className="text-slate-700 dark:text-slate-300 text-xs font-semibold mb-1">
             Kulüp Hakkında (Detay Sayfası Metni)
           </Text>
           <TextInput
@@ -125,7 +128,7 @@ export default function EditClubInfoScreen({ clubId, clubName, onBack, onDataUpd
             multiline
             numberOfLines={4}
             textAlignVertical="top"
-            className="bg-slate-800 text-white rounded-xl p-3 text-xs border border-slate-700"
+            className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl p-3 text-xs border border-slate-300 dark:border-slate-700"
           />
         </View>
 
@@ -138,17 +141,19 @@ export default function EditClubInfoScreen({ clubId, clubName, onBack, onDataUpd
 
         {editGorselUrl ? (
           <View className="mb-4">
-            <Text className="text-slate-400 text-xs mb-2 font-semibold">
+            <Text className="text-slate-600 dark:text-slate-400 text-xs mb-2 font-semibold">
               Mevcut Görsel Önizlemesi:
             </Text>
-            <View className="w-full h-36 rounded-xl overflow-hidden border border-slate-700">
+            <View className="w-full h-36 rounded-xl overflow-hidden border border-slate-300 dark:border-slate-700">
               <Image source={{ uri: editGorselUrl }} className="w-full h-full" resizeMode="cover" />
             </View>
             <TouchableOpacity
               onPress={handleDeletePhoto}
-              className="bg-rose-950/60 border border-rose-600/60 py-2 rounded-xl items-center mt-2"
+              className="bg-rose-500/10 dark:bg-rose-950/60 border border-rose-600/60 py-2 rounded-xl items-center mt-2"
             >
-              <Text className="text-rose-400 text-xs font-bold">🗑 Fotoğrafı Kaldır / Sil</Text>
+              <Text className="text-rose-600 dark:text-rose-400 text-xs font-bold">
+                🗑 Fotoğrafı Kaldır / Sil
+              </Text>
             </TouchableOpacity>
           </View>
         ) : null}

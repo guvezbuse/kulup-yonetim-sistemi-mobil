@@ -205,38 +205,42 @@ export default function EventsScreen({
 
     let badgeText = "Genel Etkinlik";
     let badgeBg = "bg-indigo-500/20";
-    let badgeTextClr = "text-indigo-400";
+    let badgeTextClr = "text-indigo-600 dark:text-indigo-400";
 
     if (item.hedef_kitle === TARGET_AUDIENCE.ALL_ADMINS) {
       badgeText = "Admin Özel";
       badgeBg = "bg-rose-500/20";
-      badgeTextClr = "text-rose-400";
+      badgeTextClr = "text-rose-600 dark:text-rose-400";
     } else if (item.hedef_kitle === TARGET_AUDIENCE.ALL_MANAGERS) {
       badgeText = "Kulüp Yöneticileri";
       badgeBg = "bg-indigo-500/20";
-      badgeTextClr = "text-indigo-400";
+      badgeTextClr = "text-indigo-600 dark:text-indigo-400";
     } else if (isClubEvent) {
       badgeText = item.club_ad || "Kulüp Etkinliği";
       badgeBg = "bg-amber-500/20";
-      badgeTextClr = "text-amber-400";
+      badgeTextClr = "text-amber-600 dark:text-amber-400";
     }
 
     return (
       <View
         className={`p-4 rounded-xl mb-3 border ${
-          isFocused ? "bg-indigo-500/10 border-indigo-400" : "bg-slate-800 border-slate-700"
+          isFocused
+            ? "bg-indigo-500/10 border-indigo-400"
+            : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700"
         }`}
       >
         {isFocused && (
           <View className="self-start px-2 py-0.5 rounded bg-indigo-500/20 border border-indigo-400/40 mb-2">
-            <Text className="text-indigo-300 text-[10px] font-bold">🔔 Bildirimden açıldı</Text>
+            <Text className="text-indigo-700 dark:text-indigo-300 text-[10px] font-bold">
+              🔔 Bildirimden açıldı
+            </Text>
           </View>
         )}
 
         {!!item.gorselUrl && (
           <Image
             source={{ uri: item.gorselUrl }}
-            className="w-full h-40 rounded-lg mb-3 bg-slate-700"
+            className="w-full h-40 rounded-lg mb-3 bg-slate-200 dark:bg-slate-700"
             resizeMode="cover"
           />
         )}
@@ -248,14 +252,14 @@ export default function EventsScreen({
                 <Text className={`text-xs font-semibold ${badgeTextClr}`}>{badgeText}</Text>
               </View>
             </View>
-            <Text className="text-white font-bold text-lg">{item.baslik}</Text>
+            <Text className="text-slate-900 dark:text-white font-bold text-lg">{item.baslik}</Text>
           </View>
 
           {isAdmin && (
             <View className="flex-row items-center gap-2">
               <TouchableOpacity
                 onPress={() => navigation?.navigate("EditEventScreen", { eventId: item.id })}
-                className="p-2 bg-slate-700 rounded-lg active:opacity-80"
+                className="p-2 bg-slate-200 dark:bg-slate-700 rounded-lg active:opacity-80"
               >
                 <Text className="text-xs">✏️</Text>
               </TouchableOpacity>
@@ -270,15 +274,19 @@ export default function EventsScreen({
           )}
         </View>
 
-        {!!item.aciklama && <Text className="text-slate-300 text-sm mb-3">{item.aciklama}</Text>}
+        {!!item.aciklama && (
+          <Text className="text-slate-700 dark:text-slate-300 text-sm mb-3">{item.aciklama}</Text>
+        )}
 
-        <View className="flex-row items-end justify-between border-t border-slate-700/60 pt-3 mt-1">
+        <View className="flex-row items-end justify-between border-t border-slate-300/60 dark:border-slate-700/60 pt-3 mt-1">
           <View className="flex-1 mr-2">
-            <Text className="text-slate-400 text-xs">📅 {formatEventDate(item.tarih)}</Text>
-            <Text className="text-slate-400 text-xs mt-0.5">
+            <Text className="text-slate-600 dark:text-slate-400 text-xs">
+              📅 {formatEventDate(item.tarih)}
+            </Text>
+            <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
               📍 {item.konum || "Konum belirtilmedi"}
             </Text>
-            <Text className="text-indigo-300 font-medium text-xs mt-1">
+            <Text className="text-indigo-700 dark:text-indigo-300 font-medium text-xs mt-1">
               👥 Katılımcı: {participants.length}{" "}
               {kontenjan !== null ? `/ ${kontenjan}` : "(Sınırsız)"}
             </Text>
@@ -290,10 +298,18 @@ export default function EventsScreen({
                 onPress={() => handleRSVP(item)}
                 disabled={isFull && !isAttending}
                 className={`px-4 py-2 rounded-lg ${
-                  isAttending ? "bg-emerald-600" : isFull ? "bg-slate-700" : "bg-indigo-600"
+                  isAttending
+                    ? "bg-emerald-600"
+                    : isFull
+                      ? "bg-slate-200 dark:bg-slate-700"
+                      : "bg-indigo-600"
                 }`}
               >
-                <Text className="text-xs font-bold text-white">
+                <Text
+                  className={`text-xs font-bold ${
+                    isFull && !isAttending ? "text-slate-700 dark:text-white" : "text-white"
+                  }`}
+                >
                   {isAttending ? "Katıldınız ✓" : isFull ? "Kontenjan Dolu" : "Etkinliğe Katıl"}
                 </Text>
               </TouchableOpacity>
@@ -311,7 +327,9 @@ export default function EventsScreen({
                   }
                   className="px-4 py-2 rounded-lg bg-emerald-500/15 border border-emerald-500/30"
                 >
-                  <Text className="text-emerald-400 text-xs font-bold">📷 Yoklama Al</Text>
+                  <Text className="text-emerald-600 dark:text-emerald-400 text-xs font-bold">
+                    📷 Yoklama Al
+                  </Text>
                 </TouchableOpacity>
               )}
           </View>
@@ -319,7 +337,7 @@ export default function EventsScreen({
 
         {!!item.createdAt && (
           <View className="items-end mt-2">
-            <Text className="text-slate-500 text-[10px]">
+            <Text className="text-slate-600 dark:text-slate-500 text-[10px]">
               Oluşturuldu: {formatShortDateTime(item.createdAt)}
             </Text>
           </View>
@@ -329,15 +347,17 @@ export default function EventsScreen({
   };
 
   return (
-    <View className="flex-1 bg-slate-900 p-4">
+    <View className="flex-1 bg-slate-50 dark:bg-slate-900 p-4">
       {isAdmin ? (
         <View className="flex-row items-center gap-3 mb-4">
           <TouchableOpacity
             onPress={() => navigation?.navigate("Drafts")}
             activeOpacity={0.7}
-            className="flex-1 bg-slate-800 border border-slate-700 py-3.5 rounded-xl items-center justify-center"
+            className="flex-1 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 py-3.5 rounded-xl items-center justify-center"
           >
-            <Text className="text-slate-200 font-bold text-xs">📋 Taslaklar</Text>
+            <Text className="text-slate-800 dark:text-slate-200 font-bold text-xs">
+              📋 Taslaklar
+            </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -350,14 +370,14 @@ export default function EventsScreen({
         </View>
       ) : (
         <View className="mb-4">
-          <Text className="text-2xl font-bold text-white">Etkinlikler</Text>
-          <Text className="text-slate-400 text-xs mt-0.5">
+          <Text className="text-2xl font-bold text-slate-900 dark:text-white">Etkinlikler</Text>
+          <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
             Kulüp etkinliklerini keşfedin ve katılım sağlayın
           </Text>
         </View>
       )}
 
-      <View className="flex-row bg-slate-800 p-1 rounded-xl mb-4">
+      <View className="flex-row bg-white dark:bg-slate-800 p-1 rounded-xl mb-4">
         <TouchableOpacity
           onPress={() => setTab("upcoming")}
           className={`flex-1 py-2.5 rounded-lg items-center ${
@@ -366,7 +386,7 @@ export default function EventsScreen({
         >
           <Text
             className={`font-semibold text-xs ${
-              tab === "upcoming" ? "text-white" : "text-slate-400"
+              tab === "upcoming" ? "text-white" : "text-slate-600 dark:text-slate-400"
             }`}
           >
             Yaklaşan Etkinlikler
@@ -380,7 +400,7 @@ export default function EventsScreen({
           }`}
         >
           <Text
-            className={`font-semibold text-xs ${tab === "past" ? "text-white" : "text-slate-400"}`}
+            className={`font-semibold text-xs ${tab === "past" ? "text-white" : "text-slate-600 dark:text-slate-400"}`}
           >
             Etkinlik Geçmişi
           </Text>
@@ -418,10 +438,10 @@ export default function EventsScreen({
           ListEmptyComponent={
             <View className="items-center justify-center py-16">
               <Text className="text-4xl mb-3">📅</Text>
-              <Text className="text-white font-bold text-base">
+              <Text className="text-slate-900 dark:text-white font-bold text-base">
                 {tab === "upcoming" ? "Yaklaşan etkinlik yok" : "Geçmiş etkinlik yok"}
               </Text>
-              <Text className="text-slate-400 text-xs text-center mt-1">
+              <Text className="text-slate-600 dark:text-slate-400 text-xs text-center mt-1">
                 {tab === "upcoming"
                   ? "Yeni etkinlikler yayınlandığında burada görünecek."
                   : "Katıldığınız etkinlikler burada listelenecek."}

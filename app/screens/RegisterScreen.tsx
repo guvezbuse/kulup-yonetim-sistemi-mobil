@@ -73,15 +73,19 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-slate-900 px-6 justify-center">
+    <SafeAreaView className="flex-1 bg-slate-50 dark:bg-slate-900 px-6 justify-center">
       <ScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="always"
         contentContainerStyle={{ paddingVertical: 20 }}
       >
         <View className="mb-6 items-center">
-          <Text className="text-3xl font-extrabold text-white tracking-tight">Kayıt Ol</Text>
-          <Text className="text-slate-400 text-sm mt-1">Yeni bir hesap oluşturun</Text>
+          <Text className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            Kayıt Ol
+          </Text>
+          <Text className="text-slate-600 dark:text-slate-400 text-sm mt-1">
+            Yeni bir hesap oluşturun
+          </Text>
         </View>
 
         <Card>
@@ -114,12 +118,16 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
         </Card>
 
         <View className="flex-row justify-center mt-6 py-2">
-          <Text className="text-slate-400 text-sm">Zaten hesabınız var mı? </Text>
+          <Text className="text-slate-600 dark:text-slate-400 text-sm">
+            Zaten hesabınız var mı?{" "}
+          </Text>
           <TouchableOpacity
             onPress={handleGoToLogin}
             hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
           >
-            <Text className="text-indigo-400 font-semibold text-sm">Giriş Yap</Text>
+            <Text className="text-indigo-600 dark:text-indigo-400 font-semibold text-sm">
+              Giriş Yap
+            </Text>
           </TouchableOpacity>
         </View>
       </ScrollView>

@@ -39,15 +39,15 @@ interface ScanFeedback {
 const FEEDBACK_STYLES = {
   success: {
     container: "bg-emerald-500/10 border-emerald-500/35",
-    title: "text-emerald-400",
+    title: "text-emerald-600 dark:text-emerald-400",
   },
   warning: {
     container: "bg-amber-500/10 border-amber-500/35",
-    title: "text-amber-400",
+    title: "text-amber-600 dark:text-amber-400",
   },
   error: {
     container: "bg-rose-500/10 border-rose-500/35",
-    title: "text-rose-400",
+    title: "text-rose-600 dark:text-rose-400",
   },
 };
 
@@ -345,11 +345,13 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
 
   if (!eventId) {
     return (
-      <View className="flex-1 bg-slate-900 p-4">
+      <View className="flex-1 bg-slate-50 dark:bg-slate-900 p-4">
         <View className="flex-1 items-center justify-center">
           <Text className="text-4xl mb-3">⚠️</Text>
-          <Text className="text-white font-bold text-lg">Etkinlik Bulunamadı</Text>
-          <Text className="text-slate-400 text-xs text-center mt-1">
+          <Text className="text-slate-900 dark:text-white font-bold text-lg">
+            Etkinlik Bulunamadı
+          </Text>
+          <Text className="text-slate-600 dark:text-slate-400 text-xs text-center mt-1">
             Yoklama almak için etkinlikler ekranından bir etkinlik seçin.
           </Text>
         </View>
@@ -359,20 +361,22 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
 
   if (authorized === null) {
     return (
-      <View className="flex-1 bg-slate-900 items-center justify-center">
+      <View className="flex-1 bg-slate-50 dark:bg-slate-900 items-center justify-center">
         <ActivityIndicator size="large" color="#5C8FD9" />
-        <Text className="text-slate-400 text-xs mt-3">Yetki kontrol ediliyor...</Text>
+        <Text className="text-slate-600 dark:text-slate-400 text-xs mt-3">
+          Yetki kontrol ediliyor...
+        </Text>
       </View>
     );
   }
 
   if (!authorized) {
     return (
-      <View className="flex-1 bg-slate-900 p-4">
+      <View className="flex-1 bg-slate-50 dark:bg-slate-900 p-4">
         <View className="flex-1 items-center justify-center">
           <Text className="text-4xl mb-3">🔒</Text>
-          <Text className="text-white font-bold text-lg">Yetkisiz Erişim</Text>
-          <Text className="text-slate-400 text-xs text-center mt-1">
+          <Text className="text-slate-900 dark:text-white font-bold text-lg">Yetkisiz Erişim</Text>
+          <Text className="text-slate-600 dark:text-slate-400 text-xs text-center mt-1">
             Yoklama almak yalnızca etkinliğin bağlı olduğu kulübün aktif yöneticilerine açıktır.
           </Text>
         </View>
@@ -382,20 +386,24 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
 
   if (!permission) {
     return (
-      <View className="flex-1 bg-slate-900 items-center justify-center">
+      <View className="flex-1 bg-slate-50 dark:bg-slate-900 items-center justify-center">
         <ActivityIndicator size="large" color="#5C8FD9" />
-        <Text className="text-slate-400 text-xs mt-3">Kamera hazırlanıyor...</Text>
+        <Text className="text-slate-600 dark:text-slate-400 text-xs mt-3">
+          Kamera hazırlanıyor...
+        </Text>
       </View>
     );
   }
 
   if (!permission.granted) {
     return (
-      <View className="flex-1 bg-slate-900 p-4">
+      <View className="flex-1 bg-slate-50 dark:bg-slate-900 p-4">
         <View className="flex-1 items-center justify-center px-6">
           <Text className="text-4xl mb-3">📷</Text>
-          <Text className="text-white font-bold text-lg text-center">Kamera İzni Gerekli</Text>
-          <Text className="text-slate-400 text-xs text-center mt-2 leading-5">
+          <Text className="text-slate-900 dark:text-white font-bold text-lg text-center">
+            Kamera İzni Gerekli
+          </Text>
+          <Text className="text-slate-600 dark:text-slate-400 text-xs text-center mt-2 leading-5">
             Üyelerin QR kodlarını okutabilmek için kamera erişimine izin vermeniz gerekiyor.
           </Text>
           <TouchableOpacity
@@ -420,55 +428,63 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
 
   return (
     <ScrollView
-      className="flex-1 bg-slate-900"
+      className="flex-1 bg-slate-50 dark:bg-slate-900"
       contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
       showsVerticalScrollIndicator={false}
     >
-      <Text className="text-2xl font-bold text-white">Yoklama Al</Text>
-      <Text className="text-slate-400 text-xs mt-1 mb-4" numberOfLines={2}>
+      <Text className="text-2xl font-bold text-slate-900 dark:text-white">Yoklama Al</Text>
+      <Text className="text-slate-600 dark:text-slate-400 text-xs mt-1 mb-4" numberOfLines={2}>
         {eventTitle}
       </Text>
 
-      <View className="bg-slate-800/70 border border-slate-700 rounded-2xl p-4 mb-4">
+      <View className="bg-white/70 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-700 rounded-2xl p-4 mb-4">
         <View className="flex-row items-center justify-between">
-          <Text className="text-white font-bold text-sm">Katılım Özeti</Text>
-          <Text className="text-slate-400 text-[11px]">
+          <Text className="text-slate-900 dark:text-white font-bold text-sm">Katılım Özeti</Text>
+          <Text className="text-slate-600 dark:text-slate-400 text-[11px]">
             Kontenjan: {roster?.kontenjan ?? "Sınırsız"}
           </Text>
         </View>
 
         <View className="flex-row mt-3">
           <View className="flex-1 items-center">
-            <Text className="text-indigo-300 text-lg font-bold">{roster?.kayitliSayisi ?? 0}</Text>
-            <Text className="text-slate-500 text-[10px]">Katılım Listesi</Text>
+            <Text className="text-indigo-700 dark:text-indigo-300 text-lg font-bold">
+              {roster?.kayitliSayisi ?? 0}
+            </Text>
+            <Text className="text-slate-600 dark:text-slate-500 text-[10px]">Katılım Listesi</Text>
           </View>
           <View className="flex-1 items-center">
-            <Text className="text-emerald-400 text-lg font-bold">{roster?.gelenSayisi ?? 0}</Text>
-            <Text className="text-slate-500 text-[10px]">Gelen</Text>
+            <Text className="text-emerald-600 dark:text-emerald-400 text-lg font-bold">
+              {roster?.gelenSayisi ?? 0}
+            </Text>
+            <Text className="text-slate-600 dark:text-slate-500 text-[10px]">Gelen</Text>
           </View>
           <View className="flex-1 items-center">
-            <Text className="text-amber-400 text-lg font-bold">{roster?.gelmeyenSayisi ?? 0}</Text>
-            <Text className="text-slate-500 text-[10px]">Gelmedi</Text>
+            <Text className="text-amber-600 dark:text-amber-400 text-lg font-bold">
+              {roster?.gelmeyenSayisi ?? 0}
+            </Text>
+            <Text className="text-slate-600 dark:text-slate-500 text-[10px]">Gelmedi</Text>
           </View>
         </View>
 
-        <View className="h-1.5 bg-slate-700 rounded-full mt-3 overflow-hidden">
+        <View className="h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mt-3 overflow-hidden">
           <View
             style={{ width: `${katilimOrani}%` }}
             className="h-full bg-emerald-500 rounded-full"
           />
         </View>
         <View className="flex-row items-center justify-between mt-1.5">
-          <Text className="text-slate-500 text-[10px]">Katılım oranı %{katilimOrani}</Text>
+          <Text className="text-slate-600 dark:text-slate-500 text-[10px]">
+            Katılım oranı %{katilimOrani}
+          </Text>
           {(roster?.kayitsizGelenSayisi ?? 0) > 0 && (
-            <Text className="text-amber-400 text-[10px]">
+            <Text className="text-amber-600 dark:text-amber-400 text-[10px]">
               +{roster?.kayitsizGelenSayisi} kayıt dışı katılım
             </Text>
           )}
         </View>
       </View>
 
-      <View className="rounded-2xl overflow-hidden border border-slate-700 bg-black mb-4">
+      <View className="rounded-2xl overflow-hidden border border-slate-300 dark:border-slate-700 bg-black mb-4">
         <View
           style={{ height: CAMERA_HEIGHT }}
           onLayout={(event) => setCameraSize(event.nativeEvent.layout)}
@@ -525,28 +541,38 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
         <View className={`border rounded-2xl p-4 mb-4 ${feedbackStyle.container}`}>
           <Text className={`font-bold text-sm ${feedbackStyle.title}`}>{feedback.title}</Text>
           {feedback.person && (
-            <Text className="text-white text-base font-semibold mt-1">{feedback.person}</Text>
+            <Text className="text-slate-900 dark:text-white text-base font-semibold mt-1">
+              {feedback.person}
+            </Text>
           )}
-          <Text className="text-slate-300 text-xs mt-1 leading-4">{feedback.message}</Text>
+          <Text className="text-slate-700 dark:text-slate-300 text-xs mt-1 leading-4">
+            {feedback.message}
+          </Text>
 
           <TouchableOpacity
             onPress={startNewScan}
-            className="bg-slate-800 border border-slate-600 py-2.5 rounded-xl items-center mt-3"
+            className="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 py-2.5 rounded-xl items-center mt-3"
           >
-            <Text className="text-slate-100 text-xs font-bold">Yeni QR Tara</Text>
+            <Text className="text-slate-900 dark:text-slate-100 text-xs font-bold">
+              Yeni QR Tara
+            </Text>
           </TouchableOpacity>
         </View>
       )}
 
-      <View className="bg-slate-800/70 border border-slate-700 rounded-2xl p-4">
+      <View className="bg-white/70 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-700 rounded-2xl p-4">
         <View className="flex-row items-center justify-between mb-3">
-          <Text className="text-white font-bold text-sm">Katılım Listesi</Text>
+          <Text className="text-slate-900 dark:text-white font-bold text-sm">Katılım Listesi</Text>
           <View className="flex-row items-center gap-3">
             <TouchableOpacity onPress={handleShareList} disabled={!roster}>
-              <Text className="text-indigo-400 text-[11px] font-semibold">Paylaş</Text>
+              <Text className="text-indigo-600 dark:text-indigo-400 text-[11px] font-semibold">
+                Paylaş
+              </Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={loadRoster}>
-              <Text className="text-indigo-400 text-[11px] font-semibold">Yenile</Text>
+              <Text className="text-indigo-600 dark:text-indigo-400 text-[11px] font-semibold">
+                Yenile
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -573,13 +599,15 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
                 className={`flex-1 items-center justify-center px-1 py-1.5 rounded-full border ${
                   active
                     ? "bg-indigo-500/20 border-indigo-500/60"
-                    : "bg-slate-900/60 border-slate-700"
+                    : "bg-slate-100/60 dark:bg-slate-900/60 border-slate-300 dark:border-slate-700"
                 }`}
               >
                 <Text
                   numberOfLines={1}
                   className={`text-[10px] font-semibold ${
-                    active ? "text-indigo-300" : "text-slate-400"
+                    active
+                      ? "text-indigo-700 dark:text-indigo-300"
+                      : "text-slate-600 dark:text-slate-400"
                   }`}
                 >
                   {item.label} ({count})
@@ -592,7 +620,7 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
         {loadingRoster ? (
           <ActivityIndicator color="#5C8FD9" className="my-4" />
         ) : filteredEntries.length === 0 ? (
-          <Text className="text-slate-500 text-xs text-center py-4">
+          <Text className="text-slate-600 dark:text-slate-500 text-xs text-center py-4">
             {roster && roster.entries.length === 0
               ? "Bu etkinlik için katılım listesi ve yoklama kaydı yok."
               : "Bu filtreye uyan kayıt yok."}
@@ -601,13 +629,16 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
           filteredEntries.map((entry) => (
             <View
               key={entry.user_id}
-              className="flex-row items-center justify-between py-2.5 border-b border-slate-700/50 last:border-b-0"
+              className="flex-row items-center justify-between py-2.5 border-b border-slate-300/50 dark:border-slate-700/50 last:border-b-0"
             >
               <View className="flex-1 mr-2">
-                <Text className="text-slate-200 text-xs font-semibold" numberOfLines={1}>
+                <Text
+                  className="text-slate-800 dark:text-slate-200 text-xs font-semibold"
+                  numberOfLines={1}
+                >
                   {entry.ad}
                 </Text>
-                <Text className="text-slate-500 text-[10px]" numberOfLines={1}>
+                <Text className="text-slate-600 dark:text-slate-500 text-[10px]" numberOfLines={1}>
                   {entry.email}
                 </Text>
               </View>
@@ -615,18 +646,22 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
                 <View className="items-end">
                   <Text
                     className={`text-[10px] font-bold ${
-                      entry.kayitli ? "text-emerald-400" : "text-amber-400"
+                      entry.kayitli
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : "text-amber-600 dark:text-amber-400"
                     }`}
                   >
                     {entry.kayitli ? "✅ Geldi" : "➕ Kayıtsız"}
                   </Text>
-                  <Text className="text-slate-500 text-[10px]">
+                  <Text className="text-slate-600 dark:text-slate-500 text-[10px]">
                     {formatShortDateTime(entry.zaman_damgasi)}
                   </Text>
                 </View>
               ) : (
                 <View className="flex-row items-center gap-2">
-                  <Text className="text-amber-400 text-[10px] font-bold">⏳ Gelmedi</Text>
+                  <Text className="text-amber-600 dark:text-amber-400 text-[10px] font-bold">
+                    ⏳ Gelmedi
+                  </Text>
                   <TouchableOpacity
                     onPress={() => confirmManualCheckIn(entry)}
                     disabled={processing}
@@ -634,13 +669,15 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
                     accessibilityLabel={`${entry.ad} için manuel yoklama`}
                     className={`px-2 py-1 rounded-lg border ${
                       processing
-                        ? "bg-slate-800 border-slate-700"
+                        ? "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700"
                         : "bg-indigo-500/20 border-indigo-500/50"
                     }`}
                   >
                     <Text
                       className={`text-[10px] font-bold ${
-                        processing ? "text-slate-500" : "text-indigo-300"
+                        processing
+                          ? "text-slate-600 dark:text-slate-500"
+                          : "text-indigo-700 dark:text-indigo-300"
                       }`}
                     >
                       Yoklama
@@ -662,7 +699,9 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
         }
         className="items-center py-3 mt-2"
       >
-        <Text className="text-slate-500 text-[11px]">ℹ️ Yoklama nasıl çalışır?</Text>
+        <Text className="text-slate-600 dark:text-slate-500 text-[11px]">
+          ℹ️ Yoklama nasıl çalışır?
+        </Text>
       </TouchableOpacity>
     </ScrollView>
   );

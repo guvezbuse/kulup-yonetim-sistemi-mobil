@@ -59,29 +59,38 @@ export default function ManageUsersScreen({ onBack }: Props) {
   };
 
   return (
-    <ScrollView className="flex-1 bg-slate-900 px-4 pt-4" showsVerticalScrollIndicator={false}>
-      <Text className="text-2xl font-bold text-white mb-2">👥 Kullanıcı Yönetimi</Text>
-      <Text className="text-slate-400 text-xs mb-6">
+    <ScrollView
+      className="flex-1 bg-slate-50 dark:bg-slate-900 px-4 pt-4"
+      showsVerticalScrollIndicator={false}
+    >
+      <Text className="text-2xl font-bold text-slate-900 dark:text-white mb-2">
+        👥 Kullanıcı Yönetimi
+      </Text>
+      <Text className="text-slate-600 dark:text-slate-400 text-xs mb-6">
         Sistemde kayıtlı tüm kullanıcıları ve yetkilerini buradan listeleyebilirsiniz.
       </Text>
 
-      <Text className="text-base font-bold text-white mb-3">
+      <Text className="text-base font-bold text-slate-900 dark:text-white mb-3">
         Kayıtlı Kullanıcılar ({users.length})
       </Text>
 
       {loading ? (
         <ActivityIndicator color="#5C8FD9" className="my-6" />
       ) : users.length === 0 ? (
-        <Text className="text-slate-400 text-xs text-center my-4">Kullanıcı bulunamadı.</Text>
+        <Text className="text-slate-600 dark:text-slate-400 text-xs text-center my-4">
+          Kullanıcı bulunamadı.
+        </Text>
       ) : (
         users.map((item) => (
-          <Card key={item.uid} className="mb-3 border border-slate-700/60">
+          <Card key={item.uid} className="mb-3 border border-slate-300/60 dark:border-slate-700/60">
             <View className="flex-row justify-between items-center">
               <View className="flex-1 mr-2">
-                <Text className="text-white font-bold text-sm">
+                <Text className="text-slate-900 dark:text-white font-bold text-sm">
                   {item.ad ? `${item.ad} ${item.soyad || ""}` : "İsimsiz Kullanıcı"}
                 </Text>
-                <Text className="text-slate-400 text-xs mt-0.5">{item.email || "E-posta yok"}</Text>
+                <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
+                  {item.email || "E-posta yok"}
+                </Text>
               </View>
 
               <TouchableOpacity
@@ -89,12 +98,14 @@ export default function ManageUsersScreen({ onBack }: Props) {
                 className={`px-3 py-1.5 rounded-lg border ${
                   item.is_admin
                     ? "bg-amber-500/20 border-amber-500/40"
-                    : "bg-slate-800 border-slate-700"
+                    : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700"
                 }`}
               >
                 <Text
                   className={`text-xs font-bold ${
-                    item.is_admin ? "text-amber-400" : "text-slate-400"
+                    item.is_admin
+                      ? "text-amber-600 dark:text-amber-400"
+                      : "text-slate-600 dark:text-slate-400"
                   }`}
                 >
                   {item.is_admin ? "👑 Admin" : "👤 Üye"}

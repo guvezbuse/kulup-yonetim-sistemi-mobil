@@ -116,12 +116,14 @@ export default function ClubAnnounceManageScreen({
   };
 
   return (
-    <View className="flex-1 bg-slate-900 px-4 pt-4">
+    <View className="flex-1 bg-slate-50 dark:bg-slate-900 px-4 pt-4">
       {/* ÜST BAR VE YENİ DUYURU BUTONU */}
       <View className="flex-row items-center justify-between mb-4">
         <View>
-          <Text className="text-xl font-bold text-white">Kulüp Duyuruları</Text>
-          <Text className="text-slate-400 text-xs mt-0.5">{clubName} duyurularını yönetin</Text>
+          <Text className="text-xl font-bold text-slate-900 dark:text-white">Kulüp Duyuruları</Text>
+          <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
+            {clubName} duyurularını yönetin
+          </Text>
         </View>
 
         {!isAdminView && (
@@ -137,8 +139,10 @@ export default function ClubAnnounceManageScreen({
 
       {isAdminView && (
         <View className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 mb-3">
-          <Text className="text-amber-400 text-[11px] font-bold">🛡️ Salt Görüntüleme</Text>
-          <Text className="text-slate-400 text-[11px] mt-1 leading-4">
+          <Text className="text-amber-600 dark:text-amber-400 text-[11px] font-bold">
+            🛡️ Salt Görüntüleme
+          </Text>
+          <Text className="text-slate-600 dark:text-slate-400 text-[11px] mt-1 leading-4">
             Sistem yöneticisi olarak kulüp duyurusu oluşturamaz, düzenleyemez veya silemezsiniz.
           </Text>
         </View>
@@ -149,7 +153,9 @@ export default function ClubAnnounceManageScreen({
         <ActivityIndicator color="#5C8FD9" size="large" className="mt-8" />
       ) : announcements.length === 0 ? (
         <View className="flex-1 justify-center items-center">
-          <Text className="text-slate-400 text-sm">Bu kulübe ait henüz duyuru yayınlanmamış.</Text>
+          <Text className="text-slate-600 dark:text-slate-400 text-sm">
+            Bu kulübe ait henüz duyuru yayınlanmamış.
+          </Text>
         </View>
       ) : (
         <FlatList
@@ -168,14 +174,16 @@ export default function ClubAnnounceManageScreen({
             />
           }
           renderItem={({ item }) => (
-            <View className="p-4 rounded-xl mb-3 border bg-slate-800 border-slate-700/60">
+            <View className="p-4 rounded-xl mb-3 border bg-white dark:bg-slate-800 border-slate-300/60 dark:border-slate-700/60">
               <View className="flex-row justify-between items-start mb-1.5">
-                <Text className="text-white font-bold text-base flex-1 mr-2">{item.baslik}</Text>
+                <Text className="text-slate-900 dark:text-white font-bold text-base flex-1 mr-2">
+                  {item.baslik}
+                </Text>
 
                 <View className="flex-row items-center gap-2">
                   {/* KULÜP ETİKETİ */}
                   <View className="bg-indigo-500/20 px-2 py-0.5 rounded border border-indigo-500/30">
-                    <Text className="text-indigo-300 text-[10px] font-bold">
+                    <Text className="text-indigo-700 dark:text-indigo-300 text-[10px] font-bold">
                       {item.club_ad || clubName}
                     </Text>
                   </View>
@@ -204,29 +212,37 @@ export default function ClubAnnounceManageScreen({
               {item.gorselUrl && (
                 <Image
                   source={{ uri: item.gorselUrl }}
-                  className="w-full h-32 rounded-xl bg-slate-700 mt-2"
+                  className="w-full h-32 rounded-xl bg-slate-200 dark:bg-slate-700 mt-2"
                   resizeMode="cover"
                 />
               )}
 
-              <LinkifiedText text={item.icerik} className="text-slate-300 text-xs leading-5 mt-1" />
+              <LinkifiedText
+                text={item.icerik}
+                className="text-slate-700 dark:text-slate-300 text-xs leading-5 mt-1"
+              />
 
               {item.dosyaUrl && (
                 <TouchableOpacity
                   onPress={() => openPdf(item.dosyaUrl as string)}
                   activeOpacity={0.8}
-                  className="flex-row items-center bg-slate-700/40 border border-slate-600 rounded-lg px-3 py-2 mt-2"
+                  className="flex-row items-center bg-slate-200/40 dark:bg-slate-700/40 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 mt-2"
                 >
                   <Text className="text-base mr-2">📄</Text>
-                  <Text className="text-slate-200 text-[11px] flex-1 mr-2" numberOfLines={1}>
+                  <Text
+                    className="text-slate-800 dark:text-slate-200 text-[11px] flex-1 mr-2"
+                    numberOfLines={1}
+                  >
                     {item.dosya_ad || "Duyuru dosyası (PDF)"}
                   </Text>
-                  <Text className="text-indigo-300 text-[11px] font-bold">Aç →</Text>
+                  <Text className="text-indigo-700 dark:text-indigo-300 text-[11px] font-bold">
+                    Aç →
+                  </Text>
                 </TouchableOpacity>
               )}
 
               {item.tarih && (
-                <Text className="text-slate-500 text-[10px] mt-2 text-right">
+                <Text className="text-slate-600 dark:text-slate-500 text-[10px] mt-2 text-right">
                   {formatDate(item.tarih)}
                 </Text>
               )}

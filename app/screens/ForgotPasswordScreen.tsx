@@ -55,15 +55,17 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : "height"}
-      className="flex-1 bg-slate-900 justify-center px-4"
+      className="flex-1 bg-slate-50 dark:bg-slate-900 justify-center px-4"
     >
       <ScrollView
         contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}
         keyboardShouldPersistTaps="handled"
       >
-        <Card className="p-6 bg-slate-800/90 border border-slate-700">
-          <Text className="text-white text-2xl font-bold text-center mb-1">Şifremi Unuttum</Text>
-          <Text className="text-slate-400 text-sm text-center mb-6">
+        <Card className="p-6 bg-white/90 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700">
+          <Text className="text-slate-900 dark:text-white text-2xl font-bold text-center mb-1">
+            Şifremi Unuttum
+          </Text>
+          <Text className="text-slate-600 dark:text-slate-400 text-sm text-center mb-6">
             Kayıtlı e-posta adresinize sıfırlama bağlantısı göndereceğiz.
           </Text>
 

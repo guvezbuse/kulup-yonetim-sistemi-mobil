@@ -180,7 +180,7 @@ export default function ClubsScreen({
     const canManage = isSystemAdmin || isManaged;
 
     return (
-      <Card className="mb-4 p-0 overflow-hidden border border-white/10 bg-slate-800/80">
+      <Card className="mb-4 p-0 overflow-hidden border border-slate-900/10 dark:border-white/10 bg-white/80 dark:bg-slate-800/80">
         {/* Kartın gövdesi detaya gider. Aksiyon butonları bu alanın DIŞINDA durur;
             böylece "Yönet"e basınca kartın onPress'i de tetiklenmez. */}
         <TouchableOpacity onPress={() => onSelectClub(item)} activeOpacity={0.8}>
@@ -190,7 +190,9 @@ export default function ClubsScreen({
             <View className="absolute top-2 right-2 bg-slate-900/80 px-2 py-1 rounded-md">
               <Text
                 className={`text-[10px] font-bold ${
-                  item.durum === CLUB_STATUS.PASSIVE ? "text-rose-400" : "text-emerald-400"
+                  item.durum === CLUB_STATUS.PASSIVE
+                    ? "text-rose-600 dark:text-rose-400"
+                    : "text-emerald-600 dark:text-emerald-400"
                 }`}
               >
                 {item.durum ? item.durum.toUpperCase() : "AKTİF"}
@@ -200,7 +202,7 @@ export default function ClubsScreen({
 
           <View className="p-4 pb-3">
             <View className="flex-row items-center gap-2 flex-wrap">
-              <Text className="text-white font-bold text-lg">{item.ad}</Text>
+              <Text className="text-slate-900 dark:text-white font-bold text-lg">{item.ad}</Text>
               {isManaged && (
                 <View className="bg-amber-500/20 border border-amber-500/40 px-2 py-0.5 rounded-md">
                   <Text className="text-amber-300 text-[10px] font-bold">Yönetici</Text>
@@ -208,11 +210,16 @@ export default function ClubsScreen({
               )}
               {isMember && !isManaged && (
                 <View className="bg-indigo-500/20 border border-indigo-500/40 px-2 py-0.5 rounded-md">
-                  <Text className="text-indigo-300 text-[10px] font-bold">Üye</Text>
+                  <Text className="text-indigo-700 dark:text-indigo-300 text-[10px] font-bold">
+                    Üye
+                  </Text>
                 </View>
               )}
             </View>
-            <Text className="text-slate-400 text-xs mt-1 leading-4" numberOfLines={2}>
+            <Text
+              className="text-slate-600 dark:text-slate-400 text-xs mt-1 leading-4"
+              numberOfLines={2}
+            >
               {item.aciklama}
             </Text>
           </View>
@@ -220,7 +227,7 @@ export default function ClubsScreen({
 
         {/* Yönetim / Yoklama aksiyonları */}
         {canManage && (onManageClub || onOpenAttendance || isSystemAdmin) && (
-          <View className="flex-row flex-wrap justify-end items-center gap-2 px-4 pb-4 pt-3 border-t border-slate-700/60">
+          <View className="flex-row flex-wrap justify-end items-center gap-2 px-4 pb-4 pt-3 border-t border-slate-300/60 dark:border-slate-700/60">
             {isSystemAdmin && (
               <TouchableOpacity
                 onPress={() => handleToggleClubStatus(item)}
@@ -232,7 +239,9 @@ export default function ClubsScreen({
               >
                 <Text
                   className={`text-xs font-semibold ${
-                    item.durum === CLUB_STATUS.PASSIVE ? "text-emerald-400" : "text-rose-400"
+                    item.durum === CLUB_STATUS.PASSIVE
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : "text-rose-600 dark:text-rose-400"
                   }`}
                 >
                   {item.durum === CLUB_STATUS.PASSIVE ? "Aktif Et" : "Pasife Al"}
@@ -264,12 +273,12 @@ export default function ClubsScreen({
   };
 
   return (
-    <View className="flex-1 bg-slate-900 px-4 pt-4">
+    <View className="flex-1 bg-slate-50 dark:bg-slate-900 px-4 pt-4">
       {/* BAŞLIK VE ADMİN YENİ KULÜP EKLEME BUTONU */}
       <View className="flex-row justify-between items-center mb-4">
         <View>
-          <Text className="text-2xl font-bold text-white">Kulüpler</Text>
-          <Text className="text-slate-400 text-xs mt-0.5">
+          <Text className="text-2xl font-bold text-slate-900 dark:text-white">Kulüpler</Text>
+          <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
             Kampüsteki öğrenci kulüplerini keşfedin
           </Text>
         </View>
@@ -286,7 +295,7 @@ export default function ClubsScreen({
       </View>
 
       {/* TÜMÜ / KULÜPLERİM FİLTRESİ */}
-      <View className="flex-row bg-slate-800 rounded-xl p-1 mb-3 border border-slate-700">
+      <View className="flex-row bg-white dark:bg-slate-800 rounded-xl p-1 mb-3 border border-slate-300 dark:border-slate-700">
         {(
           [
             { key: "all", label: "Tümü" },
@@ -303,7 +312,9 @@ export default function ClubsScreen({
                 isActive ? "bg-indigo-600" : "bg-transparent"
               }`}
             >
-              <Text className={`text-xs font-bold ${isActive ? "text-white" : "text-slate-400"}`}>
+              <Text
+                className={`text-xs font-bold ${isActive ? "text-white" : "text-slate-600 dark:text-slate-400"}`}
+              >
                 {option.label}
               </Text>
             </TouchableOpacity>
@@ -318,7 +329,7 @@ export default function ClubsScreen({
           onChangeText={setSearchQuery}
           placeholder="Kulüp adı veya açıklama ara..."
           placeholderTextColor="#8496B4"
-          className="bg-slate-800 text-white px-4 py-2.5 rounded-xl border border-slate-700 text-xs"
+          className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs"
         />
       </View>
 
@@ -339,7 +350,7 @@ export default function ClubsScreen({
           }
           ListEmptyComponent={
             <View className="items-center justify-center py-10">
-              <Text className="text-slate-400 text-sm text-center">
+              <Text className="text-slate-600 dark:text-slate-400 text-sm text-center">
                 {filter === "mine"
                   ? 'Henüz bir kulübe üye değilsiniz. "Tümü" sekmesinden kulüpleri keşfedebilirsiniz.'
                   : "Aramanıza uygun kulüp bulunamadı."}
@@ -352,26 +363,29 @@ export default function ClubsScreen({
       {/* YOKLAMA ETKİNLİK SEÇİM MODALI */}
       <Modal visible={attendanceModalVisible} transparent animationType="fade">
         <View className="flex-1 bg-black/75 justify-center px-4">
-          <View className="bg-slate-800 p-5 rounded-2xl border border-slate-700 max-h-[80%]">
+          <View className="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-300 dark:border-slate-700 max-h-[80%]">
             <View className="flex-row justify-between items-center mb-1">
-              <Text className="text-white font-bold text-sm flex-1 mr-2" numberOfLines={1}>
+              <Text
+                className="text-slate-900 dark:text-white font-bold text-sm flex-1 mr-2"
+                numberOfLines={1}
+              >
                 📍 Yoklama Al
               </Text>
               <TouchableOpacity
                 onPress={() => setAttendanceModalVisible(false)}
-                className="bg-slate-700 p-1.5 rounded-full"
+                className="bg-slate-200 dark:bg-slate-700 p-1.5 rounded-full"
               >
-                <Text className="text-slate-300 font-bold text-xs">✕</Text>
+                <Text className="text-slate-700 dark:text-slate-300 font-bold text-xs">✕</Text>
               </TouchableOpacity>
             </View>
-            <Text className="text-slate-400 text-[11px] mb-3" numberOfLines={1}>
+            <Text className="text-slate-600 dark:text-slate-400 text-[11px] mb-3" numberOfLines={1}>
               {attendanceClub?.ad}
             </Text>
 
             {attendanceLoading ? (
               <ActivityIndicator color="#10b981" className="py-6" />
             ) : attendanceEvents.length === 0 ? (
-              <Text className="text-slate-400 text-xs text-center py-6">
+              <Text className="text-slate-600 dark:text-slate-400 text-xs text-center py-6">
                 Bu kulübe ait yaklaşan bir etkinlik bulunmuyor.
               </Text>
             ) : (
@@ -384,10 +398,12 @@ export default function ClubsScreen({
                   <TouchableOpacity
                     onPress={() => handleSelectAttendanceEvent(item)}
                     activeOpacity={0.8}
-                    className="bg-slate-900 p-3 rounded-xl mb-2 border border-slate-700"
+                    className="bg-slate-50 dark:bg-slate-900 p-3 rounded-xl mb-2 border border-slate-300 dark:border-slate-700"
                   >
-                    <Text className="text-white font-bold text-xs">{item.baslik}</Text>
-                    <Text className="text-slate-400 text-[10px] mt-1">
+                    <Text className="text-slate-900 dark:text-white font-bold text-xs">
+                      {item.baslik}
+                    </Text>
+                    <Text className="text-slate-600 dark:text-slate-400 text-[10px] mt-1">
                       📅 {formatShortDateTime(item.tarih)}
                       {item.konum ? ` · 📍 ${item.konum}` : ""}
                     </Text>

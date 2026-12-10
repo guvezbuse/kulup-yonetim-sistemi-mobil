@@ -1,5 +1,6 @@
 import React from "react";
 import { TouchableOpacity, Text, ActivityIndicator } from "react-native";
+import { useColorScheme } from "nativewind";
 
 interface ButtonProps {
   title: string;
@@ -18,29 +19,33 @@ export const Button: React.FC<ButtonProps> = ({
   disabled = false,
   className = "",
 }) => {
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme !== "light";
+
+  // Birincil buton iki temada da lacivert kalır; okunabilirlik için yazı beyaz.
   const getVariantStyles = () => {
     switch (variant) {
       case "secondary":
-        return "bg-white active:bg-slate-100 border border-white/60";
+        return "bg-white active:bg-slate-100 border border-slate-300 dark:border-white/60";
       case "danger":
         return "bg-rose-600 active:bg-rose-700";
       case "outline":
-        return "bg-transparent border border-white/60 active:bg-white/10";
+        return "bg-transparent border border-slate-900/40 dark:border-white/60 active:bg-slate-900/5 dark:active:bg-white/10";
       case "primary":
       default:
-        return "bg-indigo-600 active:bg-indigo-700 border border-white/15";
+        return "bg-indigo-600 active:bg-indigo-700 border border-slate-900/15 dark:border-white/15";
     }
   };
 
   const getTextColor = () => {
     if (variant === "secondary") return "text-indigo-700";
-    if (variant === "primary") return "text-white";
+    if (variant === "outline") return isDark ? "text-white" : "text-slate-900";
     return "text-white";
   };
 
   const getSpinnerColor = () => {
     if (variant === "secondary") return "#224C8C";
-    if (variant === "primary") return "#ffffff";
+    if (variant === "outline") return isDark ? "#ffffff" : "#0B1730";
     return "#ffffff";
   };
 

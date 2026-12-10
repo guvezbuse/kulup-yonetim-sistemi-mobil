@@ -409,9 +409,11 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
 
   if (loading) {
     return (
-      <View className="flex-1 bg-slate-900 justify-center items-center">
+      <View className="flex-1 bg-slate-50 dark:bg-slate-900 justify-center items-center">
         <ActivityIndicator size="large" color="#5C8FD9" />
-        <Text className="text-slate-400 text-xs mt-3">Devamsızlık verisi yükleniyor…</Text>
+        <Text className="text-slate-600 dark:text-slate-400 text-xs mt-3">
+          Devamsızlık verisi yükleniyor…
+        </Text>
       </View>
     );
   }
@@ -419,25 +421,30 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
   const rows = summary?.rows || [];
 
   return (
-    <ScrollView className="flex-1 bg-slate-900 px-4 pt-4" showsVerticalScrollIndicator={false}>
+    <ScrollView
+      className="flex-1 bg-slate-50 dark:bg-slate-900 px-4 pt-4"
+      showsVerticalScrollIndicator={false}
+    >
       <View className="flex-row items-center justify-between mb-1">
-        <Text className="text-2xl font-bold text-white flex-1">📊 Devamsızlık Takibi</Text>
+        <Text className="text-2xl font-bold text-slate-900 dark:text-white flex-1">
+          📊 Devamsızlık Takibi
+        </Text>
         <TouchableOpacity onPress={() => void handleRefresh()} disabled={refreshing}>
-          <Text className="text-indigo-400 text-xs font-bold">
+          <Text className="text-indigo-600 dark:text-indigo-400 text-xs font-bold">
             {refreshing ? "Yenileniyor…" : "Yenile"}
           </Text>
         </TouchableOpacity>
       </View>
-      <Text className="text-slate-400 text-xs mb-4">
+      <Text className="text-slate-600 dark:text-slate-400 text-xs mb-4">
         {clubName} · Etkinliğe katılacağını bildirip yoklamada görünmeyen üyeler devamsız sayılır.
       </Text>
 
       {summary?.manuelOkunamadi && (
         <View className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 mb-4">
-          <Text className="text-amber-400 text-[11px] font-bold">
+          <Text className="text-amber-600 dark:text-amber-400 text-[11px] font-bold">
             ⚠️ Elle girilen kayıtlar okunamadı
           </Text>
-          <Text className="text-slate-400 text-[11px] mt-1 leading-4">
+          <Text className="text-slate-600 dark:text-slate-400 text-[11px] mt-1 leading-4">
             `devamsizlik` koleksiyonunun kuralları yayınlanmamış olabilir. Türetilmiş devamsızlıklar
             gösteriliyor; mazeret ve elle girilen kayıtlar listeye dahil değil.
           </Text>
@@ -445,32 +452,38 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
       )}
 
       {/* ÖZET */}
-      <Card className="mb-5 border border-slate-700 p-4">
+      <Card className="mb-5 border border-slate-300 dark:border-slate-700 p-4">
         <View className="flex-row">
           <View className="flex-1 items-center">
-            <Text className="text-white text-lg font-bold">{summary?.etkinlikSayisi ?? 0}</Text>
-            <Text className="text-slate-400 text-[10px] mt-0.5">Etkinlik</Text>
+            <Text className="text-slate-900 dark:text-white text-lg font-bold">
+              {summary?.etkinlikSayisi ?? 0}
+            </Text>
+            <Text className="text-slate-600 dark:text-slate-400 text-[10px] mt-0.5">Etkinlik</Text>
           </View>
-          <View className="flex-1 items-center border-l border-slate-700">
-            <Text className="text-white text-lg font-bold">{summary?.uyeSayisi ?? 0}</Text>
-            <Text className="text-slate-400 text-[10px] mt-0.5">Üye</Text>
+          <View className="flex-1 items-center border-l border-slate-300 dark:border-slate-700">
+            <Text className="text-slate-900 dark:text-white text-lg font-bold">
+              {summary?.uyeSayisi ?? 0}
+            </Text>
+            <Text className="text-slate-600 dark:text-slate-400 text-[10px] mt-0.5">Üye</Text>
           </View>
-          <View className="flex-1 items-center border-l border-slate-700">
-            <Text className="text-rose-400 text-lg font-bold">{summary?.gelmediToplam ?? 0}</Text>
-            <Text className="text-slate-400 text-[10px] mt-0.5">Gelmeyen</Text>
+          <View className="flex-1 items-center border-l border-slate-300 dark:border-slate-700">
+            <Text className="text-rose-600 dark:text-rose-400 text-lg font-bold">
+              {summary?.gelmediToplam ?? 0}
+            </Text>
+            <Text className="text-slate-600 dark:text-slate-400 text-[10px] mt-0.5">Gelmeyen</Text>
           </View>
-          <View className="flex-1 items-center border-l border-slate-700">
-            <Text className="text-amber-400 text-lg font-bold">
+          <View className="flex-1 items-center border-l border-slate-300 dark:border-slate-700">
+            <Text className="text-amber-600 dark:text-amber-400 text-lg font-bold">
               {summary?.mazeretliToplam ?? 0}
             </Text>
-            <Text className="text-slate-400 text-[10px] mt-0.5">Mazeretli</Text>
+            <Text className="text-slate-600 dark:text-slate-400 text-[10px] mt-0.5">Mazeretli</Text>
           </View>
         </View>
       </Card>
 
       {/* ÜYE LİSTESİ */}
-      <Text className="text-base font-bold text-white mb-1">Üye Durumu</Text>
-      <Text className="text-slate-500 text-[10px] mb-2">
+      <Text className="text-base font-bold text-slate-900 dark:text-white mb-1">Üye Durumu</Text>
+      <Text className="text-slate-600 dark:text-slate-500 text-[10px] mb-2">
         Devamsızlık sayısına göre sıralı. Detay için üyeye dokunun.
       </Text>
 
@@ -481,7 +494,7 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
           onChangeText={setSearchQuery}
           placeholder="Üye adı veya e-posta ara..."
           placeholderTextColor="#8496B4"
-          className="bg-slate-800 text-white px-4 py-2.5 rounded-xl border border-slate-700 text-xs"
+          className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs"
           returnKeyType="search"
           autoCapitalize="none"
           autoCorrect={false}
@@ -489,8 +502,8 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
       </View>
 
       {filteredRows.length === 0 ? (
-        <View className="bg-slate-800/60 p-4 rounded-xl border border-slate-700/60">
-          <Text className="text-slate-400 text-xs text-center">
+        <View className="bg-white/60 dark:bg-slate-800/60 p-4 rounded-xl border border-slate-300/60 dark:border-slate-700/60">
+          <Text className="text-slate-600 dark:text-slate-400 text-xs text-center">
             {rows.length > 0
               ? "Aramanıza uygun üye bulunamadı."
               : "Bu kulüpte değerlendirilecek etkinlik veya üye bulunamadı."}
@@ -499,23 +512,31 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
       ) : (
         filteredRows.map((row) => (
           <TouchableOpacity key={row.user_id} onPress={() => void openMember(row)}>
-            <View className="bg-slate-800 p-3 rounded-xl mb-2 border border-slate-700">
+            <View className="bg-white dark:bg-slate-800 p-3 rounded-xl mb-2 border border-slate-300 dark:border-slate-700">
               <View className="flex-row items-center justify-between">
                 <View className="flex-1 mr-2">
                   <View className="flex-row items-center">
-                    <Text className="text-white font-semibold text-xs" numberOfLines={1}>
+                    <Text
+                      className="text-slate-900 dark:text-white font-semibold text-xs"
+                      numberOfLines={1}
+                    >
                       {row.ad || row.email || "Bilinmeyen kullanıcı"}
                     </Text>
                     {row.status === "pasif" && (
-                      <Text className="text-rose-400 text-[9px] font-bold ml-2">PASİF</Text>
+                      <Text className="text-rose-600 dark:text-rose-400 text-[9px] font-bold ml-2">
+                        PASİF
+                      </Text>
                     )}
                     {sanctionLabels[row.user_id] && (
-                      <Text className="text-amber-400 text-[9px] font-bold ml-2">
+                      <Text className="text-amber-600 dark:text-amber-400 text-[9px] font-bold ml-2">
                         {sanctionLabels[row.user_id]}
                       </Text>
                     )}
                   </View>
-                  <Text className="text-slate-400 text-[10px]" numberOfLines={1}>
+                  <Text
+                    className="text-slate-600 dark:text-slate-400 text-[10px]"
+                    numberOfLines={1}
+                  >
                     {row.email}
                   </Text>
                 </View>
@@ -527,7 +548,9 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
                 >
                   <Text
                     className={`text-[11px] font-bold ${
-                      row.gelmedi > 0 ? "text-rose-400" : "text-emerald-400"
+                      row.gelmedi > 0
+                        ? "text-rose-600 dark:text-rose-400"
+                        : "text-emerald-600 dark:text-emerald-400"
                     }`}
                   >
                     {row.gelmedi > 0 ? `${row.gelmedi} devamsızlık` : "Sorun yok"}
@@ -536,18 +559,26 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
               </View>
 
               <View className="flex-row items-center mt-2">
-                <Text className="text-emerald-400 text-[10px] mr-3">Geldi: {row.katildi}</Text>
-                <Text className="text-rose-400 text-[10px] mr-3">Gelmedi: {row.gelmedi}</Text>
-                <Text className="text-amber-400 text-[10px]">Mazeretli: {row.mazeretli}</Text>
+                <Text className="text-emerald-600 dark:text-emerald-400 text-[10px] mr-3">
+                  Geldi: {row.katildi}
+                </Text>
+                <Text className="text-rose-600 dark:text-rose-400 text-[10px] mr-3">
+                  Gelmedi: {row.gelmedi}
+                </Text>
+                <Text className="text-amber-600 dark:text-amber-400 text-[10px]">
+                  Mazeretli: {row.mazeretli}
+                </Text>
               </View>
 
-              <View className="h-1.5 bg-slate-700 rounded-full mt-2 overflow-hidden">
+              <View className="h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mt-2 overflow-hidden">
                 <View
                   className={row.oran >= 70 ? "bg-emerald-500 h-1.5" : "bg-amber-500 h-1.5"}
                   style={{ width: `${Math.max(row.oran, 2)}%` }}
                 />
               </View>
-              <Text className="text-slate-500 text-[9px] mt-1">Katılım oranı: %{row.oran}</Text>
+              <Text className="text-slate-600 dark:text-slate-500 text-[9px] mt-1">
+                Katılım oranı: %{row.oran}
+              </Text>
             </View>
           </TouchableOpacity>
         ))
@@ -558,67 +589,78 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
       {/* ÜYE DETAY MODALI */}
       <Modal visible={!!selectedRow} transparent animationType="slide" onRequestClose={closeMember}>
         <View className="flex-1 bg-black/70 justify-end">
-          <View className="bg-slate-900 rounded-t-3xl border-t border-slate-700 max-h-[85%]">
+          <View className="bg-slate-50 dark:bg-slate-900 rounded-t-3xl border-t border-slate-300 dark:border-slate-700 max-h-[85%]">
             <View className="flex-row items-center justify-between px-4 pt-4 pb-2">
               <View className="flex-1 mr-2">
-                <Text className="text-white font-bold text-base" numberOfLines={1}>
+                <Text
+                  className="text-slate-900 dark:text-white font-bold text-base"
+                  numberOfLines={1}
+                >
                   {selectedRow?.ad || selectedRow?.email}
                 </Text>
-                <Text className="text-slate-400 text-[10px]" numberOfLines={1}>
+                <Text className="text-slate-600 dark:text-slate-400 text-[10px]" numberOfLines={1}>
                   {selectedRow?.email}
                 </Text>
               </View>
               <TouchableOpacity
                 onPress={closeMember}
                 hitSlop={8}
-                className="bg-slate-800 p-2 rounded-full w-8 h-8 items-center justify-center"
+                className="bg-white dark:bg-slate-800 p-2 rounded-full w-8 h-8 items-center justify-center"
               >
-                <Text className="text-slate-300 font-bold text-sm">✕</Text>
+                <Text className="text-slate-700 dark:text-slate-300 font-bold text-sm">✕</Text>
               </TouchableOpacity>
             </View>
 
             <ScrollView className="px-4" showsVerticalScrollIndicator={false}>
               {selectedSanctionState.active && (
                 <View className="bg-amber-500/10 border border-amber-500/40 rounded-xl p-3 mb-4">
-                  <Text className="text-amber-400 text-[11px] font-bold">
+                  <Text className="text-amber-600 dark:text-amber-400 text-[11px] font-bold">
                     🚫 {selectedSanctionState.detay}
                   </Text>
                   {sanctions[selectedRow?.user_id ?? ""]?.sebep ? (
-                    <Text className="text-slate-400 text-[10px] mt-1 italic">
+                    <Text className="text-slate-600 dark:text-slate-400 text-[10px] mt-1 italic">
                       Sebep: {sanctions[selectedRow?.user_id ?? ""].sebep}
                     </Text>
                   ) : null}
                 </View>
               )}
 
-              <View className="flex-row bg-slate-800 rounded-xl border border-slate-700 p-3 mb-4">
+              <View className="flex-row bg-white dark:bg-slate-800 rounded-xl border border-slate-300 dark:border-slate-700 p-3 mb-4">
                 <View className="flex-1 items-center">
-                  <Text className="text-emerald-400 font-bold">{selectedRow?.katildi ?? 0}</Text>
-                  <Text className="text-slate-400 text-[9px]">Geldi</Text>
+                  <Text className="text-emerald-600 dark:text-emerald-400 font-bold">
+                    {selectedRow?.katildi ?? 0}
+                  </Text>
+                  <Text className="text-slate-600 dark:text-slate-400 text-[9px]">Geldi</Text>
                 </View>
-                <View className="flex-1 items-center border-l border-slate-700">
-                  <Text className="text-rose-400 font-bold">{selectedRow?.gelmedi ?? 0}</Text>
-                  <Text className="text-slate-400 text-[9px]">Gelmedi</Text>
+                <View className="flex-1 items-center border-l border-slate-300 dark:border-slate-700">
+                  <Text className="text-rose-600 dark:text-rose-400 font-bold">
+                    {selectedRow?.gelmedi ?? 0}
+                  </Text>
+                  <Text className="text-slate-600 dark:text-slate-400 text-[9px]">Gelmedi</Text>
                 </View>
-                <View className="flex-1 items-center border-l border-slate-700">
-                  <Text className="text-amber-400 font-bold">{selectedRow?.mazeretli ?? 0}</Text>
-                  <Text className="text-slate-400 text-[9px]">Mazeretli</Text>
+                <View className="flex-1 items-center border-l border-slate-300 dark:border-slate-700">
+                  <Text className="text-amber-600 dark:text-amber-400 font-bold">
+                    {selectedRow?.mazeretli ?? 0}
+                  </Text>
+                  <Text className="text-slate-600 dark:text-slate-400 text-[9px]">Mazeretli</Text>
                 </View>
-                <View className="flex-1 items-center border-l border-slate-700">
-                  <Text className="text-white font-bold">%{selectedRow?.oran ?? 0}</Text>
-                  <Text className="text-slate-400 text-[9px]">Oran</Text>
+                <View className="flex-1 items-center border-l border-slate-300 dark:border-slate-700">
+                  <Text className="text-slate-900 dark:text-white font-bold">
+                    %{selectedRow?.oran ?? 0}
+                  </Text>
+                  <Text className="text-slate-600 dark:text-slate-400 text-[9px]">Oran</Text>
                 </View>
               </View>
 
-              <Text className="text-white text-sm font-bold mb-2">
+              <Text className="text-slate-900 dark:text-white text-sm font-bold mb-2">
                 Devamsızlık Kayıtları ({details.length})
               </Text>
 
               {detailLoading ? (
                 <ActivityIndicator color="#5C8FD9" />
               ) : details.length === 0 ? (
-                <View className="bg-slate-800/60 p-3 rounded-xl border border-slate-700/60 mb-3">
-                  <Text className="text-slate-400 text-xs text-center">
+                <View className="bg-white/60 dark:bg-slate-800/60 p-3 rounded-xl border border-slate-300/60 dark:border-slate-700/60 mb-3">
+                  <Text className="text-slate-600 dark:text-slate-400 text-xs text-center">
                     Bu üye için kayıtlı devamsızlık yok.
                   </Text>
                 </View>
@@ -626,29 +668,31 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
                 details.map((detail) => (
                   <View
                     key={`${detail.event_id}_${detail.elle ? "elle" : "auto"}`}
-                    className="bg-slate-800 p-3 rounded-xl mb-2 border border-slate-700"
+                    className="bg-white dark:bg-slate-800 p-3 rounded-xl mb-2 border border-slate-300 dark:border-slate-700"
                   >
                     <View className="flex-row items-center justify-between">
                       <Text
-                        className="text-white text-xs font-semibold flex-1 mr-2"
+                        className="text-slate-900 dark:text-white text-xs font-semibold flex-1 mr-2"
                         numberOfLines={1}
                       >
                         {detail.event_baslik}
                       </Text>
                       <Text
                         className={`text-[9px] font-bold ${
-                          detail.tur === ABSENCE_TYPE.MAZERETLI ? "text-amber-400" : "text-rose-400"
+                          detail.tur === ABSENCE_TYPE.MAZERETLI
+                            ? "text-amber-600 dark:text-amber-400"
+                            : "text-rose-600 dark:text-rose-400"
                         }`}
                       >
                         {detail.tur === ABSENCE_TYPE.MAZERETLI ? "MAZERETLİ" : "MAZERETSİZ"}
                       </Text>
                     </View>
-                    <Text className="text-slate-400 text-[10px] mt-0.5">
+                    <Text className="text-slate-600 dark:text-slate-400 text-[10px] mt-0.5">
                       {formatEventDate(detail.tarih)}
                       {detail.elle ? " · elle girildi" : " · yoklamadan türetildi"}
                     </Text>
                     {detail.aciklama ? (
-                      <Text className="text-slate-500 text-[10px] mt-1 italic">
+                      <Text className="text-slate-600 dark:text-slate-500 text-[10px] mt-1 italic">
                         {detail.aciklama}
                       </Text>
                     ) : null}
@@ -660,7 +704,7 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
                           disabled={busy}
                           className="mr-2 px-3 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/30"
                         >
-                          <Text className="text-rose-400 text-[10px] font-bold">
+                          <Text className="text-rose-600 dark:text-rose-400 text-[10px] font-bold">
                             Mazeretsiz Yap
                           </Text>
                         </TouchableOpacity>
@@ -670,7 +714,7 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
                           disabled={busy}
                           className="mr-2 px-3 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/30"
                         >
-                          <Text className="text-amber-400 text-[10px] font-bold">
+                          <Text className="text-amber-600 dark:text-amber-400 text-[10px] font-bold">
                             Mazeretli İşaretle
                           </Text>
                         </TouchableOpacity>
@@ -680,9 +724,11 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
                         <TouchableOpacity
                           onPress={() => handleRemoveManual(detail)}
                           disabled={busy}
-                          className="px-3 py-1.5 rounded-lg bg-slate-700/60 border border-slate-600"
+                          className="px-3 py-1.5 rounded-lg bg-slate-200/60 dark:bg-slate-700/60 border border-slate-300 dark:border-slate-600"
                         >
-                          <Text className="text-slate-300 text-[10px] font-bold">Kaydı Sil</Text>
+                          <Text className="text-slate-700 dark:text-slate-300 text-[10px] font-bold">
+                            Kaydı Sil
+                          </Text>
                         </TouchableOpacity>
                       )}
                     </View>
@@ -694,7 +740,7 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
                 onPress={() => setShowEventPicker((current) => !current)}
                 className="mt-1 mb-3"
               >
-                <Text className="text-indigo-400 text-xs font-bold">
+                <Text className="text-indigo-600 dark:text-indigo-400 text-xs font-bold">
                   {showEventPicker ? "Etkinlik listesini kapat" : "+ Elle devamsızlık ekle"}
                 </Text>
               </TouchableOpacity>
@@ -702,7 +748,9 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
               {showEventPicker && (
                 <View className="mb-4">
                   {events.length === 0 ? (
-                    <Text className="text-slate-400 text-xs">Bu kulüpte etkinlik bulunmuyor.</Text>
+                    <Text className="text-slate-600 dark:text-slate-400 text-xs">
+                      Bu kulüpte etkinlik bulunmuyor.
+                    </Text>
                   ) : (
                     events.map((event) => {
                       const ekli = mevcutEventIdler.has(event.id);
@@ -713,19 +761,21 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
                           disabled={ekli || busy}
                           className={`p-2.5 rounded-lg mb-1.5 border ${
                             ekli
-                              ? "bg-slate-800/40 border-white/10"
-                              : "bg-slate-800 border-slate-700"
+                              ? "bg-white/40 dark:bg-slate-800/40 border-slate-900/10 dark:border-white/10"
+                              : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700"
                           }`}
                         >
                           <Text
                             className={`text-[11px] font-semibold ${
-                              ekli ? "text-slate-500" : "text-white"
+                              ekli
+                                ? "text-slate-600 dark:text-slate-500"
+                                : "text-slate-900 dark:text-white"
                             }`}
                             numberOfLines={1}
                           >
                             {event.baslik}
                           </Text>
-                          <Text className="text-slate-500 text-[9px] mt-0.5">
+                          <Text className="text-slate-600 dark:text-slate-500 text-[9px] mt-0.5">
                             {formatEventDate(event.tarih)}
                             {ekli ? " · kayıt var" : ""}
                           </Text>
@@ -753,49 +803,56 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
           {/* YAPTIRIM SEÇİM KATMANI */}
           {sanctionOpen && selectedRow && (
             <View className="absolute inset-0 bg-black/80 justify-center px-4">
-              <View className="bg-slate-900 rounded-2xl border border-slate-700 max-h-[88%]">
+              <View className="bg-slate-50 dark:bg-slate-900 rounded-2xl border border-slate-300 dark:border-slate-700 max-h-[88%]">
                 <View className="flex-row items-center justify-between px-4 pt-4 pb-2">
                   <View className="flex-1 mr-2">
-                    <Text className="text-white font-bold text-base">Yaptırım Uygula</Text>
-                    <Text className="text-slate-400 text-[10px]" numberOfLines={1}>
+                    <Text className="text-slate-900 dark:text-white font-bold text-base">
+                      Yaptırım Uygula
+                    </Text>
+                    <Text
+                      className="text-slate-600 dark:text-slate-400 text-[10px]"
+                      numberOfLines={1}
+                    >
                       {selectedRow.ad || selectedRow.email}
                     </Text>
                   </View>
                   <TouchableOpacity
                     onPress={() => setSanctionOpen(false)}
                     hitSlop={8}
-                    className="bg-slate-800 p-2 rounded-full w-8 h-8 items-center justify-center"
+                    className="bg-white dark:bg-slate-800 p-2 rounded-full w-8 h-8 items-center justify-center"
                   >
-                    <Text className="text-slate-300 font-bold text-sm">✕</Text>
+                    <Text className="text-slate-700 dark:text-slate-300 font-bold text-sm">✕</Text>
                   </TouchableOpacity>
                 </View>
 
                 <ScrollView className="px-4" showsVerticalScrollIndicator={false}>
                   {selectedSanctionState.active ? (
                     <View className="bg-amber-500/10 border border-amber-500/40 rounded-xl p-3 mb-4">
-                      <Text className="text-amber-400 text-[11px] font-bold">
+                      <Text className="text-amber-600 dark:text-amber-400 text-[11px] font-bold">
                         🚫 Aktif yaptırım
                       </Text>
-                      <Text className="text-slate-300 text-[11px] mt-1">
+                      <Text className="text-slate-700 dark:text-slate-300 text-[11px] mt-1">
                         {selectedSanctionState.detay}
                       </Text>
                       <TouchableOpacity
                         onPress={handleClearSanction}
                         disabled={busy}
-                        className="mt-2 self-start px-3 py-1.5 rounded-lg bg-slate-700/60 border border-slate-600"
+                        className="mt-2 self-start px-3 py-1.5 rounded-lg bg-slate-200/60 dark:bg-slate-700/60 border border-slate-300 dark:border-slate-600"
                       >
-                        <Text className="text-slate-200 text-[10px] font-bold">
+                        <Text className="text-slate-800 dark:text-slate-200 text-[10px] font-bold">
                           Yaptırımı Kaldır
                         </Text>
                       </TouchableOpacity>
                     </View>
                   ) : (
-                    <Text className="text-slate-400 text-[11px] mb-3 leading-4">
+                    <Text className="text-slate-600 dark:text-slate-400 text-[11px] mb-3 leading-4">
                       Üye, seçilen süre veya etkinlik sayısı boyunca kulüp etkinliklerine katılamaz.
                     </Text>
                   )}
 
-                  <Text className="text-white text-xs font-bold mb-2">Etkinlik Yasağı</Text>
+                  <Text className="text-slate-900 dark:text-white text-xs font-bold mb-2">
+                    Etkinlik Yasağı
+                  </Text>
                   <View className="flex-row flex-wrap justify-between mb-2">
                     {SANCTION_PRESETS.map((preset) => {
                       const secili = selectedPreset === preset.id;
@@ -806,12 +863,14 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
                           className={`w-[48%] mb-2 py-2.5 rounded-xl border items-center ${
                             secili
                               ? "bg-rose-600/20 border-rose-500"
-                              : "bg-slate-800 border-slate-700"
+                              : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700"
                           }`}
                         >
                           <Text
                             className={`text-[11px] font-bold ${
-                              secili ? "text-rose-300" : "text-slate-300"
+                              secili
+                                ? "text-rose-700 dark:text-rose-300"
+                                : "text-slate-700 dark:text-slate-300"
                             }`}
                           >
                             {preset.label}
@@ -826,7 +885,7 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
                     onChangeText={setSebep}
                     placeholder="Sebep (opsiyonel)"
                     placeholderTextColor="#8496B4"
-                    className="bg-slate-800 text-white px-3 py-2.5 rounded-xl border border-slate-700 text-xs mb-3"
+                    className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs mb-3"
                   />
 
                   <Button
@@ -837,15 +896,17 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
                     onPress={() => void handleApplySanction()}
                   />
 
-                  <View className="h-px bg-slate-800 my-4" />
+                  <View className="h-px bg-white dark:bg-slate-800 my-4" />
 
-                  <Text className="text-white text-xs font-bold mb-2">Diğer İşlemler</Text>
+                  <Text className="text-slate-900 dark:text-white text-xs font-bold mb-2">
+                    Diğer İşlemler
+                  </Text>
                   <TouchableOpacity
                     onPress={() => void handleToggleMemberStatus()}
                     disabled={busy}
-                    className="bg-slate-700/70 py-3 rounded-xl items-center mb-2"
+                    className="bg-slate-200/70 dark:bg-slate-700/70 py-3 rounded-xl items-center mb-2"
                   >
-                    <Text className="text-slate-200 font-bold text-xs">
+                    <Text className="text-slate-800 dark:text-slate-200 font-bold text-xs">
                       {selectedRow.status === MEMBERSHIP_STATUS.ACTIVE
                         ? "Üyeyi Pasife Al"
                         : "Üyeyi Aktif Yap"}
@@ -854,9 +915,11 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
                   <TouchableOpacity
                     onPress={handleRemoveMember}
                     disabled={busy}
-                    className="bg-rose-950/60 border border-rose-600/50 py-3 rounded-xl items-center mb-6"
+                    className="bg-rose-500/10 dark:bg-rose-950/60 border border-rose-600/50 py-3 rounded-xl items-center mb-6"
                   >
-                    <Text className="text-rose-400 font-bold text-xs">Kulüpten Çıkar</Text>
+                    <Text className="text-rose-600 dark:text-rose-400 font-bold text-xs">
+                      Kulüpten Çıkar
+                    </Text>
                   </TouchableOpacity>
                 </ScrollView>
               </View>

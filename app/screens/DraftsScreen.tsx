@@ -93,11 +93,11 @@ export default function DraftsScreen({ onBack, onEditEvent }: DraftsScreenProps)
 
   if (!isAdmin) {
     return (
-      <View className="flex-1 bg-slate-900 p-4">
+      <View className="flex-1 bg-slate-50 dark:bg-slate-900 p-4">
         <View className="flex-1 items-center justify-center">
           <Text className="text-4xl mb-3">🔒</Text>
-          <Text className="text-white font-bold text-lg">Yetkisiz Erişim</Text>
-          <Text className="text-slate-400 text-sm text-center mt-1">
+          <Text className="text-slate-900 dark:text-white font-bold text-lg">Yetkisiz Erişim</Text>
+          <Text className="text-slate-600 dark:text-slate-400 text-sm text-center mt-1">
             Taslakları yalnızca sistem yöneticileri görüntüleyebilir.
           </Text>
         </View>
@@ -109,34 +109,46 @@ export default function DraftsScreen({ onBack, onEditEvent }: DraftsScreenProps)
     const isPublishing = publishingId === item.id;
 
     return (
-      <View className="bg-slate-800 p-4 rounded-2xl mb-3 border border-slate-700">
+      <View className="bg-white dark:bg-slate-800 p-4 rounded-2xl mb-3 border border-slate-300 dark:border-slate-700">
         <View className="flex-row">
           <View className="flex-1 mr-3">
             <View className="flex-row items-center gap-2 mb-1">
               <View className="px-2 py-0.5 rounded bg-amber-500/20">
-                <Text className="text-[10px] font-bold text-amber-400">TASLAK</Text>
+                <Text className="text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                  TASLAK
+                </Text>
               </View>
               {item.club_ad && (
-                <Text className="text-[10px] text-slate-400 flex-1" numberOfLines={1}>
+                <Text
+                  className="text-[10px] text-slate-600 dark:text-slate-400 flex-1"
+                  numberOfLines={1}
+                >
                   {item.club_ad}
                 </Text>
               )}
             </View>
 
-            <Text className="text-white font-bold text-base" numberOfLines={2}>
+            <Text className="text-slate-900 dark:text-white font-bold text-base" numberOfLines={2}>
               {item.baslik}
             </Text>
 
             {!!item.aciklama && (
-              <Text className="text-slate-400 text-xs mt-1 leading-4" numberOfLines={2}>
+              <Text
+                className="text-slate-600 dark:text-slate-400 text-xs mt-1 leading-4"
+                numberOfLines={2}
+              >
                 {item.aciklama}
               </Text>
             )}
 
-            <Text className="text-slate-400 text-xs mt-2">📅 {formatEventDate(item.tarih)}</Text>
-            <Text className="text-slate-400 text-xs mt-0.5">📍 {item.konum || "Konum yok"}</Text>
+            <Text className="text-slate-600 dark:text-slate-400 text-xs mt-2">
+              📅 {formatEventDate(item.tarih)}
+            </Text>
+            <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
+              📍 {item.konum || "Konum yok"}
+            </Text>
             {!!item.createdAt && (
-              <Text className="text-slate-500 text-[10px] mt-1">
+              <Text className="text-slate-600 dark:text-slate-500 text-[10px] mt-1">
                 Oluşturuldu: {formatShortDateTime(item.createdAt)}
               </Text>
             )}
@@ -145,9 +157,11 @@ export default function DraftsScreen({ onBack, onEditEvent }: DraftsScreenProps)
           <View className="w-24 gap-2 justify-center">
             <TouchableOpacity
               onPress={() => onEditEvent(item.id)}
-              className="bg-slate-700 border border-slate-600 py-2 rounded-lg items-center active:opacity-80"
+              className="bg-slate-200 dark:bg-slate-700 border border-slate-300 dark:border-slate-600 py-2 rounded-lg items-center active:opacity-80"
             >
-              <Text className="text-slate-100 text-[11px] font-semibold">✏️ Düzenle</Text>
+              <Text className="text-slate-900 dark:text-slate-100 text-[11px] font-semibold">
+                ✏️ Düzenle
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -166,7 +180,9 @@ export default function DraftsScreen({ onBack, onEditEvent }: DraftsScreenProps)
               onPress={() => handleDelete(item)}
               className="bg-rose-500/15 border border-rose-500/30 py-2 rounded-lg items-center active:opacity-80"
             >
-              <Text className="text-rose-400 text-[11px] font-semibold">🗑️ Sil</Text>
+              <Text className="text-rose-600 dark:text-rose-400 text-[11px] font-semibold">
+                🗑️ Sil
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -175,18 +191,24 @@ export default function DraftsScreen({ onBack, onEditEvent }: DraftsScreenProps)
   };
 
   return (
-    <View className="flex-1 bg-slate-900 p-4">
+    <View className="flex-1 bg-slate-50 dark:bg-slate-900 p-4">
       <View className="flex-row items-center justify-end mb-1">
-        <Text className="text-slate-400 text-xs font-bold uppercase">Admin Paneli</Text>
+        <Text className="text-slate-600 dark:text-slate-400 text-xs font-bold uppercase">
+          Admin Paneli
+        </Text>
       </View>
 
       <View className="flex-row items-end justify-between mb-1 mt-2">
         <View>
-          <Text className="text-2xl font-bold text-white">Taslaklar</Text>
-          <Text className="text-slate-400 text-xs mt-0.5">En yeni taslak en üstte listelenir</Text>
+          <Text className="text-2xl font-bold text-slate-900 dark:text-white">Taslaklar</Text>
+          <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
+            En yeni taslak en üstte listelenir
+          </Text>
         </View>
         <View className="bg-amber-500/15 border border-amber-500/30 px-3 py-1.5 rounded-full">
-          <Text className="text-amber-400 text-xs font-bold">{drafts.length} taslak</Text>
+          <Text className="text-amber-600 dark:text-amber-400 text-xs font-bold">
+            {drafts.length} taslak
+          </Text>
         </View>
       </View>
 
@@ -213,8 +235,10 @@ export default function DraftsScreen({ onBack, onEditEvent }: DraftsScreenProps)
           ListEmptyComponent={
             <View className="items-center justify-center py-16">
               <Text className="text-4xl mb-3">📝</Text>
-              <Text className="text-white font-bold text-base">Henüz taslak yok</Text>
-              <Text className="text-slate-400 text-xs text-center mt-1">
+              <Text className="text-slate-900 dark:text-white font-bold text-base">
+                Henüz taslak yok
+              </Text>
+              <Text className="text-slate-600 dark:text-slate-400 text-xs text-center mt-1">
                 Yeni etkinlik oluştururken &quot;Taslak&quot; seçeneğini kullanabilirsiniz.
               </Text>
             </View>

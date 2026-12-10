@@ -129,25 +129,29 @@ export default function CreateClubModal({ visible, onClose, onSuccess }: CreateC
   return (
     <Modal visible={visible} animationType="slide" transparent={true}>
       <View className="flex-1 justify-center items-center bg-slate-950/80 px-4">
-        <View className="bg-slate-900 border border-white/10 w-full rounded-2xl p-5 shadow-xl">
-          <Text className="text-xl font-bold text-white mb-4">Yeni Kulüp Oluştur</Text>
+        <View className="bg-slate-50 dark:bg-slate-900 border border-slate-900/10 dark:border-white/10 w-full rounded-2xl p-5 shadow-xl">
+          <Text className="text-xl font-bold text-slate-900 dark:text-white mb-4">
+            Yeni Kulüp Oluştur
+          </Text>
 
           {createdLink ? (
             <View>
-              <Text className="text-slate-200 text-sm font-semibold mb-1">
+              <Text className="text-slate-800 dark:text-slate-200 text-sm font-semibold mb-1">
                 “{createdClubName}” kulübü oluşturuldu.
               </Text>
-              <Text className="text-slate-400 text-xs mb-3">
+              <Text className="text-slate-600 dark:text-slate-400 text-xs mb-3">
                 E-posta sistemde kayıtlı olmadığı için ilk yönetici henüz atanmadı. Aşağıdaki
                 bağlantıyı ilettiğinizde kayıt sırasında yönetici olarak eklenecek.
               </Text>
 
               <View className="bg-amber-950/40 border border-amber-500/50 rounded-xl p-3">
-                <Text className="text-amber-400 font-bold text-xs mb-2">
+                <Text className="text-amber-600 dark:text-amber-400 font-bold text-xs mb-2">
                   🔗 İlk Yönetici Davet Linki (72 Saat Geçerli)
                 </Text>
-                <View className="bg-slate-900/90 p-2.5 rounded-lg border border-slate-700">
-                  <Text className="text-slate-300 text-[11px] font-mono">{createdLink}</Text>
+                <View className="bg-slate-100/90 dark:bg-slate-900/90 p-2.5 rounded-lg border border-slate-300 dark:border-slate-700">
+                  <Text className="text-slate-700 dark:text-slate-300 text-[11px] font-mono">
+                    {createdLink}
+                  </Text>
                 </View>
                 <TouchableOpacity
                   onPress={handleCopyLink}
@@ -157,7 +161,11 @@ export default function CreateClubModal({ visible, onClose, onSuccess }: CreateC
                 </TouchableOpacity>
               </View>
 
-              <Button title="Kapat" onPress={handleClose} className="bg-slate-700 mt-4" />
+              <Button
+                title="Kapat"
+                onPress={handleClose}
+                className="bg-slate-200 dark:bg-slate-700 mt-4"
+              />
             </View>
           ) : (
             <View>
@@ -192,13 +200,17 @@ export default function CreateClubModal({ visible, onClose, onSuccess }: CreateC
                 autoCapitalize="none"
                 autoCorrect={false}
               />
-              <Text className="text-slate-500 text-[11px] -mt-2 mb-3">
+              <Text className="text-slate-600 dark:text-slate-500 text-[11px] -mt-2 mb-3">
                 Kulüp oluşturulduğunda bu kişi yönetici olarak atanır. E-posta kayıtlı değilse 72
                 saatlik davet bağlantısı oluşturulur.
               </Text>
 
               <View className="flex-row justify-end gap-3 mt-1">
-                <Button title="İptal" onPress={onClose} className="bg-slate-700 flex-1" />
+                <Button
+                  title="İptal"
+                  onPress={onClose}
+                  className="bg-slate-200 dark:bg-slate-700 flex-1"
+                />
                 <Button
                   title="Oluştur"
                   onPress={handleCreateClub}

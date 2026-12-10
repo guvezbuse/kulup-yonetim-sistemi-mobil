@@ -10,7 +10,11 @@ export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({ message, classNa
   return (
     <View className={`items-center justify-center p-6 ${className}`}>
       <ActivityIndicator size="large" color="#5C8FD9" />
-      {message && <Text className="text-slate-400 text-sm mt-3 font-medium">{message}</Text>}
+      {message && (
+        <Text className="text-slate-600 dark:text-slate-400 text-sm mt-3 font-medium">
+          {message}
+        </Text>
+      )}
     </View>
   );
 };

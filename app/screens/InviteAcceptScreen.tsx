@@ -147,7 +147,7 @@ export function InviteAcceptScreen({
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : "height"}
-      className="flex-1 bg-slate-900"
+      className="flex-1 bg-slate-50 dark:bg-slate-900"
     >
       <ScrollView
         className="flex-1 px-4 pt-8"
@@ -155,8 +155,10 @@ export function InviteAcceptScreen({
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <Text className="text-2xl font-bold text-white mb-1">Kulüp Daveti Kabulü</Text>
-        <Text className="text-slate-400 text-xs mb-6">
+        <Text className="text-2xl font-bold text-slate-900 dark:text-white mb-1">
+          Kulüp Daveti Kabulü
+        </Text>
+        <Text className="text-slate-600 dark:text-slate-400 text-xs mb-6">
           Size iletilen davet kodu veya bağlantısı ile doğrudan kulübe kayıt olun.
         </Text>
 
@@ -175,7 +177,9 @@ export function InviteAcceptScreen({
               activeOpacity={0.7}
               className="py-1.5 self-start mb-2"
             >
-              <Text className="text-amber-400 text-xs font-semibold">📋 Panodan Yapıştır</Text>
+              <Text className="text-amber-600 dark:text-amber-400 text-xs font-semibold">
+                📋 Panodan Yapıştır
+              </Text>
             </TouchableOpacity>
 
             <Button
@@ -189,17 +193,21 @@ export function InviteAcceptScreen({
           <Card className="mb-8 border border-emerald-500/40">
             <View className="bg-emerald-950/40 p-3 rounded-xl mb-4 border border-emerald-500/30 flex-row justify-between items-center">
               <View className="flex-1 mr-2">
-                <Text className="text-emerald-400 text-xs font-bold">Davet Onaylandı ✓</Text>
-                <Text className="text-slate-200 text-xs mt-1">E-Posta: {verifiedInvite.email}</Text>
-                <Text className="text-slate-300 text-[11px]">
+                <Text className="text-emerald-600 dark:text-emerald-400 text-xs font-bold">
+                  Davet Onaylandı ✓
+                </Text>
+                <Text className="text-slate-800 dark:text-slate-200 text-xs mt-1">
+                  E-Posta: {verifiedInvite.email}
+                </Text>
+                <Text className="text-slate-700 dark:text-slate-300 text-[11px]">
                   Rol: {verifiedInvite.role.toUpperCase()}
                 </Text>
               </View>
               <TouchableOpacity
                 onPress={() => setVerifiedInvite(null)}
-                className="bg-slate-800 px-2 py-1 rounded border border-slate-700"
+                className="bg-white dark:bg-slate-800 px-2 py-1 rounded border border-slate-300 dark:border-slate-700"
               >
-                <Text className="text-slate-400 text-[10px]">Değiştir</Text>
+                <Text className="text-slate-600 dark:text-slate-400 text-[10px]">Değiştir</Text>
               </TouchableOpacity>
             </View>
 

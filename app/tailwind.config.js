@@ -8,6 +8,9 @@ module.exports = {
     "./app/**/*.{js,jsx,ts,tsx}",
   ],
   presets: [require("nativewind/preset")],
+  // Tema elle seçildiği için "class" stratejisi gerekir; NativeWind
+  // setColorScheme() bu ayar olmadan hata verir.
+  darkMode: "class",
   theme: {
     extend: {
       // Bartın Üniversitesi kurumsal paleti.

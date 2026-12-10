@@ -124,35 +124,41 @@ export default function DateRangePickerModal({
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View className="flex-1 justify-center bg-slate-950/80 px-4">
-        <View className="bg-slate-900 border border-white/10 rounded-2xl p-4 w-full">
+        <View className="bg-slate-50 dark:bg-slate-900 border border-slate-900/10 dark:border-white/10 rounded-2xl p-4 w-full">
           <View className="flex-row items-center justify-between mb-1">
             <TouchableOpacity
               onPress={() => setCursor(new Date(year, month - 1, 1))}
               accessibilityRole="button"
               accessibilityLabel="Önceki ay"
-              className="w-9 h-9 rounded-full bg-slate-800 items-center justify-center"
+              className="w-9 h-9 rounded-full bg-white dark:bg-slate-800 items-center justify-center"
             >
-              <Text className="text-slate-200 text-lg">‹</Text>
+              <Text className="text-slate-800 dark:text-slate-200 text-lg">‹</Text>
             </TouchableOpacity>
 
-            <Text className="text-white text-base font-bold capitalize">{monthLabel}</Text>
+            <Text className="text-slate-900 dark:text-white text-base font-bold capitalize">
+              {monthLabel}
+            </Text>
 
             <TouchableOpacity
               onPress={() => setCursor(new Date(year, month + 1, 1))}
               accessibilityRole="button"
               accessibilityLabel="Sonraki ay"
-              className="w-9 h-9 rounded-full bg-slate-800 items-center justify-center"
+              className="w-9 h-9 rounded-full bg-white dark:bg-slate-800 items-center justify-center"
             >
-              <Text className="text-slate-200 text-lg">›</Text>
+              <Text className="text-slate-800 dark:text-slate-200 text-lg">›</Text>
             </TouchableOpacity>
           </View>
 
-          <Text className="text-slate-400 text-[11px] text-center mb-3">{rangeLabel}</Text>
+          <Text className="text-slate-600 dark:text-slate-400 text-[11px] text-center mb-3">
+            {rangeLabel}
+          </Text>
 
           <View className="flex-row mb-1">
             {WEEKDAYS.map((day) => (
               <View key={day} className="flex-1 items-center">
-                <Text className="text-slate-500 text-[10px] font-bold">{day}</Text>
+                <Text className="text-slate-600 dark:text-slate-500 text-[10px] font-bold">
+                  {day}
+                </Text>
               </View>
             ))}
           </View>
@@ -183,8 +189,8 @@ export default function DateRangePickerModal({
                           isEdge
                             ? "text-white font-bold"
                             : inRange
-                              ? "text-indigo-200 font-semibold"
-                              : "text-slate-200"
+                              ? "text-indigo-700 dark:text-indigo-200 font-semibold"
+                              : "text-slate-800 dark:text-slate-200"
                         }`}
                       >
                         {new Date(ms).getDate()}
@@ -204,16 +210,16 @@ export default function DateRangePickerModal({
               }}
               activeOpacity={0.7}
             >
-              <Text className="text-rose-400 text-xs font-bold">Temizle</Text>
+              <Text className="text-rose-600 dark:text-rose-400 text-xs font-bold">Temizle</Text>
             </TouchableOpacity>
 
             <View className="flex-row gap-2">
               <TouchableOpacity
                 onPress={onClose}
                 activeOpacity={0.8}
-                className="px-4 py-2.5 rounded-xl bg-slate-800"
+                className="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800"
               >
-                <Text className="text-slate-200 text-xs font-bold">Vazgeç</Text>
+                <Text className="text-slate-800 dark:text-slate-200 text-xs font-bold">Vazgeç</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
