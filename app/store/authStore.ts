@@ -8,11 +8,15 @@ import {
   onAuthStateChanged,
   updateEmail,
   updateProfile as updateAuthDisplayName,
+  deleteUser,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
   User as FirebaseUser,
 } from "firebase/auth";
 import { doc, setDoc, getDoc, updateDoc, serverTimestamp } from "firebase/firestore";
 import { auth, db } from "../lib/firebase";
 import { getErrorMessage } from "../lib/errors";
+import { accountService } from "../services/accountService";
 import { userService, UserProfileUpdate } from "../services/userService";
 import { User } from "../types";
 
@@ -36,6 +40,7 @@ interface AuthState {
   resendVerificationEmail: () => Promise<void>;
   refreshEmailVerification: () => Promise<boolean>;
   updateProfile: (data: UserProfileUpdate) => Promise<void>;
+  deleteAccount: (password: string) => Promise<void>;
   clearError: () => void;
 }
 
@@ -250,5 +255,41 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       },
       error: null,
     });
+  },
+
+  // Hesabı kalıcı olarak siler.
+  // Firebase, hesap silme için yakın zamanda yapılmış bir giriş ister; bu yüzden
+  // önce şifreyle yeniden kimlik doğrulama yapılır, sonra Firestore temizliği,
+  // en son Auth kaydı silinir. Adımlardan biri başarısız olursa hata çağırana
+  // iletilir ve oturum açık kalır (kullanıcı tekrar deneyebilir).
+  deleteAccount: async (password: string) => {
+    const currentUser = auth.currentUser;
+    if (!currentUser?.email) {
+      throw new Error("Oturum bulunamadı. Lütfen tekrar giriş yapın.");
+    }
+
+    if (!password) {
+      throw new Error("Devam etmek için şifrenizi girin.");
+    }
+
+    // Sistem admini hesabı bu ekrandan silinmez; aksi hâlde platform
+    // yöneticisiz kalabilir.
+    if (get().profile?.is_admin) {
+      throw new Error("Sistem yöneticisi hesabı bu ekrandan silinemez.");
+    }
+
+    await accountService.assertDeletable(currentUser.uid);
+
+    const credential = EmailAuthProvider.credential(currentUser.email, password);
+    await reauthenticateWithCredential(currentUser, credential);
+
+    await accountService.deleteAccountData(
+      currentUser.uid,
+      currentUser.email,
+      get().profile?.avatarUrl,
+    );
+    await deleteUser(currentUser);
+
+    set({ user: null, profile: null, error: null, loading: false });
   },
 }));

@@ -85,7 +85,10 @@ service cloud.firestore {
             && request.resource.data.get('is_admin', false)
                == resource.data.get('is_admin', false));
 
-      allow delete: if isSuperAdmin();
+      // Kullanıcı kendi hesabını silebilir (hesap silme / KVKK). Bu kural,
+      // kullanıcının Auth kaydını silmeden önce Firestore profil belgesini
+      // temizlemesine izin verir; sistem admini herkesi silebilir.
+      allow delete: if isSuperAdmin() || isOwner(userId);
     }
 
     // =========================================================
@@ -129,8 +132,10 @@ service cloud.firestore {
         && changedKeysOnly(['durum', 'updatedAt', 'karar_tarihi', 'karar_veren_id'])
         && request.resource.data.durum in ['onaylandi', 'reddedildi'];
 
-      // Talep kayıtları normalde silinmez; kulüp silme temizliği admin'e açıktır.
-      allow delete: if isSuperAdmin();
+      // Talep kayıtları normalde silinmez; kulüp silme temizliği admin'e,
+      // kendi kaydını temizleme (hesap silme) başvuru sahibine açıktır.
+      allow delete: if isSuperAdmin()
+        || (isSignedIn() && resource.data.get('user_id', '') == request.auth.uid);
     }
 
     // =========================================================
@@ -296,7 +301,10 @@ service cloud.firestore {
         && resource.data.get('user_id', '') == request.auth.uid
         && changedKeysOnly(['read']);
 
-      allow delete: if false;
+      // Kullanıcı kendi bildirimlerini silebilir; hesap silme temizliği bu yolu
+      // kullanır. Başkasının bildirimine dokunamaz.
+      allow delete: if isSignedIn()
+        && resource.data.get('user_id', '') == request.auth.uid;
     }
 
     // =========================================================

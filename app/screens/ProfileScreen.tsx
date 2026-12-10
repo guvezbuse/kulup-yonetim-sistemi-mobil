@@ -12,6 +12,7 @@ import * as ImagePicker from "expo-image-picker";
 import { getErrorCode, getErrorMessage } from "../lib/errors";
 import { avatarService } from "../services/avatarService";
 import { useAuthStore } from "../store/authStore";
+import DeleteAccountModal from "../components/DeleteAccountModal";
 
 interface ProfileScreenProps {
   onEditProfile?: () => void;
@@ -34,16 +35,14 @@ const InfoRow = ({ icon, label, value }: InfoRowProps) => (
   </View>
 );
 
-export default function ProfileScreen({
-  onEditProfile,
-  onLogout,
-}: ProfileScreenProps) {
+export default function ProfileScreen({ onEditProfile, onLogout }: ProfileScreenProps) {
   const user = useAuthStore((state) => state.user);
   const profile = useAuthStore((state) => state.profile);
   const updateProfile = useAuthStore((state) => state.updateProfile);
 
   const [avatarUri, setAvatarUri] = useState<string | null>(profile?.avatarUrl || null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
 
   useEffect(() => {
     setAvatarUri(profile?.avatarUrl || null);
@@ -145,11 +144,11 @@ export default function ProfileScreen({
               )}
               {uploadingAvatar && (
                 <View className="absolute inset-0 bg-slate-950/70 items-center justify-center">
-                  <ActivityIndicator size="small" color="#a5b4fc" />
+                  <ActivityIndicator size="small" color="#8FB4E8" />
                 </View>
               )}
             </View>
-            <View className="absolute bottom-0 right-0 bg-indigo-600 w-7 h-7 rounded-full items-center justify-center border-2 border-slate-800">
+            <View className="absolute bottom-0 right-0 bg-indigo-600 w-7 h-7 rounded-full items-center justify-center border-2 border-white/10">
               <Text className="text-white text-xs">📷</Text>
             </View>
           </TouchableOpacity>
@@ -219,6 +218,27 @@ export default function ProfileScreen({
           <Text className="text-rose-400 font-bold text-sm">🚪 Çıkış Yap</Text>
         </TouchableOpacity>
       )}
+
+      {/* Hesap silme yalnızca normal kullanıcıya gösterilir; sistem admini
+          hesabı bu ekrandan silinemez. */}
+      {onLogout && !isSystemAdmin && (
+        <View className="mt-4 bg-slate-800 border border-rose-500/25 rounded-2xl p-4">
+          <Text className="text-rose-300 text-xs font-bold">Hesap Yönetimi</Text>
+          <Text className="text-slate-400 text-[11px] mt-1 leading-4">
+            Hesabınızı sildiğinizde profil bilgileriniz ve kulüp üyelikleriniz kalıcı olarak
+            kaldırılır. Bu işlem geri alınamaz.
+          </Text>
+          <TouchableOpacity
+            onPress={() => setDeleteModalOpen(true)}
+            activeOpacity={0.8}
+            className="mt-3 border border-rose-500/40 bg-rose-500/10 py-2.5 rounded-xl items-center"
+          >
+            <Text className="text-rose-400 font-bold text-xs">🗑️ Hesabımı Sil</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      <DeleteAccountModal visible={deleteModalOpen} onClose={() => setDeleteModalOpen(false)} />
     </ScrollView>
   );
 }
