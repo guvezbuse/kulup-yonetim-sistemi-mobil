@@ -44,8 +44,8 @@ const TYPE_META: Record<
   [NOTIFICATION_TYPE.EVENT]: {
     icon: "🗓️",
     label: "Etkinlik",
-    accent: "text-purple-300",
-    bg: "bg-purple-500/15",
+    accent: "text-indigo-300",
+    bg: "bg-indigo-500/15",
   },
   [NOTIFICATION_TYPE.APPLICATION]: {
     icon: "📥",
@@ -56,8 +56,8 @@ const TYPE_META: Record<
   [NOTIFICATION_TYPE.DECISION]: {
     icon: "✅",
     label: "Karar",
-    accent: "text-sky-300",
-    bg: "bg-sky-500/15",
+    accent: "text-indigo-300",
+    bg: "bg-indigo-500/15",
   },
   [NOTIFICATION_TYPE.INVITATION]: {
     icon: "✉️",
@@ -332,7 +332,7 @@ export default function NotificationsScreen({ onBack, onOpenTarget }: Notificati
         activeOpacity={0.7}
         className={`mb-3 py-2 rounded-xl border items-center ${
           unreadCount === 0
-            ? "bg-slate-800/40 border-slate-800"
+            ? "bg-slate-800/40 border-white/10"
             : "bg-emerald-500/10 border-emerald-500/30"
         }`}
       >
@@ -346,7 +346,7 @@ export default function NotificationsScreen({ onBack, onOpenTarget }: Notificati
       </TouchableOpacity>
 
       {loading ? (
-        <ActivityIndicator color="#6366f1" size="large" className="mt-8" />
+        <ActivityIndicator color="#5C8FD9" size="large" className="mt-8" />
       ) : errorCode ? (
         <View className="flex-1 justify-center items-center px-8">
           <Text className="text-slate-300 text-sm font-semibold mb-1">Bildirimler yüklenemedi</Text>
@@ -377,7 +377,7 @@ export default function NotificationsScreen({ onBack, onOpenTarget }: Notificati
                 setRefreshing(true);
                 loadNotifications();
               }}
-              tintColor="#6366f1"
+              tintColor="#5C8FD9"
             />
           }
           renderSectionHeader={({ section }) => (

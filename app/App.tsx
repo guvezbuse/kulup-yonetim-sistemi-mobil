@@ -11,6 +11,7 @@ import {
   PanResponder,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
 
 import { LoginScreen } from "./screens/LoginScreen";
 import { RegisterScreen } from "./screens/RegisterScreen";
@@ -71,12 +72,22 @@ const TAB_SCREENS = ["home", "clubs", "events", "announcements", "profile"] as c
 
 type TabScreen = (typeof TAB_SCREENS)[number];
 
-const TAB_ITEMS: { screen: TabScreen; label: string; icon: string }[] = [
-  { screen: "home", label: "Ana Sayfa", icon: "🏠" },
-  { screen: "clubs", label: "Kulüpler", icon: "🏛️" },
-  { screen: "events", label: "Etkinlikler", icon: "📅" },
-  { screen: "announcements", label: "Duyurular", icon: "📢" },
-  { screen: "profile", label: "Profil", icon: "👤" },
+const TAB_ITEMS: {
+  screen: TabScreen;
+  label: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  activeIcon: keyof typeof Ionicons.glyphMap;
+}[] = [
+  { screen: "home", label: "Ana Sayfa", icon: "home-outline", activeIcon: "home" },
+  { screen: "clubs", label: "Kulüpler", icon: "business-outline", activeIcon: "business" },
+  { screen: "events", label: "Etkinlikler", icon: "calendar-outline", activeIcon: "calendar" },
+  {
+    screen: "announcements",
+    label: "Duyurular",
+    icon: "megaphone-outline",
+    activeIcon: "megaphone",
+  },
+  { screen: "profile", label: "Profil", icon: "person-outline", activeIcon: "person" },
 ];
 
 // Detay ekranlarında da ilgili alt sekme aktif görünsün.
@@ -329,7 +340,7 @@ export default function App() {
   // Doğrulama bekleyen kullanıcıya uygulamanın geri kalanını gösterme.
   if (emailVerificationPending) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: "#0f172a" }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: "#0B1730" }}>
         <StatusBar barStyle="light-content" />
         <EmailVerificationScreen />
       </SafeAreaView>
@@ -337,7 +348,7 @@ export default function App() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0f172a" }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#0B1730" }}>
       <StatusBar barStyle="light-content" />
 
       {/* SAYFA YÖNLENDİRİCİ */}
@@ -383,10 +394,7 @@ export default function App() {
         )}
 
         {currentScreen === "profile" && (
-          <ProfileScreen
-            onEditProfile={() => navigateTo("edit-profile")}
-            onLogout={handleLogout}
-          />
+          <ProfileScreen onEditProfile={() => navigateTo("edit-profile")} onLogout={handleLogout} />
         )}
 
         {currentScreen === "edit-profile" && <EditProfileScreen onBack={goBack} />}
@@ -510,9 +518,9 @@ export default function App() {
         <View
           style={{
             flexDirection: "row",
-            backgroundColor: "#020617",
+            backgroundColor: "#060F22",
             borderTopWidth: 1,
-            borderTopColor: "#1e293b",
+            borderTopColor: "#FFFFFF1A",
             paddingTop: 6,
             paddingBottom: 6,
             paddingHorizontal: 4,
@@ -537,7 +545,11 @@ export default function App() {
                 }}
               >
                 <View>
-                  <Text style={{ fontSize: 18, opacity: isActive ? 1 : 0.55 }}>{item.icon}</Text>
+                  <Ionicons
+                    name={isActive ? item.activeIcon : item.icon}
+                    size={21}
+                    color={isActive ? "#FFFFFF" : "#93A7C8"}
+                  />
                 </View>
 
                 <Text
@@ -546,7 +558,7 @@ export default function App() {
                     marginTop: 2,
                     fontSize: 10,
                     fontWeight: isActive ? "700" : "500",
-                    color: isActive ? "#818cf8" : "#64748b",
+                    color: isActive ? "#FFFFFF" : "#9BB0D2",
                   }}
                 >
                   {item.label}
@@ -558,7 +570,7 @@ export default function App() {
                     width: 18,
                     height: 2,
                     borderRadius: 1,
-                    backgroundColor: isActive ? "#6366f1" : "transparent",
+                    backgroundColor: isActive ? "#20B8F0" : "transparent",
                   }}
                 />
               </TouchableOpacity>

@@ -63,7 +63,7 @@ export default function ClubMembersListScreen({
           value={search}
           onChangeText={setSearch}
           placeholder="Üye adı veya e-posta ara..."
-          placeholderTextColor="#64748b"
+          placeholderTextColor="#8496B4"
           className="bg-slate-800 text-white px-4 py-2.5 rounded-xl border border-slate-700 text-xs mb-3"
           returnKeyType="search"
           autoCapitalize="none"
@@ -73,7 +73,7 @@ export default function ClubMembersListScreen({
 
       {loading ? (
         <View className="flex-1 justify-center items-center">
-          <ActivityIndicator color="#6366f1" />
+          <ActivityIndicator color="#5C8FD9" />
         </View>
       ) : (
         <FlatList

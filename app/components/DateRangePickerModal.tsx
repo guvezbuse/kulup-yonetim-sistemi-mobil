@@ -124,7 +124,7 @@ export default function DateRangePickerModal({
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View className="flex-1 justify-center bg-slate-950/80 px-4">
-        <View className="bg-slate-900 border border-slate-800 rounded-2xl p-4 w-full">
+        <View className="bg-slate-900 border border-white/10 rounded-2xl p-4 w-full">
           <View className="flex-row items-center justify-between mb-1">
             <TouchableOpacity
               onPress={() => setCursor(new Date(year, month - 1, 1))}

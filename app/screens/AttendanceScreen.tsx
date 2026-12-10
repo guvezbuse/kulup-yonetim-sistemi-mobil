@@ -360,7 +360,7 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
   if (authorized === null) {
     return (
       <View className="flex-1 bg-slate-900 items-center justify-center">
-        <ActivityIndicator size="large" color="#6366f1" />
+        <ActivityIndicator size="large" color="#5C8FD9" />
         <Text className="text-slate-400 text-xs mt-3">Yetki kontrol ediliyor...</Text>
       </View>
     );
@@ -383,7 +383,7 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
   if (!permission) {
     return (
       <View className="flex-1 bg-slate-900 items-center justify-center">
-        <ActivityIndicator size="large" color="#6366f1" />
+        <ActivityIndicator size="large" color="#5C8FD9" />
         <Text className="text-slate-400 text-xs mt-3">Kamera hazırlanıyor...</Text>
       </View>
     );
@@ -590,7 +590,7 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
         </View>
 
         {loadingRoster ? (
-          <ActivityIndicator color="#6366f1" className="my-4" />
+          <ActivityIndicator color="#5C8FD9" className="my-4" />
         ) : filteredEntries.length === 0 ? (
           <Text className="text-slate-500 text-xs text-center py-4">
             {roster && roster.entries.length === 0

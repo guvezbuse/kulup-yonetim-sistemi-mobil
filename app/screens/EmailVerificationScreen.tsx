@@ -114,10 +114,9 @@ export default function EmailVerificationScreen() {
 
       <View className="bg-slate-800 border border-slate-700 rounded-2xl p-5">
         <Text className="text-slate-300 text-sm leading-6">
-          Kaydınızı tamamlamak için{" "}
-          <Text className="text-indigo-300 font-semibold">{email}</Text> adresine bir doğrulama
-          bağlantısı gönderdik. Bağlantıya tıkladıktan sonra bu ekrana dönün; hesabınız otomatik
-          olarak etkinleşecektir.
+          Kaydınızı tamamlamak için <Text className="text-indigo-300 font-semibold">{email}</Text>{" "}
+          adresine bir doğrulama bağlantısı gönderdik. Bağlantıya tıkladıktan sonra bu ekrana dönün;
+          hesabınız otomatik olarak etkinleşecektir.
         </Text>
 
         <Text className="text-slate-500 text-xs mt-3 leading-5">
@@ -135,7 +134,11 @@ export default function EmailVerificationScreen() {
 
         <View className="mt-3">
           <Button
-            title={cooldown > 0 ? `Tekrar Gönder (${cooldown} sn)` : "Doğrulama E-postasını Tekrar Gönder"}
+            title={
+              cooldown > 0
+                ? `Tekrar Gönder (${cooldown} sn)`
+                : "Doğrulama E-postasını Tekrar Gönder"
+            }
             variant="secondary"
             onPress={() => void handleResend()}
             loading={sending}

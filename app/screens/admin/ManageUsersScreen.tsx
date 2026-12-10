@@ -70,7 +70,7 @@ export default function ManageUsersScreen({ onBack }: Props) {
       </Text>
 
       {loading ? (
-        <ActivityIndicator color="#6366f1" className="my-6" />
+        <ActivityIndicator color="#5C8FD9" className="my-6" />
       ) : users.length === 0 ? (
         <Text className="text-slate-400 text-xs text-center my-4">Kullanıcı bulunamadı.</Text>
       ) : (

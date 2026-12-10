@@ -31,8 +31,7 @@ type AnnouncementFilter = "all" | "system" | `club:${string}`;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const normalizeText = (value?: string | null): string =>
-  (value || "").toLocaleLowerCase("tr-TR");
+const normalizeText = (value?: string | null): string => (value || "").toLocaleLowerCase("tr-TR");
 
 const formatFilterDate = (ms: number): string =>
   new Date(ms).toLocaleDateString("tr-TR", {
@@ -265,8 +264,8 @@ export default function AnnouncementsScreen({
 
     if (item.hedef_kitle === TARGET_AUDIENCE.ALL_ADMINS) {
       return (
-        <View className="bg-purple-500/20 px-2 py-0.5 rounded border border-purple-500/30">
-          <Text className="text-purple-300 text-[10px] font-bold">🔑 Adminler</Text>
+        <View className="bg-indigo-500/20 px-2 py-0.5 rounded border border-indigo-500/30">
+          <Text className="text-indigo-300 text-[10px] font-bold">🔑 Adminler</Text>
         </View>
       );
     }
@@ -307,7 +306,7 @@ export default function AnnouncementsScreen({
           value={searchQuery}
           onChangeText={setSearchQuery}
           placeholder="Duyuru başlığı veya içeriğinde ara"
-          placeholderTextColor="#64748b"
+          placeholderTextColor="#8496B4"
           returnKeyType="search"
           className="flex-1 text-white text-sm py-2.5"
         />
@@ -361,7 +360,7 @@ export default function AnnouncementsScreen({
       )}
 
       {loading ? (
-        <ActivityIndicator color="#6366f1" size="large" className="mt-8" />
+        <ActivityIndicator color="#5C8FD9" size="large" className="mt-8" />
       ) : announcements.length === 0 ? (
         <View className="flex-1 justify-center items-center">
           <Text className="text-slate-400 text-sm">Henüz yayınlanmış bir duyuru bulunmuyor.</Text>
@@ -403,7 +402,7 @@ export default function AnnouncementsScreen({
                 setRefreshing(true);
                 loadAnnouncements();
               }}
-              tintColor="#6366f1"
+              tintColor="#5C8FD9"
             />
           }
           renderItem={({ item }) => (

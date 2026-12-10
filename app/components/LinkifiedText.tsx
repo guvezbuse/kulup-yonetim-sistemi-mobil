@@ -44,7 +44,7 @@ export default function LinkifiedText({ text, className, ...rest }: LinkifiedTex
             onPressIn={() => setPressedIndex(index)}
             onPressOut={() => setPressedIndex(null)}
             style={{
-              color: isPressed ? "#c7d2fe" : "#818cf8",
+              color: isPressed ? "#B3C7EA" : "#5C8FD9",
               textDecorationLine: "underline",
               fontWeight: "600",
             }}

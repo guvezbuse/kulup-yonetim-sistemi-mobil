@@ -148,7 +148,7 @@ export default function HomeScreen({
   if (loading) {
     return (
       <View className="flex-1 bg-slate-900 items-center justify-center">
-        <ActivityIndicator size="large" color="#6366f1" />
+        <ActivityIndicator size="large" color="#5C8FD9" />
       </View>
     );
   }
@@ -159,7 +159,7 @@ export default function HomeScreen({
       contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
       showsVerticalScrollIndicator={false}
       refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#6366f1" />
+        <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#5C8FD9" />
       }
     >
       {/* Selamlama ve bildirim kısayolu */}
@@ -179,9 +179,9 @@ export default function HomeScreen({
               activeOpacity={0.7}
               accessibilityRole="button"
               accessibilityLabel="Dijital kimlik QR kodu"
-              className="bg-slate-800 border border-slate-700 w-11 h-11 rounded-2xl items-center justify-center"
+              className="bg-slate-800 border border-white/15 w-11 h-11 rounded-2xl items-center justify-center"
             >
-              <Ionicons name="qr-code-outline" size={20} color="#a5b4fc" />
+              <Ionicons name="qr-code-outline" size={20} color="#FFFFFF" />
             </TouchableOpacity>
           )}
 
@@ -190,7 +190,7 @@ export default function HomeScreen({
             activeOpacity={0.7}
             accessibilityRole="button"
             accessibilityLabel="Bildirimler"
-            className="relative bg-slate-800 border border-slate-700 w-11 h-11 rounded-2xl items-center justify-center"
+            className="relative bg-slate-800 border border-white/15 w-11 h-11 rounded-2xl items-center justify-center"
           >
             <Text className="text-lg">🔔</Text>
             {unreadCount > 0 && (

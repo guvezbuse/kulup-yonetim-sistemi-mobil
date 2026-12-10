@@ -194,10 +194,7 @@ export default function CreateEventScreen({ onBack, navigation, route }: CreateE
     >
       <View className="flex-row items-center mb-4">
         <View className="w-9" />
-        <Text
-          className="text-white font-bold text-xl text-center flex-1"
-          numberOfLines={1}
-        >
+        <Text className="text-white font-bold text-xl text-center flex-1" numberOfLines={1}>
           {isClubMode && clubAd ? `${clubAd} · Yeni Etkinlik` : "Yeni Etkinlik Oluştur"}
         </Text>
         <TouchableOpacity
@@ -264,7 +261,7 @@ export default function CreateEventScreen({ onBack, navigation, route }: CreateE
           value={baslik}
           onChangeText={setBaslik}
           placeholder="Etkinlik adını girin"
-          placeholderTextColor="#64748b"
+          placeholderTextColor="#8496B4"
           className="bg-slate-800 text-white p-3 rounded-lg border border-slate-700 text-sm"
         />
       </View>
@@ -275,7 +272,7 @@ export default function CreateEventScreen({ onBack, navigation, route }: CreateE
           value={konum}
           onChangeText={setKonum}
           placeholder="Örn: Konferans Salonu"
-          placeholderTextColor="#64748b"
+          placeholderTextColor="#8496B4"
           className="bg-slate-800 text-white p-3 rounded-lg border border-slate-700 text-sm"
         />
       </View>
@@ -287,7 +284,7 @@ export default function CreateEventScreen({ onBack, navigation, route }: CreateE
           value={aciklama}
           onChangeText={setAciklama}
           placeholder="Etkinlik detayları..."
-          placeholderTextColor="#64748b"
+          placeholderTextColor="#8496B4"
           className="bg-slate-800 text-white p-3 rounded-lg border border-slate-700 text-sm h-20"
           multiline
         />
@@ -302,7 +299,7 @@ export default function CreateEventScreen({ onBack, navigation, route }: CreateE
           value={tarihGirdi}
           onChangeText={setTarihGirdi}
           placeholder="15.11.2026 14:30"
-          placeholderTextColor="#64748b"
+          placeholderTextColor="#8496B4"
           className="bg-slate-800 text-white p-3 rounded-lg border border-slate-700 text-sm"
         />
       </View>
@@ -314,7 +311,7 @@ export default function CreateEventScreen({ onBack, navigation, route }: CreateE
           onChangeText={setKontenjan}
           keyboardType="numeric"
           placeholder="Sınırsız için boş bırakın"
-          placeholderTextColor="#64748b"
+          placeholderTextColor="#8496B4"
           className="bg-slate-800 text-white p-3 rounded-lg border border-slate-700 text-sm"
         />
       </View>
@@ -328,7 +325,7 @@ export default function CreateEventScreen({ onBack, navigation, route }: CreateE
           value={gorselUrl}
           onChangeText={setGorselUrl}
           placeholder="https://ornek.com/afis.jpg"
-          placeholderTextColor="#64748b"
+          placeholderTextColor="#8496B4"
           className="bg-slate-800 text-white p-3 rounded-lg border border-slate-700 text-sm"
         />
       </View>
@@ -340,7 +337,7 @@ export default function CreateEventScreen({ onBack, navigation, route }: CreateE
         className="bg-indigo-600 p-4 rounded-xl items-center mb-8"
       >
         {loading ? (
-          <ActivityIndicator color="#fff" />
+          <ActivityIndicator color="#ffffff" />
         ) : (
           <Text className="text-white font-bold text-base">Etkinliği Kaydet</Text>
         )}

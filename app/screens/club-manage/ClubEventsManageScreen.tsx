@@ -484,7 +484,7 @@ export default function ClubEventsManageScreen({
             {isExpanded && (
               <View className="mt-3 pt-3 border-t border-slate-700">
                 {detailLoading ? (
-                  <ActivityIndicator color="#6366f1" className="my-4" />
+                  <ActivityIndicator color="#5C8FD9" className="my-4" />
                 ) : (
                   <>
                     <View className="flex-row gap-2 mb-3">
@@ -615,7 +615,7 @@ export default function ClubEventsManageScreen({
             <TouchableOpacity
               onPress={() => setMode("drafts")}
               activeOpacity={0.7}
-              className="flex-1 bg-slate-800 border border-slate-700 py-3.5 rounded-xl items-center justify-center"
+              className="flex-1 bg-white/5 border border-white/15 py-3.5 rounded-xl items-center justify-center"
             >
               <Text className="text-slate-200 font-bold text-xs">
                 📋 Taslaklar{drafts.length > 0 ? ` (${drafts.length})` : ""}
@@ -679,7 +679,7 @@ export default function ClubEventsManageScreen({
       </View>
 
       {loading ? (
-        <ActivityIndicator size="large" color="#6366f1" className="mt-10" />
+        <ActivityIndicator size="large" color="#5C8FD9" className="mt-10" />
       ) : (
         <FlatList
           data={visibleEvents}
@@ -690,7 +690,7 @@ export default function ClubEventsManageScreen({
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
-              tintColor="#6366f1"
+              tintColor="#5C8FD9"
               onRefresh={() => {
                 setRefreshing(true);
                 loadEvents(false);

@@ -146,7 +146,7 @@ export default function ClubAnnounceManageScreen({
 
       {/* ESKİ VE MEVCUT DUYURULAR LİSTESİ */}
       {loading ? (
-        <ActivityIndicator color="#6366f1" size="large" className="mt-8" />
+        <ActivityIndicator color="#5C8FD9" size="large" className="mt-8" />
       ) : announcements.length === 0 ? (
         <View className="flex-1 justify-center items-center">
           <Text className="text-slate-400 text-sm">Bu kulübe ait henüz duyuru yayınlanmamış.</Text>
@@ -164,7 +164,7 @@ export default function ClubAnnounceManageScreen({
                 setRefreshing(true);
                 loadClubAnnouncements();
               }}
-              tintColor="#6366f1"
+              tintColor="#5C8FD9"
             />
           }
           renderItem={({ item }) => (

@@ -131,7 +131,7 @@ export default function MemberIdCardScreen({ onBack }: MemberIdCardScreenProps) 
               <QRCode
                 value={qrValue}
                 size={196}
-                color="#0f172a"
+                color="#0B1730"
                 backgroundColor="#ffffff"
                 quietZone={6}
                 ecl="M"

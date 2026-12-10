@@ -124,7 +124,7 @@ export default function ClubDetailScreen({ club, onBack, onManage }: ClubDetailS
         contentContainerStyle={{ paddingBottom: 24 }}
       >
         {/* KULÜP KAPAK GÖRSELİ / BANNER */}
-        <View className="w-full h-44 rounded-2xl overflow-hidden mb-4 border border-slate-800 bg-slate-800">
+        <View className="w-full h-44 rounded-2xl overflow-hidden mb-4 border border-white/10 bg-slate-800">
           <Image source={{ uri: bannerUrl }} className="w-full h-full" resizeMode="cover" />
         </View>
 
@@ -133,7 +133,7 @@ export default function ClubDetailScreen({ club, onBack, onManage }: ClubDetailS
         <Text className="text-slate-400 text-xs mt-1 mb-5">{club.aciklama}</Text>
 
         {loading ? (
-          <ActivityIndicator color="#6366f1" className="mt-6" />
+          <ActivityIndicator color="#5C8FD9" className="mt-6" />
         ) : (
           <>
             {/* 1. KULÜP YÖNETİCİ KARTI */}
@@ -166,7 +166,7 @@ export default function ClubDetailScreen({ club, onBack, onManage }: ClubDetailS
             {/* 3. KULÜP BİLGİLERİ VE ÜYELİK DURUMU */}
             <Card className="mb-4">
               <Text className="text-white font-bold text-sm mb-3">Kulüp Bilgileri</Text>
-              <View className="flex-row justify-between py-2 border-b border-slate-800">
+              <View className="flex-row justify-between py-2 border-b border-white/10">
                 <Text className="text-slate-400 text-xs">Durum</Text>
                 <Text className="text-emerald-400 font-bold text-xs">
                   {club.durum ? club.durum.toUpperCase() : "AKTİF"}
@@ -237,7 +237,7 @@ export default function ClubDetailScreen({ club, onBack, onManage }: ClubDetailS
                   value={motivationMessage}
                   onChangeText={setMotivationMessage}
                   placeholder="Neden katılmak istiyorsunuz?"
-                  placeholderTextColor="#64748b"
+                  placeholderTextColor="#8496B4"
                   multiline
                   numberOfLines={3}
                   className="bg-slate-800 text-white rounded-xl p-3 text-xs border border-slate-700 mb-3"
@@ -247,7 +247,7 @@ export default function ClubDetailScreen({ club, onBack, onManage }: ClubDetailS
                   title="Başvuru Gönder"
                   onPress={handleApply}
                   loading={submitting}
-                  className="bg-indigo-600 active:bg-indigo-700"
+                  className=""
                 />
               </Card>
             )}

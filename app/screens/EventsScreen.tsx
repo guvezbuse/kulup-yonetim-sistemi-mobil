@@ -213,8 +213,8 @@ export default function EventsScreen({
       badgeTextClr = "text-rose-400";
     } else if (item.hedef_kitle === TARGET_AUDIENCE.ALL_MANAGERS) {
       badgeText = "Kulüp Yöneticileri";
-      badgeBg = "bg-purple-500/20";
-      badgeTextClr = "text-purple-400";
+      badgeBg = "bg-indigo-500/20";
+      badgeTextClr = "text-indigo-400";
     } else if (isClubEvent) {
       badgeText = item.club_ad || "Kulüp Etkinliği";
       badgeBg = "bg-amber-500/20";
@@ -293,7 +293,7 @@ export default function EventsScreen({
                   isAttending ? "bg-emerald-600" : isFull ? "bg-slate-700" : "bg-indigo-600"
                 }`}
               >
-                <Text className="text-white text-xs font-bold">
+                <Text className="text-xs font-bold text-white">
                   {isAttending ? "Katıldınız ✓" : isFull ? "Kontenjan Dolu" : "Etkinliğe Katıl"}
                 </Text>
               </TouchableOpacity>
@@ -388,7 +388,7 @@ export default function EventsScreen({
       </View>
 
       {loading ? (
-        <ActivityIndicator size="large" color="#6366f1" className="mt-10" />
+        <ActivityIndicator size="large" color="#5C8FD9" className="mt-10" />
       ) : (
         <FlatList
           ref={listRef}
@@ -408,7 +408,7 @@ export default function EventsScreen({
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
-              tintColor="#6366f1"
+              tintColor="#5C8FD9"
               onRefresh={() => {
                 setRefreshing(true);
                 fetchEvents();

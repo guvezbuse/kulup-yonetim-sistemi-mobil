@@ -115,9 +115,7 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
         if (!active) return;
         setSummary(data);
         setSanctions(sanctionData);
-        setEvents(
-          [...clubEvents].sort((a, b) => toMillis(b.tarih) - toMillis(a.tarih)),
-        );
+        setEvents([...clubEvents].sort((a, b) => toMillis(b.tarih) - toMillis(a.tarih)));
       } catch (error) {
         if (active) {
           Alert.alert("Hata", getErrorMessage(error, "Devamsızlık verisi yüklenemedi."));
@@ -412,7 +410,7 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
   if (loading) {
     return (
       <View className="flex-1 bg-slate-900 justify-center items-center">
-        <ActivityIndicator size="large" color="#6366f1" />
+        <ActivityIndicator size="large" color="#5C8FD9" />
         <Text className="text-slate-400 text-xs mt-3">Devamsızlık verisi yükleniyor…</Text>
       </View>
     );
@@ -440,8 +438,8 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
             ⚠️ Elle girilen kayıtlar okunamadı
           </Text>
           <Text className="text-slate-400 text-[11px] mt-1 leading-4">
-            `devamsizlik` koleksiyonunun kuralları yayınlanmamış olabilir. Türetilmiş
-            devamsızlıklar gösteriliyor; mazeret ve elle girilen kayıtlar listeye dahil değil.
+            `devamsizlik` koleksiyonunun kuralları yayınlanmamış olabilir. Türetilmiş devamsızlıklar
+            gösteriliyor; mazeret ve elle girilen kayıtlar listeye dahil değil.
           </Text>
         </View>
       )}
@@ -482,7 +480,7 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
           value={searchQuery}
           onChangeText={setSearchQuery}
           placeholder="Üye adı veya e-posta ara..."
-          placeholderTextColor="#64748b"
+          placeholderTextColor="#8496B4"
           className="bg-slate-800 text-white px-4 py-2.5 rounded-xl border border-slate-700 text-xs"
           returnKeyType="search"
           autoCapitalize="none"
@@ -558,12 +556,7 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
       <View className="h-10" />
 
       {/* ÜYE DETAY MODALI */}
-      <Modal
-        visible={!!selectedRow}
-        transparent
-        animationType="slide"
-        onRequestClose={closeMember}
-      >
+      <Modal visible={!!selectedRow} transparent animationType="slide" onRequestClose={closeMember}>
         <View className="flex-1 bg-black/70 justify-end">
           <View className="bg-slate-900 rounded-t-3xl border-t border-slate-700 max-h-[85%]">
             <View className="flex-row items-center justify-between px-4 pt-4 pb-2">
@@ -622,7 +615,7 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
               </Text>
 
               {detailLoading ? (
-                <ActivityIndicator color="#6366f1" />
+                <ActivityIndicator color="#5C8FD9" />
               ) : details.length === 0 ? (
                 <View className="bg-slate-800/60 p-3 rounded-xl border border-slate-700/60 mb-3">
                   <Text className="text-slate-400 text-xs text-center">
@@ -636,14 +629,15 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
                     className="bg-slate-800 p-3 rounded-xl mb-2 border border-slate-700"
                   >
                     <View className="flex-row items-center justify-between">
-                      <Text className="text-white text-xs font-semibold flex-1 mr-2" numberOfLines={1}>
+                      <Text
+                        className="text-white text-xs font-semibold flex-1 mr-2"
+                        numberOfLines={1}
+                      >
                         {detail.event_baslik}
                       </Text>
                       <Text
                         className={`text-[9px] font-bold ${
-                          detail.tur === ABSENCE_TYPE.MAZERETLI
-                            ? "text-amber-400"
-                            : "text-rose-400"
+                          detail.tur === ABSENCE_TYPE.MAZERETLI ? "text-amber-400" : "text-rose-400"
                         }`}
                       >
                         {detail.tur === ABSENCE_TYPE.MAZERETLI ? "MAZERETLİ" : "MAZERETSİZ"}
@@ -666,7 +660,9 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
                           disabled={busy}
                           className="mr-2 px-3 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/30"
                         >
-                          <Text className="text-rose-400 text-[10px] font-bold">Mazeretsiz Yap</Text>
+                          <Text className="text-rose-400 text-[10px] font-bold">
+                            Mazeretsiz Yap
+                          </Text>
                         </TouchableOpacity>
                       ) : (
                         <TouchableOpacity
@@ -674,7 +670,9 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
                           disabled={busy}
                           className="mr-2 px-3 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/30"
                         >
-                          <Text className="text-amber-400 text-[10px] font-bold">Mazeretli İşaretle</Text>
+                          <Text className="text-amber-400 text-[10px] font-bold">
+                            Mazeretli İşaretle
+                          </Text>
                         </TouchableOpacity>
                       )}
 
@@ -715,7 +713,7 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
                           disabled={ekli || busy}
                           className={`p-2.5 rounded-lg mb-1.5 border ${
                             ekli
-                              ? "bg-slate-800/40 border-slate-800"
+                              ? "bg-slate-800/40 border-white/10"
                               : "bg-slate-800 border-slate-700"
                           }`}
                         >
@@ -775,7 +773,9 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
                 <ScrollView className="px-4" showsVerticalScrollIndicator={false}>
                   {selectedSanctionState.active ? (
                     <View className="bg-amber-500/10 border border-amber-500/40 rounded-xl p-3 mb-4">
-                      <Text className="text-amber-400 text-[11px] font-bold">🚫 Aktif yaptırım</Text>
+                      <Text className="text-amber-400 text-[11px] font-bold">
+                        🚫 Aktif yaptırım
+                      </Text>
                       <Text className="text-slate-300 text-[11px] mt-1">
                         {selectedSanctionState.detay}
                       </Text>
@@ -825,7 +825,7 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
                     value={sebep}
                     onChangeText={setSebep}
                     placeholder="Sebep (opsiyonel)"
-                    placeholderTextColor="#64748b"
+                    placeholderTextColor="#8496B4"
                     className="bg-slate-800 text-white px-3 py-2.5 rounded-xl border border-slate-700 text-xs mb-3"
                   />
 

@@ -73,7 +73,7 @@ export const notificationService = {
           name: "Varsayılan",
           importance: Notifications.AndroidImportance.MAX,
           vibrationPattern: [0, 250, 250, 250],
-          lightColor: "#6366f1",
+          lightColor: "#5C8FD9",
         });
       }
 

@@ -326,7 +326,7 @@ export default function ClubMembersManageScreen({
           <View className="gap-2.5 mt-2">
             <TouchableOpacity
               onPress={handleToggleRole}
-              className="bg-indigo-600/90 active:bg-indigo-600 py-3 rounded-xl items-center"
+              className="bg-indigo-600 active:bg-indigo-700 py-3 rounded-xl items-center"
             >
               <Text className="text-white font-bold text-xs">
                 {selectedMember?.role === CLUB_ROLE.MANAGER ? "Üyeliğe Düşür" : "Yönetici Yap"}
@@ -397,7 +397,7 @@ export default function ClubMembersManageScreen({
       </Text>
       <View className="mb-6">
         {loadingData ? (
-          <ActivityIndicator color="#6366f1" />
+          <ActivityIndicator color="#5C8FD9" />
         ) : requests.length === 0 ? (
           <View className="bg-slate-800/60 p-3 rounded-xl border border-slate-700/60">
             <Text className="text-slate-400 text-xs text-center">Bekleyen başvuru yok.</Text>
@@ -466,7 +466,7 @@ export default function ClubMembersManageScreen({
       </Text>
       <View className="mb-6">
         {loadingData ? (
-          <ActivityIndicator color="#6366f1" />
+          <ActivityIndicator color="#5C8FD9" />
         ) : invitations.length === 0 ? (
           <View className="bg-slate-800/60 p-3 rounded-xl border border-slate-700/60">
             <Text className="text-slate-400 text-xs text-center">

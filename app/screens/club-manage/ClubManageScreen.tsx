@@ -122,7 +122,7 @@ export default function ClubManageScreen({
   if (authorized === null) {
     return (
       <View className="flex-1 bg-slate-900 justify-center items-center">
-        <ActivityIndicator size="large" color="#6366f1" />
+        <ActivityIndicator size="large" color="#5C8FD9" />
       </View>
     );
   }
@@ -173,9 +173,7 @@ export default function ClubManageScreen({
   }
 
   if (activeTab === "discipline") {
-    return (
-      <ClubDisciplineScreen clubId={clubId} clubName={clubName} />
-    );
+    return <ClubDisciplineScreen clubId={clubId} clubName={clubName} />;
   }
 
   return (
@@ -227,11 +225,11 @@ export default function ClubManageScreen({
       {/* 2. Etkinlik Yönetimi — şartname: etkinlik oluşturma/yayınlama Admin ✘ */}
       {!isAdminView && (
         <TouchableOpacity onPress={() => setActiveTab("events")}>
-          <Card className="mb-4 border border-purple-500/40 flex-row items-center justify-between p-4">
+          <Card className="mb-4 border border-indigo-500/40 flex-row items-center justify-between p-4">
             <View className="flex-row items-center flex-1 mr-2">
               <Text className="text-2xl mr-3">🗓️</Text>
               <View className="flex-1">
-                <Text className="text-purple-400 font-bold text-base">Etkinlik İşlemleri</Text>
+                <Text className="text-indigo-400 font-bold text-base">Etkinlik İşlemleri</Text>
                 <Text className="text-slate-400 text-xs mt-0.5">
                   Kulüp etkinliği oluşturun, durumunu değiştirin ve katılımcıları görün
                 </Text>
@@ -280,11 +278,11 @@ export default function ClubManageScreen({
 
       {/* 5. Devamsızlık Takibi */}
       <TouchableOpacity onPress={() => setActiveTab("discipline")}>
-        <Card className="mb-6 border border-cyan-500/40 flex-row items-center justify-between p-4">
+        <Card className="mb-6 border border-indigo-500/40 flex-row items-center justify-between p-4">
           <View className="flex-row items-center flex-1 mr-2">
             <Text className="text-2xl mr-3">📊</Text>
             <View className="flex-1">
-              <Text className="text-cyan-400 font-bold text-base">Devamsızlık Takibi</Text>
+              <Text className="text-indigo-400 font-bold text-base">Devamsızlık Takibi</Text>
               <Text className="text-slate-400 text-xs mt-0.5">
                 Katılacağını bildirip gelmeyen üyeleri görün, devamsızlık ve mazeret kaydı girin
               </Text>

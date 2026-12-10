@@ -87,15 +87,10 @@ export default function CreateClubAnnouncementModal({
   };
 
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      transparent={true}
-      onRequestClose={handleClose}
-    >
+    <Modal visible={visible} animationType="slide" transparent={true} onRequestClose={handleClose}>
       <View className="flex-1 justify-center items-center bg-slate-950/80 px-4">
         <View
-          className="bg-slate-900 border border-slate-800 w-full rounded-2xl p-5 shadow-xl"
+          className="bg-slate-900 border border-white/10 w-full rounded-2xl p-5 shadow-xl"
           style={{ maxHeight: "92%" }}
         >
           <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
@@ -164,12 +159,7 @@ export default function CreateClubAnnouncementModal({
 
             <View className="flex-row justify-end gap-3 mt-4">
               <Button title="İptal" onPress={handleClose} className="bg-slate-700 flex-1" />
-              <Button
-                title="Yayınla"
-                onPress={handleCreate}
-                loading={loading}
-                className="bg-indigo-600 flex-1"
-              />
+              <Button title="Yayınla" onPress={handleCreate} loading={loading} className="flex-1" />
             </View>
           </ScrollView>
         </View>

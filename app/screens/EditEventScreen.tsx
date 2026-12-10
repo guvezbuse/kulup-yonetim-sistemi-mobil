@@ -186,7 +186,7 @@ export default function EditEventScreen({
   if (loading) {
     return (
       <View className="flex-1 bg-slate-900 justify-center items-center">
-        <ActivityIndicator size="large" color="#6366f1" />
+        <ActivityIndicator size="large" color="#5C8FD9" />
       </View>
     );
   }
@@ -286,7 +286,7 @@ export default function EditEventScreen({
                 value={baslik}
                 onChangeText={setBaslik}
                 placeholder="Etkinlik adı"
-                placeholderTextColor="#64748b"
+                placeholderTextColor="#8496B4"
                 className="bg-slate-800 text-white px-3.5 py-3 rounded-xl border border-slate-700 text-sm"
               />
             </View>
@@ -296,7 +296,7 @@ export default function EditEventScreen({
                 value={konum}
                 onChangeText={setKonum}
                 placeholder="Salon A"
-                placeholderTextColor="#64748b"
+                placeholderTextColor="#8496B4"
                 className="bg-slate-800 text-white px-3.5 py-3 rounded-xl border border-slate-700 text-sm"
               />
             </View>
@@ -309,7 +309,7 @@ export default function EditEventScreen({
               value={aciklama}
               onChangeText={setAciklama}
               placeholder="Etkinlik detayları..."
-              placeholderTextColor="#64748b"
+              placeholderTextColor="#8496B4"
               className="bg-slate-800 text-white px-3.5 py-3 rounded-xl border border-slate-700 text-sm h-28"
               multiline
               textAlignVertical="top"
@@ -326,7 +326,7 @@ export default function EditEventScreen({
                 value={tarihGirdi}
                 onChangeText={setTarihGirdi}
                 placeholder="15.11.2026 14:30"
-                placeholderTextColor="#64748b"
+                placeholderTextColor="#8496B4"
                 className="bg-slate-800 text-white px-3.5 py-3 rounded-xl border border-slate-700 text-sm"
               />
             </View>
@@ -337,7 +337,7 @@ export default function EditEventScreen({
                 onChangeText={setKontenjan}
                 keyboardType="numeric"
                 placeholder="Sınırsız"
-                placeholderTextColor="#64748b"
+                placeholderTextColor="#8496B4"
                 className="bg-slate-800 text-white px-3.5 py-3 rounded-xl border border-slate-700 text-sm"
               />
             </View>
@@ -352,7 +352,7 @@ export default function EditEventScreen({
               value={gorselUrl}
               onChangeText={setGorselUrl}
               placeholder="https://..."
-              placeholderTextColor="#64748b"
+              placeholderTextColor="#8496B4"
               className="bg-slate-800 text-white px-3.5 py-3 rounded-xl border border-slate-700 text-xs"
             />
           </View>
@@ -366,7 +366,7 @@ export default function EditEventScreen({
           className="bg-indigo-600 py-3.5 rounded-xl items-center mt-8"
         >
           {saving ? (
-            <ActivityIndicator color="#fff" size="small" />
+            <ActivityIndicator color="#ffffff" size="small" />
           ) : (
             <Text className="text-white font-bold text-sm">Değişiklikleri Kaydet</Text>
           )}

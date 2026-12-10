@@ -180,7 +180,7 @@ export default function ClubsScreen({
     const canManage = isSystemAdmin || isManaged;
 
     return (
-      <Card className="mb-4 p-0 overflow-hidden border border-slate-800 bg-slate-800/80">
+      <Card className="mb-4 p-0 overflow-hidden border border-white/10 bg-slate-800/80">
         {/* Kartın gövdesi detaya gider. Aksiyon butonları bu alanın DIŞINDA durur;
             böylece "Yönet"e basınca kartın onPress'i de tetiklenmez. */}
         <TouchableOpacity onPress={() => onSelectClub(item)} activeOpacity={0.8}>
@@ -317,7 +317,7 @@ export default function ClubsScreen({
           value={searchQuery}
           onChangeText={setSearchQuery}
           placeholder="Kulüp adı veya açıklama ara..."
-          placeholderTextColor="#64748b"
+          placeholderTextColor="#8496B4"
           className="bg-slate-800 text-white px-4 py-2.5 rounded-xl border border-slate-700 text-xs"
         />
       </View>
@@ -325,7 +325,7 @@ export default function ClubsScreen({
       {/* KULÜPLER LİSTESİ */}
       {loading ? (
         <View className="flex-1 justify-center items-center">
-          <ActivityIndicator size="large" color="#6366f1" />
+          <ActivityIndicator size="large" color="#5C8FD9" />
         </View>
       ) : (
         <FlatList
@@ -335,7 +335,7 @@ export default function ClubsScreen({
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: 24 }}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#6366f1" />
+            <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#5C8FD9" />
           }
           ListEmptyComponent={
             <View className="items-center justify-center py-10">

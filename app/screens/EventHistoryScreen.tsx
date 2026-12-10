@@ -129,7 +129,7 @@ export default function EventHistoryScreen({ onBack }: EventHistoryScreenProps) 
       </View>
 
       {loading ? (
-        <ActivityIndicator size="large" color="#6366f1" className="mt-10" />
+        <ActivityIndicator size="large" color="#5C8FD9" className="mt-10" />
       ) : (
         <FlatList
           data={events}
@@ -140,7 +140,7 @@ export default function EventHistoryScreen({ onBack }: EventHistoryScreenProps) 
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
-              tintColor="#6366f1"
+              tintColor="#5C8FD9"
               onRefresh={() => {
                 setRefreshing(true);
                 loadHistory();

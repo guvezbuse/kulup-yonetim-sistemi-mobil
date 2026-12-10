@@ -121,7 +121,7 @@ export default function EditClubInfoScreen({ clubId, clubName, onBack, onDataUpd
             value={editDetayliAciklama}
             onChangeText={setEditDetayliAciklama}
             placeholder="Kulübün vizyonu ve detaylı tanıtım metni..."
-            placeholderTextColor="#64748b"
+            placeholderTextColor="#8496B4"
             multiline
             numberOfLines={4}
             textAlignVertical="top"

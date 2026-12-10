@@ -40,7 +40,7 @@ const Field = ({
       value={value}
       onChangeText={onChangeText}
       placeholder={placeholder}
-      placeholderTextColor="#64748b"
+      placeholderTextColor="#8496B4"
       keyboardType={keyboardType}
       autoCapitalize={autoCapitalize}
       editable={editable}
@@ -175,7 +175,7 @@ export default function EditProfileScreen({ onBack }: EditProfileScreenProps) {
         className="bg-indigo-600 py-3.5 rounded-xl items-center shadow-lg active:opacity-90"
       >
         {saving ? (
-          <ActivityIndicator color="#fff" size="small" />
+          <ActivityIndicator color="#ffffff" size="small" />
         ) : (
           <Text className="text-white font-bold text-sm">Değişiklikleri Kaydet</Text>
         )}

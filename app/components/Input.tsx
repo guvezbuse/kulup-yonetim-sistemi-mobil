@@ -12,9 +12,9 @@ export const Input: React.FC<InputProps> = ({ label, error, className = "", ...p
     <View className={`w-full mb-4 ${className}`}>
       <Text className="text-slate-300 text-sm font-medium mb-1.5">{label}</Text>
       <TextInput
-        placeholderTextColor="#64748b"
+        placeholderTextColor="#8496B4"
         className={`w-full bg-slate-800 text-white px-4 py-3 rounded-xl border ${
-          error ? "border-rose-500" : "border-slate-700 focus:border-indigo-500"
+          error ? "border-rose-500" : "border-white/15 focus:border-baru-400"
         } text-base`}
         {...props}
       />

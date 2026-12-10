@@ -29,7 +29,7 @@ export default function OptionPickerModal({
       <View className="flex-1 justify-end bg-slate-950/70">
         <TouchableOpacity className="absolute inset-0" activeOpacity={1} onPress={onClose} />
 
-        <View className="bg-slate-900 border-t border-slate-800 rounded-t-3xl px-4 pt-4 pb-6">
+        <View className="bg-slate-900 border-t border-white/10 rounded-t-3xl px-4 pt-4 pb-6">
           <View className="flex-row items-center justify-between mb-3">
             <Text className="text-white text-base font-bold">{title}</Text>
             <TouchableOpacity

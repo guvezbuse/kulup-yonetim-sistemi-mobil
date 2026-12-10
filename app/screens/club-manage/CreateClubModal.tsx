@@ -129,7 +129,7 @@ export default function CreateClubModal({ visible, onClose, onSuccess }: CreateC
   return (
     <Modal visible={visible} animationType="slide" transparent={true}>
       <View className="flex-1 justify-center items-center bg-slate-950/80 px-4">
-        <View className="bg-slate-900 border border-slate-800 w-full rounded-2xl p-5 shadow-xl">
+        <View className="bg-slate-900 border border-white/10 w-full rounded-2xl p-5 shadow-xl">
           <Text className="text-xl font-bold text-white mb-4">Yeni Kulüp Oluştur</Text>
 
           {createdLink ? (
@@ -203,7 +203,7 @@ export default function CreateClubModal({ visible, onClose, onSuccess }: CreateC
                   title="Oluştur"
                   onPress={handleCreateClub}
                   loading={creating}
-                  className="bg-indigo-600 flex-1"
+                  className="flex-1"
                 />
               </View>
             </View>
