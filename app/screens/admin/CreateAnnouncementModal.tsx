@@ -46,6 +46,10 @@ export default function CreateAnnouncementModal({
       })
     : "Süresiz (bitiş tarihi yok)";
 
+  // Seçili hedef kitle beyaz, seçili olmayanlar koyu yazıyla gösterilir.
+  const hedefKitleTextClass = (option: HedefKitleOption) =>
+    hedefKitle === option ? "text-white" : "text-slate-700 dark:text-slate-200";
+
   // Vazgeç / geri tuşu: form ve seçilen ekler atılır.
   const handleClose = () => {
     setBaslik("");
@@ -179,7 +183,11 @@ export default function CreateAnnouncementModal({
                     : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700"
                 }`}
               >
-                <Text className="text-white text-[11px] font-bold text-center">Tüm Üyeler</Text>
+                <Text
+                  className={`${hedefKitleTextClass(TARGET_AUDIENCE.ALL_MEMBERS)} text-[11px] font-bold text-center`}
+                >
+                  Tüm Üyeler
+                </Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -190,7 +198,11 @@ export default function CreateAnnouncementModal({
                     : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700"
                 }`}
               >
-                <Text className="text-white text-[11px] font-bold text-center">Yöneticiler</Text>
+                <Text
+                  className={`${hedefKitleTextClass(TARGET_AUDIENCE.ALL_MANAGERS)} text-[11px] font-bold text-center`}
+                >
+                  Yöneticiler
+                </Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -201,16 +213,16 @@ export default function CreateAnnouncementModal({
                     : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700"
                 }`}
               >
-                <Text className="text-white text-[11px] font-bold text-center">Tüm Adminler</Text>
+                <Text
+                  className={`${hedefKitleTextClass(TARGET_AUDIENCE.ALL_ADMINS)} text-[11px] font-bold text-center`}
+                >
+                  Tüm Adminler
+                </Text>
               </TouchableOpacity>
             </View>
 
             <View className="flex-row justify-end gap-3 mt-2">
-              <Button
-                title="İptal"
-                onPress={handleClose}
-                className="bg-slate-200 dark:bg-slate-700 flex-1"
-              />
+              <Button title="İptal" variant="secondary" onPress={handleClose} className="flex-1" />
               <Button
                 title="Yayınla"
                 onPress={handleCreateAnnouncement}

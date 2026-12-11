@@ -9,7 +9,8 @@ import {
   ScrollView,
 } from "react-native";
 import { createEvent } from "../../services/eventService";
-import { formatEventDate } from "../../lib/eventDate";
+import { endOfDayIso, formatEventDate } from "../../lib/eventDate";
+import DateRangePickerModal from "../../components/DateRangePickerModal";
 import { membershipService } from "../../services/membershipService";
 import { notificationService } from "../../services/notificationService";
 import { useAuthStore } from "../../store/authStore";
@@ -55,6 +56,8 @@ export default function CreateEventScreen({ onBack, navigation, route }: CreateE
   const [tarihGirdi, setTarihGirdi] = useState("");
   const [kontenjan, setKontenjan] = useState("");
   const [gorselUrl, setGorselUrl] = useState("");
+  const [bitisTarihi, setBitisTarihi] = useState<number | null>(null);
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
   const [hedefKitle, setHedefKitle] = useState<TargetAudience>(
     isClubMode ? TARGET_AUDIENCE.CLUB_MEMBERS : TARGET_AUDIENCE.EVERYONE,
   );
@@ -66,6 +69,14 @@ export default function CreateEventScreen({ onBack, navigation, route }: CreateE
   const [loading, setLoading] = useState(false);
 
   const isAdmin = profile?.is_admin === true;
+
+  const bitisEtiketi = bitisTarihi
+    ? new Date(bitisTarihi).toLocaleDateString("tr-TR", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+      })
+    : "Süresiz (bitiş tarihi yok)";
 
   useEffect(() => {
     const loadManagedClubs = async () => {
@@ -155,6 +166,7 @@ export default function CreateEventScreen({ onBack, navigation, route }: CreateE
         olusturan_id: user?.uid || "",
         status,
         katilimcilar: [],
+        bitis_tarihi: bitisTarihi ? endOfDayIso(bitisTarihi) : null,
         createdAt: Timestamp.now(),
       };
 
@@ -186,175 +198,257 @@ export default function CreateEventScreen({ onBack, navigation, route }: CreateE
   };
 
   return (
-    <ScrollView
-      className="flex-1 bg-slate-50 dark:bg-slate-900 p-4"
-      showsVerticalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="on-drag"
-    >
-      <View className="flex-row items-center mb-4">
-        <View className="w-9" />
-        <Text
-          className="text-slate-900 dark:text-white font-bold text-xl text-center flex-1"
-          numberOfLines={1}
-        >
-          {isClubMode && clubAd ? `${clubAd} · Yeni Etkinlik` : "Yeni Etkinlik Oluştur"}
-        </Text>
-        <TouchableOpacity
-          onPress={handleGoBack}
-          activeOpacity={0.7}
-          accessibilityRole="button"
-          accessibilityLabel="Vazgeç"
-          className="w-9 h-9 rounded-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 items-center justify-center"
-        >
-          <Text className="text-slate-700 dark:text-slate-300 text-base font-bold">✕</Text>
-        </TouchableOpacity>
-      </View>
+    <>
+      <ScrollView
+        className="flex-1 bg-slate-50 dark:bg-slate-900 p-4"
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
+        <View className="flex-row items-center mb-4">
+          <View className="w-9" />
+          <Text
+            className="text-slate-900 dark:text-white font-bold text-xl text-center flex-1"
+            numberOfLines={1}
+          >
+            {isClubMode && clubAd ? `${clubAd} · Yeni Etkinlik` : "Yeni Etkinlik Oluştur"}
+          </Text>
+          <TouchableOpacity
+            onPress={handleGoBack}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Vazgeç"
+            className="w-9 h-9 rounded-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 items-center justify-center"
+          >
+            <Text className="text-slate-700 dark:text-slate-300 text-base font-bold">✕</Text>
+          </TouchableOpacity>
+        </View>
 
-      {/* Hedef Kitle — yalnızca sistem yöneticisi etkinlik oluştururken gösterilir */}
-      {!isClubMode && (
+        {/* Hedef Kitle — yalnızca sistem yöneticisi etkinlik oluştururken gösterilir */}
+        {!isClubMode && (
+          <View className="mb-3">
+            <Text className="text-slate-700 dark:text-slate-300 text-xs font-semibold mb-1">
+              Hedef Kitle
+            </Text>
+            <View className="flex-row gap-2">
+              {AUDIENCE_OPTIONS.map((item) => (
+                <TouchableOpacity
+                  key={item.value}
+                  onPress={() => setHedefKitle(item.value)}
+                  className={`flex-1 py-2 rounded-lg border items-center ${
+                    hedefKitle === item.value
+                      ? "bg-indigo-600 border-indigo-500"
+                      : "bg-indigo-500/10 border-indigo-500/30"
+                  }`}
+                >
+                  <Text
+                    className={`text-xs font-semibold ${
+                      hedefKitle === item.value
+                        ? "text-white"
+                        : "text-indigo-700 dark:text-indigo-300"
+                    }`}
+                  >
+                    {item.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        )}
+
+        {/* Durum (Yayınla / Taslak) */}
+        <View className="flex-row gap-2 mb-3">
+          <TouchableOpacity
+            onPress={() => setStatus(EVENT_STATUS.PUBLISHED)}
+            className={`flex-1 py-2 rounded-lg border items-center ${
+              status === EVENT_STATUS.PUBLISHED
+                ? "bg-emerald-600 border-emerald-500"
+                : "bg-emerald-500/10 border-emerald-500/30"
+            }`}
+          >
+            <Text
+              className={`text-xs font-semibold ${
+                status === EVENT_STATUS.PUBLISHED
+                  ? "text-white"
+                  : "text-emerald-700 dark:text-emerald-300"
+              }`}
+            >
+              Yayınla
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => setStatus(EVENT_STATUS.DRAFT)}
+            className={`flex-1 py-2 rounded-lg border items-center ${
+              status === EVENT_STATUS.DRAFT
+                ? "bg-amber-600 border-amber-500"
+                : "bg-amber-500/10 border-amber-500/30"
+            }`}
+          >
+            <Text
+              className={`text-xs font-semibold ${
+                status === EVENT_STATUS.DRAFT ? "text-white" : "text-amber-700 dark:text-amber-300"
+              }`}
+            >
+              Taslak
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Başlık ve Konum */}
         <View className="mb-3">
           <Text className="text-slate-700 dark:text-slate-300 text-xs font-semibold mb-1">
-            Hedef Kitle
+            Etkinlik Başlığı *
           </Text>
-          <View className="flex-row gap-2">
-            {AUDIENCE_OPTIONS.map((item) => (
-              <TouchableOpacity
-                key={item.value}
-                onPress={() => setHedefKitle(item.value)}
-                className={`flex-1 py-2 rounded-lg border items-center ${
-                  hedefKitle === item.value
-                    ? "bg-indigo-600 border-indigo-500"
-                    : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700"
+          <TextInput
+            value={baslik}
+            onChangeText={setBaslik}
+            placeholder="Etkinlik adını girin"
+            placeholderTextColor="#8496B4"
+            className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white p-3 rounded-lg border border-slate-300 dark:border-slate-700 text-sm"
+          />
+        </View>
+
+        <View className="mb-3">
+          <Text className="text-slate-700 dark:text-slate-300 text-xs font-semibold mb-1">
+            Konum / Mekan *
+          </Text>
+          <TextInput
+            value={konum}
+            onChangeText={setKonum}
+            placeholder="Örn: Konferans Salonu"
+            placeholderTextColor="#8496B4"
+            className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white p-3 rounded-lg border border-slate-300 dark:border-slate-700 text-sm"
+          />
+        </View>
+
+        {/* Açıklama */}
+        <View className="mb-3">
+          <Text className="text-slate-700 dark:text-slate-300 text-xs font-semibold mb-1">
+            Açıklama *
+          </Text>
+          <TextInput
+            value={aciklama}
+            onChangeText={setAciklama}
+            placeholder="Etkinlik detayları..."
+            placeholderTextColor="#8496B4"
+            className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white p-3 rounded-lg border border-slate-300 dark:border-slate-700 text-sm h-20"
+            multiline
+          />
+        </View>
+
+        {/* Tarih ve Kontenjan */}
+        <View className="mb-3">
+          <Text className="text-slate-700 dark:text-slate-300 text-xs font-semibold mb-1">
+            Tarih ve Saat * (GG.AA.YYYY SS:DD)
+          </Text>
+          <TextInput
+            value={tarihGirdi}
+            onChangeText={setTarihGirdi}
+            placeholder="15.11.2026 14:30"
+            placeholderTextColor="#8496B4"
+            className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white p-3 rounded-lg border border-slate-300 dark:border-slate-700 text-sm"
+          />
+        </View>
+
+        <View className="mb-3">
+          <Text className="text-slate-700 dark:text-slate-300 text-xs font-semibold mb-1">
+            Kontenjan (Opsiyonel)
+          </Text>
+          <TextInput
+            value={kontenjan}
+            onChangeText={setKontenjan}
+            keyboardType="numeric"
+            placeholder="Sınırsız için boş bırakın"
+            placeholderTextColor="#8496B4"
+            className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white p-3 rounded-lg border border-slate-300 dark:border-slate-700 text-sm"
+          />
+        </View>
+
+        {/* Son Yayın Tarihi */}
+        <View className="mb-3">
+          <Text className="text-slate-700 dark:text-slate-300 text-xs font-semibold mb-1">
+            Son Yayın Tarihi (Opsiyonel)
+          </Text>
+          <View className="flex-row items-center gap-2">
+            <TouchableOpacity
+              onPress={() => setDatePickerOpen(true)}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Son yayın tarihi seç"
+              className="flex-1 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-3 flex-row items-center justify-between"
+            >
+              <Text
+                className={`text-sm ${
+                  bitisTarihi
+                    ? "text-slate-900 dark:text-white font-semibold"
+                    : "text-slate-600 dark:text-slate-400"
                 }`}
               >
-                <Text className="text-white text-xs font-semibold">{item.label}</Text>
+                {bitisEtiketi}
+              </Text>
+              <Text className="text-slate-600 dark:text-slate-500 text-xs">📅</Text>
+            </TouchableOpacity>
+
+            {bitisTarihi != null && (
+              <TouchableOpacity
+                onPress={() => setBitisTarihi(null)}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel="Son yayın tarihini temizle"
+                className="px-3 py-3 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700"
+              >
+                <Text className="text-rose-600 dark:text-rose-400 text-[11px] font-bold">
+                  Temizle
+                </Text>
               </TouchableOpacity>
-            ))}
+            )}
           </View>
+          <Text className="text-slate-600 dark:text-slate-500 text-[10px] mt-1.5">
+            Boş bırakılırsa etkinlik süresiz yayında kalır. Tarih geçtiğinde etkinlik listelerden
+            kalkar; yoklama ve devamsızlık kayıtları korunur.
+          </Text>
         </View>
-      )}
 
-      {/* Durum (Yayınla / Taslak) */}
-      <View className="flex-row gap-2 mb-3">
+        {/* Görsel URL */}
+        <View className="mb-6">
+          <Text className="text-slate-700 dark:text-slate-300 text-xs font-semibold mb-1">
+            Etkinlik Görseli URL (Opsiyonel)
+          </Text>
+          <TextInput
+            value={gorselUrl}
+            onChangeText={setGorselUrl}
+            placeholder="https://ornek.com/afis.jpg"
+            placeholderTextColor="#8496B4"
+            className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white p-3 rounded-lg border border-slate-300 dark:border-slate-700 text-sm"
+          />
+        </View>
+
+        {/* Kaydet Butonu */}
         <TouchableOpacity
-          onPress={() => setStatus(EVENT_STATUS.PUBLISHED)}
-          className={`flex-1 py-2 rounded-lg border items-center ${
-            status === EVENT_STATUS.PUBLISHED
-              ? "bg-emerald-600 border-emerald-500"
-              : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700"
-          }`}
+          onPress={handleCreate}
+          disabled={loading}
+          className="bg-indigo-600 p-4 rounded-xl items-center mb-8"
         >
-          <Text className="text-white text-xs font-semibold">Yayınla</Text>
+          {loading ? (
+            <ActivityIndicator color="#ffffff" />
+          ) : (
+            <Text className="text-white font-bold text-base">Etkinliği Kaydet</Text>
+          )}
         </TouchableOpacity>
-        <TouchableOpacity
-          onPress={() => setStatus(EVENT_STATUS.DRAFT)}
-          className={`flex-1 py-2 rounded-lg border items-center ${
-            status === EVENT_STATUS.DRAFT
-              ? "bg-amber-600 border-amber-500"
-              : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700"
-          }`}
-        >
-          <Text className="text-white text-xs font-semibold">Taslak</Text>
-        </TouchableOpacity>
-      </View>
+      </ScrollView>
 
-      {/* Başlık ve Konum */}
-      <View className="mb-3">
-        <Text className="text-slate-700 dark:text-slate-300 text-xs font-semibold mb-1">
-          Etkinlik Başlığı *
-        </Text>
-        <TextInput
-          value={baslik}
-          onChangeText={setBaslik}
-          placeholder="Etkinlik adını girin"
-          placeholderTextColor="#8496B4"
-          className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white p-3 rounded-lg border border-slate-300 dark:border-slate-700 text-sm"
-        />
-      </View>
-
-      <View className="mb-3">
-        <Text className="text-slate-700 dark:text-slate-300 text-xs font-semibold mb-1">
-          Konum / Mekan *
-        </Text>
-        <TextInput
-          value={konum}
-          onChangeText={setKonum}
-          placeholder="Örn: Konferans Salonu"
-          placeholderTextColor="#8496B4"
-          className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white p-3 rounded-lg border border-slate-300 dark:border-slate-700 text-sm"
-        />
-      </View>
-
-      {/* Açıklama */}
-      <View className="mb-3">
-        <Text className="text-slate-700 dark:text-slate-300 text-xs font-semibold mb-1">
-          Açıklama *
-        </Text>
-        <TextInput
-          value={aciklama}
-          onChangeText={setAciklama}
-          placeholder="Etkinlik detayları..."
-          placeholderTextColor="#8496B4"
-          className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white p-3 rounded-lg border border-slate-300 dark:border-slate-700 text-sm h-20"
-          multiline
-        />
-      </View>
-
-      {/* Tarih ve Kontenjan */}
-      <View className="mb-3">
-        <Text className="text-slate-700 dark:text-slate-300 text-xs font-semibold mb-1">
-          Tarih ve Saat * (GG.AA.YYYY SS:DD)
-        </Text>
-        <TextInput
-          value={tarihGirdi}
-          onChangeText={setTarihGirdi}
-          placeholder="15.11.2026 14:30"
-          placeholderTextColor="#8496B4"
-          className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white p-3 rounded-lg border border-slate-300 dark:border-slate-700 text-sm"
-        />
-      </View>
-
-      <View className="mb-3">
-        <Text className="text-slate-700 dark:text-slate-300 text-xs font-semibold mb-1">
-          Kontenjan (Opsiyonel)
-        </Text>
-        <TextInput
-          value={kontenjan}
-          onChangeText={setKontenjan}
-          keyboardType="numeric"
-          placeholder="Sınırsız için boş bırakın"
-          placeholderTextColor="#8496B4"
-          className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white p-3 rounded-lg border border-slate-300 dark:border-slate-700 text-sm"
-        />
-      </View>
-
-      {/* Görsel URL */}
-      <View className="mb-6">
-        <Text className="text-slate-700 dark:text-slate-300 text-xs font-semibold mb-1">
-          Etkinlik Görseli URL (Opsiyonel)
-        </Text>
-        <TextInput
-          value={gorselUrl}
-          onChangeText={setGorselUrl}
-          placeholder="https://ornek.com/afis.jpg"
-          placeholderTextColor="#8496B4"
-          className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white p-3 rounded-lg border border-slate-300 dark:border-slate-700 text-sm"
-        />
-      </View>
-
-      {/* Kaydet Butonu */}
-      <TouchableOpacity
-        onPress={handleCreate}
-        disabled={loading}
-        className="bg-indigo-600 p-4 rounded-xl items-center mb-8"
-      >
-        {loading ? (
-          <ActivityIndicator color="#ffffff" />
-        ) : (
-          <Text className="text-white font-bold text-base">Etkinliği Kaydet</Text>
-        )}
-      </TouchableOpacity>
-    </ScrollView>
+      <DateRangePickerModal
+        visible={datePickerOpen}
+        mode="single"
+        initialStart={bitisTarihi}
+        initialEnd={bitisTarihi}
+        onClose={() => setDatePickerOpen(false)}
+        onApply={(start) => {
+          setBitisTarihi(start);
+          setDatePickerOpen(false);
+        }}
+        onClear={() => setBitisTarihi(null)}
+      />
+    </>
   );
 }

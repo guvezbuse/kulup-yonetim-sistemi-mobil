@@ -26,7 +26,7 @@ export const Button: React.FC<ButtonProps> = ({
   const getVariantStyles = () => {
     switch (variant) {
       case "secondary":
-        return "bg-white active:bg-slate-100 border border-slate-300 dark:border-white/60";
+        return "bg-slate-100 active:bg-slate-200 dark:bg-slate-700 dark:active:bg-slate-600 border border-slate-300 dark:border-slate-600";
       case "danger":
         return "bg-rose-600 active:bg-rose-700";
       case "outline":
@@ -38,13 +38,13 @@ export const Button: React.FC<ButtonProps> = ({
   };
 
   const getTextColor = () => {
-    if (variant === "secondary") return "text-indigo-700";
+    if (variant === "secondary") return "text-slate-800 dark:text-slate-100";
     if (variant === "outline") return isDark ? "text-white" : "text-slate-900";
     return "text-white";
   };
 
   const getSpinnerColor = () => {
-    if (variant === "secondary") return "#224C8C";
+    if (variant === "secondary") return isDark ? "#f1f5f9" : "#1e293b";
     if (variant === "outline") return isDark ? "#ffffff" : "#0B1730";
     return "#ffffff";
   };

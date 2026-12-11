@@ -88,11 +88,7 @@ export default function EditAnnouncementModal({
             />
 
             <View className="flex-row justify-end gap-3 mt-4">
-              <Button
-                title="İptal"
-                onPress={onClose}
-                className="bg-slate-200 dark:bg-slate-700 flex-1"
-              />
+              <Button title="İptal" variant="secondary" onPress={onClose} className="flex-1" />
               <Button title="Kaydet" onPress={handleUpdate} loading={loading} className="flex-1" />
             </View>
           </ScrollView>

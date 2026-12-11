@@ -10,7 +10,13 @@ import {
   View,
 } from "react-native";
 import { getErrorMessage } from "../lib/errors";
-import { formatEventDate, formatShortDateTime, toDate } from "../lib/eventDate";
+import {
+  formatEventDate,
+  formatShortDateTime,
+  isEventExpired,
+  nowMs,
+  toDate,
+} from "../lib/eventDate";
 import { deleteEvent, getEvents, joinEvent, leaveEvent } from "../services/eventService";
 import { membershipService, UserClub } from "../services/membershipService";
 import { useAuthStore } from "../store/authStore";
@@ -26,6 +32,14 @@ interface EventsScreenProps {
 }
 
 type EventTab = "upcoming" | "past";
+
+// Duyuru kartlarındaki "Son yayınlanma" etiketiyle aynı kısa tarih biçimi.
+const formatPublishDate = (value: string): string =>
+  new Date(value).toLocaleDateString("tr-TR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
 
 export default function EventsScreen({
   navigation,
@@ -139,12 +153,16 @@ export default function EventsScreen({
   };
 
   const visibleEvents = useMemo(() => {
-    const nowTime = Date.now();
+    const nowTime = nowMs();
 
     return events
       .filter((event) => {
         // Taslaklar yalnızca Taslaklar ekranında görünür.
         if (event.status === EVENT_STATUS.DRAFT) return false;
+
+        // Son yayın tarihi geçen etkinlik ana listeden kalkar. Yoklama ve
+        // devamsızlık kayıtları yönetim ekranlarında korunmaya devam eder.
+        if (isEventExpired(event.bitis_tarihi)) return false;
 
         // Kulüp etkinlikleri yalnızca o kulübün aktif üyelerine görünür.
         // Kulübe ait olmayan (club_id boş) etkinlikler genel etkinliktir.
@@ -176,7 +194,7 @@ export default function EventsScreen({
     if (!target) return;
 
     const targetDate = toDate(target.tarih);
-    setTab(targetDate && targetDate.getTime() < Date.now() ? "past" : "upcoming");
+    setTab(targetDate && targetDate.getTime() < nowMs() ? "past" : "upcoming");
     setFocusedId(focusEventId);
     onFocusConsumed?.();
   }, [focusEventId, events, onFocusConsumed]);
@@ -255,21 +273,31 @@ export default function EventsScreen({
             <Text className="text-slate-900 dark:text-white font-bold text-lg">{item.baslik}</Text>
           </View>
 
-          {isAdmin && (
-            <View className="flex-row items-center gap-2">
-              <TouchableOpacity
-                onPress={() => navigation?.navigate("EditEventScreen", { eventId: item.id })}
-                className="p-2 bg-slate-200 dark:bg-slate-700 rounded-lg active:opacity-80"
-              >
-                <Text className="text-xs">✏️</Text>
-              </TouchableOpacity>
+          {(!!item.bitis_tarihi || isAdmin) && (
+            <View className="items-end gap-2">
+              {!!item.bitis_tarihi && (
+                <Text className="text-slate-600 dark:text-slate-400 text-[10px] font-semibold text-right">
+                  Son yayınlanma: {formatPublishDate(item.bitis_tarihi)}
+                </Text>
+              )}
 
-              <TouchableOpacity
-                onPress={() => handleDelete(item)}
-                className="p-2 bg-rose-500/20 rounded-lg border border-rose-500/30 active:opacity-80"
-              >
-                <Text className="text-xs">🗑️</Text>
-              </TouchableOpacity>
+              {isAdmin && (
+                <View className="flex-row items-center gap-2">
+                  <TouchableOpacity
+                    onPress={() => navigation?.navigate("EditEventScreen", { eventId: item.id })}
+                    className="p-2 bg-slate-200 dark:bg-slate-700 rounded-lg active:opacity-80"
+                  >
+                    <Text className="text-xs">✏️</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    onPress={() => handleDelete(item)}
+                    className="p-2 bg-rose-500/20 rounded-lg border border-rose-500/30 active:opacity-80"
+                  >
+                    <Text className="text-xs">🗑️</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
             </View>
           )}
         </View>

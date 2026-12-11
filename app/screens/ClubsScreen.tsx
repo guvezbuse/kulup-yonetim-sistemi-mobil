@@ -28,7 +28,7 @@ interface ClubsScreenProps {
   onOpenAttendance?: (eventId: string, eventTitle: string) => void;
 }
 
-type ClubFilter = "all" | "mine";
+type ClubFilter = "all" | "mine" | "active" | "passive";
 
 const DEFAULT_BANNER =
   "https://images.unsplash.com/photo-1523580494863-6f3031224c94?q=80&w=1000&auto=format&fit=crop";
@@ -59,6 +59,16 @@ export default function ClubsScreen({
 
   // Sistem Yöneticisi (Admin) Kontrolü
   const isSystemAdmin = Boolean(profile?.is_admin);
+
+  // Admin varsayılan olarak aktif kulüpleri görsün; üyeler "Tümü" ile başlasın.
+  useEffect(() => {
+    setFilter((prev) => {
+      if (isSystemAdmin) {
+        return prev === "active" || prev === "passive" ? prev : "active";
+      }
+      return prev === "all" || prev === "mine" ? prev : "all";
+    });
+  }, [isSystemAdmin]);
 
   const myClubIds = useMemo(() => new Set(myClubs.map((club) => club.id)), [myClubs]);
   const managedClubIds = useMemo(
@@ -96,8 +106,16 @@ export default function ClubsScreen({
     loadClubs(false);
   };
 
+  // Admin için filtre "Aktif" / "Pasif"; üyeler için "Tümü" / "Kulüplerim".
   const filteredClubs = useMemo(() => {
-    const base = filter === "mine" ? clubs.filter((club) => myClubIds.has(club.id)) : clubs;
+    const base =
+      filter === "active"
+        ? clubs.filter((club) => club.durum !== CLUB_STATUS.PASSIVE)
+        : filter === "passive"
+          ? clubs.filter((club) => club.durum === CLUB_STATUS.PASSIVE)
+          : filter === "mine"
+            ? clubs.filter((club) => myClubIds.has(club.id))
+            : clubs;
     const q = searchQuery.trim().toLowerCase();
 
     if (!q) return base;
@@ -108,6 +126,16 @@ export default function ClubsScreen({
         (club.aciklama ? club.aciklama.toLowerCase().includes(q) : false),
     );
   }, [clubs, filter, myClubIds, searchQuery]);
+
+  const filterOptions: { key: ClubFilter; label: string }[] = isSystemAdmin
+    ? [
+        { key: "active", label: "Aktif" },
+        { key: "passive", label: "Pasif" },
+      ]
+    : [
+        { key: "all", label: "Tümü" },
+        { key: "mine", label: `Kulüplerim (${myClubs.length})` },
+      ];
 
   const handleToggleClubStatus = async (club: Club) => {
     const hedefDurum = club.durum === CLUB_STATUS.ACTIVE ? CLUB_STATUS.PASSIVE : CLUB_STATUS.ACTIVE;
@@ -294,14 +322,9 @@ export default function ClubsScreen({
         )}
       </View>
 
-      {/* TÜMÜ / KULÜPLERİM FİLTRESİ */}
+      {/* ADMIN: AKTİF / PASİF — ÜYE: TÜMÜ / KULÜPLERİM */}
       <View className="flex-row bg-white dark:bg-slate-800 rounded-xl p-1 mb-3 border border-slate-300 dark:border-slate-700">
-        {(
-          [
-            { key: "all", label: "Tümü" },
-            { key: "mine", label: `Kulüplerim (${myClubs.length})` },
-          ] as { key: ClubFilter; label: string }[]
-        ).map((option) => {
+        {filterOptions.map((option) => {
           const isActive = filter === option.key;
           return (
             <TouchableOpacity
@@ -351,9 +374,15 @@ export default function ClubsScreen({
           ListEmptyComponent={
             <View className="items-center justify-center py-10">
               <Text className="text-slate-600 dark:text-slate-400 text-sm text-center">
-                {filter === "mine"
-                  ? 'Henüz bir kulübe üye değilsiniz. "Tümü" sekmesinden kulüpleri keşfedebilirsiniz.'
-                  : "Aramanıza uygun kulüp bulunamadı."}
+                {searchQuery.trim()
+                  ? "Aramanıza uygun kulüp bulunamadı."
+                  : filter === "mine"
+                    ? 'Henüz bir kulübe üye değilsiniz. "Tümü" sekmesinden kulüpleri keşfedebilirsiniz.'
+                    : filter === "active"
+                      ? "Aktif kulüp bulunmuyor."
+                      : filter === "passive"
+                        ? "Pasif kulüp bulunmuyor."
+                        : "Henüz kulüp bulunmuyor."}
               </Text>
             </View>
           }

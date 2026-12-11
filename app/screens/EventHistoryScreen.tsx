@@ -9,7 +9,7 @@ import {
   View,
 } from "react-native";
 import { getErrorMessage } from "../lib/errors";
-import { formatEventDate, toDate, toMillis } from "../lib/eventDate";
+import { formatEventDate, isEventExpired, nowMs, toDate, toMillis } from "../lib/eventDate";
 import { attendanceService } from "../services/attendanceService";
 import { getEvents } from "../services/eventService";
 import { useAuthStore } from "../store/authStore";
@@ -42,7 +42,11 @@ export default function EventHistoryScreen({ onBack }: EventHistoryScreenProps) 
       const attendedEventIds = new Set(attendance.map((record) => record.event_id));
 
       const history = allEvents
-        .filter((event) => event.katilimcilar.includes(user.uid) || attendedEventIds.has(event.id))
+        .filter(
+          (event) =>
+            !isEventExpired(event.bitis_tarihi) &&
+            (event.katilimcilar.includes(user.uid) || attendedEventIds.has(event.id)),
+        )
         .map((event) => ({
           ...event,
           yoklama_alindi: attendedEventIds.has(event.id),
@@ -64,7 +68,7 @@ export default function EventHistoryScreen({ onBack }: EventHistoryScreenProps) 
 
   const renderEvent = ({ item }: { item: HistoryEvent }) => {
     const eventDate = toDate(item.tarih);
-    const isUpcoming = eventDate ? eventDate.getTime() > Date.now() : false;
+    const isUpcoming = eventDate ? eventDate.getTime() > nowMs() : false;
 
     return (
       <View className="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-2xl p-4 mb-3">

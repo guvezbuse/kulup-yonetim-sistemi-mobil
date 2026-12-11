@@ -12,6 +12,7 @@ import {
 import { db } from "../lib/firebase";
 import { COLLECTIONS } from "../lib/db";
 import { getClubEvents } from "./eventService";
+import { nowMs } from "../lib/eventDate";
 import { userService } from "./userService";
 import {
   ABSENCE_TYPE,
@@ -85,10 +86,10 @@ const pairKey = (userId: string, eventId: string) => `${userId}|${eventId}`;
 const isEnded = (event: Event): boolean => {
   const millis = toMillis(event.tarih);
   if (!millis) return false;
-  return millis + YOKLAMA_TOLERANS_MS < Date.now();
+  return millis + YOKLAMA_TOLERANS_MS < nowMs();
 };
 
-const chunk = <T,>(items: T[], size: number): T[][] => {
+const chunk = <T>(items: T[], size: number): T[][] => {
   const result: T[][] = [];
   for (let index = 0; index < items.length; index += size) {
     result.push(items.slice(index, index + size));
@@ -265,8 +266,7 @@ const buildRows = async (clubId: string, data: ClubDisciplineData) => {
     const profile = profiles.get(userId);
 
     const katildi = data.events.reduce(
-      (total, event) =>
-        data.attendedKeys.has(pairKey(userId, event.id)) ? total + 1 : total,
+      (total, event) => (data.attendedKeys.has(pairKey(userId, event.id)) ? total + 1 : total),
       0,
     );
 
@@ -383,11 +383,7 @@ export const disciplineService = {
 
   // Elle girilen kaydı siler. Türetilmiş devamsızlık silinemez; kaynağı
   // etkinliğin katılım listesi ve yoklama kaydıdır.
-  removeManualAbsence: async (
-    clubId: string,
-    userId: string,
-    eventId: string,
-  ): Promise<void> => {
+  removeManualAbsence: async (clubId: string, userId: string, eventId: string): Promise<void> => {
     await deleteDoc(doc(db, COLLECTIONS.devamsizlik, `${clubId}_${userId}_${eventId}`));
   },
 };

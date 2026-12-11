@@ -10,7 +10,14 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useColorScheme } from "nativewind";
-import { formatEventDate, formatShortDateTime, toDate, toMillis } from "../lib/eventDate";
+import {
+  formatEventDate,
+  formatShortDateTime,
+  isEventExpired,
+  nowMs,
+  toDate,
+  toMillis,
+} from "../lib/eventDate";
 import { announcementService, AnnouncementItem } from "../services/announcementService";
 import { getEvents } from "../services/eventService";
 import { membershipService, UserClub } from "../services/membershipService";
@@ -83,13 +90,16 @@ export default function HomeScreen({
 
       const isClubManager = clubs.some((club) => club.role === CLUB_ROLE.MANAGER);
       const myClubIds = new Set(clubs.map((club) => club.id));
-      const now = Date.now();
+      const now = nowMs();
 
       const upcoming = eventList
         .filter((event) => {
           // Taslak ve iptal edilen etkinlikler ana ekranda görünmez.
           if (event.status === EVENT_STATUS.DRAFT) return false;
           if (event.status === EVENT_STATUS.CANCELLED) return false;
+
+          // Yayın süresi dolan etkinlik ana ekrandaki listede görünmez.
+          if (isEventExpired(event.bitis_tarihi)) return false;
 
           if (isAdmin) {
             // Admin ana ekranı yalnızca adminlere özel etkinlikleri gösterir.

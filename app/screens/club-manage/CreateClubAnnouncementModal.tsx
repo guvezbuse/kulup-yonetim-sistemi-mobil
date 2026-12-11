@@ -164,11 +164,7 @@ export default function CreateClubAnnouncementModal({
             </View>
 
             <View className="flex-row justify-end gap-3 mt-4">
-              <Button
-                title="İptal"
-                onPress={handleClose}
-                className="bg-slate-200 dark:bg-slate-700 flex-1"
-              />
+              <Button title="İptal" variant="secondary" onPress={handleClose} className="flex-1" />
               <Button title="Yayınla" onPress={handleCreate} loading={loading} className="flex-1" />
             </View>
           </ScrollView>

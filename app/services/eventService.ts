@@ -51,13 +51,12 @@ const toEvent = (id: string, data: Record<string, unknown>): Event | null => {
     olusturan_id: typeof data.olusturan_id === "string" ? data.olusturan_id : "",
     status: (data.status as EventStatus) ?? EVENT_STATUS.PUBLISHED,
     katilimcilar: Array.isArray(data.katilimcilar) ? (data.katilimcilar as string[]) : [],
+    bitis_tarihi: typeof data.bitis_tarihi === "string" ? data.bitis_tarihi : null,
     createdAt: (data.createdAt as FirestoreDate | undefined) ?? undefined,
   };
 };
 
-const toEventList = (
-  docs: Array<{ id: string; data: () => Record<string, unknown> }>,
-): Event[] =>
+const toEventList = (docs: Array<{ id: string; data: () => Record<string, unknown> }>): Event[] =>
   docs
     .map((docSnap) => toEvent(docSnap.id, docSnap.data()))
     .filter((event): event is Event => event !== null);

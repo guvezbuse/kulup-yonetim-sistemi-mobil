@@ -8,13 +8,13 @@ import {
   RefreshControl,
   Alert,
   Image,
-  Linking,
+  BackHandler,
   TextInput,
 } from "react-native";
 import { announcementService, AnnouncementItem } from "../services/announcementService";
 import { ANNOUNCEMENT_SCOPE, TARGET_AUDIENCE } from "../types";
 import { useAuthStore } from "../store/authStore";
-import LinkifiedText from "../components/LinkifiedText";
+import AnnouncementDetailView from "../components/AnnouncementDetailView";
 import OptionPickerModal from "../components/OptionPickerModal";
 import DateRangePickerModal from "../components/DateRangePickerModal";
 import CreateAnnouncementModal from "./admin/CreateAnnouncementModal";
@@ -52,7 +52,9 @@ export default function AnnouncementsScreen({
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [focusedId, setFocusedId] = useState<string | null>(null);
+  const [selectedAnnouncement, setSelectedAnnouncement] = useState<AnnouncementItem | null>(null);
   const listRef = useRef<FlatList<AnnouncementItem>>(null);
+  const countedViewIds = useRef<Set<string>>(new Set());
 
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState<AnnouncementFilter>("all");
@@ -88,6 +90,17 @@ export default function AnnouncementsScreen({
   useEffect(() => {
     loadAnnouncements();
   }, [user?.uid]);
+
+  // Duyuru detayı açıkken telefonun geri tuşu listeye döner.
+  useEffect(() => {
+    if (!selectedAnnouncement) return;
+
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      setSelectedAnnouncement(null);
+      return true;
+    });
+    return () => sub.remove();
+  }, [selectedAnnouncement]);
 
   // Bildirimden belirli bir duyuruya gelindiyse kartı vurgula.
   // Arama/filtre kartı gizlemesin diye önce varsayılan görünüme dönülür.
@@ -211,17 +224,53 @@ export default function AnnouncementsScreen({
     ]);
   };
 
-  const openPdf = async (url: string) => {
-    try {
-      const supported = await Linking.canOpenURL(url);
-      if (!supported) {
-        Alert.alert("Dosya açılamadı", url);
-        return;
-      }
-      await Linking.openURL(url);
-    } catch {
-      Alert.alert("Dosya açılamadı", url);
+  const handleOpenAnnouncement = (item: AnnouncementItem) => {
+    setSelectedAnnouncement(item);
+
+    // Görüntüleme yalnızca kulüp duyurularında ve detay açıldığında sayılır.
+    // Aynı oturumda aynı duyuru tekrar açılsa da ikinci kez yazılmaz.
+    if (
+      !user ||
+      item.kapsam !== ANNOUNCEMENT_SCOPE.CLUB ||
+      (item.goruntulenme_uids ?? []).includes(user.uid) ||
+      countedViewIds.current.has(item.id)
+    ) {
+      return;
     }
+
+    void announcementService
+      .markAnnouncementViewed(item.id, user.uid)
+      .then(() => {
+        countedViewIds.current.add(item.id);
+        // Liste yeniden yüklenene kadar sayaç yerelde de güncel kalsın.
+        setAnnouncements((prev) =>
+          prev.map((a) =>
+            a.id === item.id
+              ? {
+                  ...a,
+                  goruntulenme_uids: Array.from(
+                    new Set([...(a.goruntulenme_uids ?? []), user.uid]),
+                  ),
+                }
+              : a,
+          ),
+        );
+      })
+      .catch((err) => {
+        console.log("Duyuru görüntüleme kaydı yazılamadı:", err);
+        if (__DEV__) {
+          Alert.alert(
+            "Görüntüleme kaydedilemedi",
+            "Duyuru güncelleme kuralı yayınlanmamış olabilir. firestore.rules dosyasını Firebase Console'a yayınlayın.",
+          );
+        }
+      });
+  };
+
+  // Kartlarda içeriğin ilk 150 karakteri gösterilir.
+  const buildPreview = (value: string, limit = 150): string => {
+    const text = (value || "").replace(/\s+/g, " ").trim();
+    return text.length > limit ? `${text.slice(0, limit).trimEnd()}…` : text;
   };
 
   const formatDate = (dateStr?: string) => {
@@ -281,6 +330,105 @@ export default function AnnouncementsScreen({
       </View>
     );
   };
+
+  // Duyuru detayı açıkken liste yerine tam içerik gösterilir.
+  if (selectedAnnouncement) {
+    return (
+      <AnnouncementDetailView
+        announcement={selectedAnnouncement}
+        onBack={() => setSelectedAnnouncement(null)}
+      />
+    );
+  }
+
+  const renderAnnouncementCard = ({ item }: { item: AnnouncementItem }) => (
+    <View
+      className={`rounded-xl mb-3 border ${
+        focusedId === item.id
+          ? "bg-indigo-500/10 border-indigo-400"
+          : "bg-white dark:bg-slate-800 border-slate-300/60 dark:border-slate-700/60"
+      }`}
+    >
+      <View className="p-4">
+        {focusedId === item.id && (
+          <View className="self-start px-2 py-0.5 rounded bg-indigo-500/20 border border-indigo-400/40 mb-2">
+            <Text className="text-indigo-700 dark:text-indigo-300 text-[10px] font-bold">
+              🔔 Bildirimden açıldı
+            </Text>
+          </View>
+        )}
+
+        {/* Üst satır: hedef kitle etiketi solda; yayın bitiş tarihi ve
+            admin aksiyonları sağda. Bitiş tarihi yoksa yazı gösterilmez. */}
+        <View className="flex-row items-start justify-between mb-2">
+          <View className="flex-row flex-wrap items-center gap-2 flex-1 mr-2">
+            {renderAnnouncementTag(item)}
+          </View>
+
+          <View className="items-end gap-1.5">
+            {item.bitis_tarihi && (
+              <Text className="text-slate-600 dark:text-slate-400 text-[10px] font-semibold">
+                Son yayınlanma: {formatFilterDate(new Date(item.bitis_tarihi).getTime())}
+              </Text>
+            )}
+
+            {isSystemAdmin && (
+              <View className="flex-row items-center gap-1.5">
+                <TouchableOpacity
+                  onPress={() => setEditingAnnouncement(item)}
+                  className="bg-amber-500/20 p-1.5 rounded-lg border border-amber-500/30"
+                >
+                  <Text className="text-xs">✏️</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={() => handleDeleteAnnouncement(item.id, item.baslik)}
+                  className="bg-red-500/20 p-1.5 rounded-lg border border-red-500/30"
+                >
+                  <Text className="text-xs">🗑️</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+          </View>
+        </View>
+
+        {/* Kart gövdesi tıklanınca tam içerik açılır. */}
+        <TouchableOpacity
+          onPress={() => handleOpenAnnouncement(item)}
+          activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityLabel={`${item.baslik} duyurusunu aç`}
+        >
+          <Text className="text-slate-900 dark:text-white font-bold text-base">{item.baslik}</Text>
+
+          <Text className="text-slate-700 dark:text-slate-300 text-xs leading-5 mt-1.5">
+            {buildPreview(item.icerik)}
+          </Text>
+
+          {item.gorselUrl && (
+            <Image
+              source={{ uri: item.gorselUrl }}
+              className="w-full h-32 rounded-xl bg-slate-200 dark:bg-slate-700 mt-2"
+              resizeMode="cover"
+            />
+          )}
+
+          <View className="flex-row items-center justify-between gap-2 mt-2">
+            {item.tarih ? (
+              <Text className="text-slate-600 dark:text-slate-500 text-[10px] flex-1">
+                {formatDate(item.tarih)}
+              </Text>
+            ) : (
+              <View className="flex-1" />
+            )}
+            <Text className="text-indigo-700 dark:text-indigo-300 text-[11px] font-bold">
+              Devamını oku →
+            </Text>
+          </View>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
 
   return (
     <View className="flex-1 bg-slate-50 dark:bg-slate-900 px-4 pt-4">
@@ -423,99 +571,7 @@ export default function AnnouncementsScreen({
               tintColor="#5C8FD9"
             />
           }
-          renderItem={({ item }) => (
-            <View
-              className={`p-4 rounded-xl mb-3 border ${
-                focusedId === item.id
-                  ? "bg-indigo-500/10 border-indigo-400"
-                  : "bg-white dark:bg-slate-800 border-slate-300/60 dark:border-slate-700/60"
-              }`}
-            >
-              {focusedId === item.id && (
-                <View className="self-start px-2 py-0.5 rounded bg-indigo-500/20 border border-indigo-400/40 mb-2">
-                  <Text className="text-indigo-700 dark:text-indigo-300 text-[10px] font-bold">
-                    🔔 Bildirimden açıldı
-                  </Text>
-                </View>
-              )}
-
-              {/* Üst satır: hedef kitle etiketi solda; yayın bitiş tarihi ve
-                  admin aksiyonları sağda. Bitiş tarihi yoksa yazı gösterilmez. */}
-              <View className="flex-row items-start justify-between mb-2">
-                <View className="flex-row flex-wrap items-center gap-2 flex-1 mr-2">
-                  {renderAnnouncementTag(item)}
-                </View>
-
-                <View className="items-end gap-1.5">
-                  {item.bitis_tarihi && (
-                    <Text className="text-slate-600 dark:text-slate-400 text-[10px] font-semibold">
-                      Son yayınlanma: {formatFilterDate(new Date(item.bitis_tarihi).getTime())}
-                    </Text>
-                  )}
-
-                  {isSystemAdmin && (
-                    <View className="flex-row items-center gap-1.5">
-                      <TouchableOpacity
-                        onPress={() => setEditingAnnouncement(item)}
-                        className="bg-amber-500/20 p-1.5 rounded-lg border border-amber-500/30"
-                      >
-                        <Text className="text-xs">✏️</Text>
-                      </TouchableOpacity>
-
-                      <TouchableOpacity
-                        onPress={() => handleDeleteAnnouncement(item.id, item.baslik)}
-                        className="bg-red-500/20 p-1.5 rounded-lg border border-red-500/30"
-                      >
-                        <Text className="text-xs">🗑️</Text>
-                      </TouchableOpacity>
-                    </View>
-                  )}
-                </View>
-              </View>
-
-              <Text className="text-slate-900 dark:text-white font-bold text-base">
-                {item.baslik}
-              </Text>
-
-              {item.gorselUrl && (
-                <Image
-                  source={{ uri: item.gorselUrl }}
-                  className="w-full h-36 rounded-xl bg-slate-200 dark:bg-slate-700 mt-2"
-                  resizeMode="cover"
-                />
-              )}
-
-              <LinkifiedText
-                text={item.icerik}
-                className="text-slate-700 dark:text-slate-300 text-xs leading-5 mt-1.5"
-              />
-
-              {item.dosyaUrl && (
-                <TouchableOpacity
-                  onPress={() => openPdf(item.dosyaUrl as string)}
-                  activeOpacity={0.8}
-                  className="flex-row items-center bg-slate-200/40 dark:bg-slate-700/40 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 mt-2"
-                >
-                  <Text className="text-base mr-2">📄</Text>
-                  <Text
-                    className="text-slate-800 dark:text-slate-200 text-[11px] flex-1 mr-2"
-                    numberOfLines={1}
-                  >
-                    {item.dosya_ad || "Duyuru dosyası (PDF)"}
-                  </Text>
-                  <Text className="text-indigo-700 dark:text-indigo-300 text-[11px] font-bold">
-                    Aç →
-                  </Text>
-                </TouchableOpacity>
-              )}
-
-              {item.tarih && (
-                <Text className="text-slate-600 dark:text-slate-500 text-[10px] mt-2 text-right">
-                  {formatDate(item.tarih)}
-                </Text>
-              )}
-            </View>
-          )}
+          renderItem={renderAnnouncementCard}
         />
       )}
 

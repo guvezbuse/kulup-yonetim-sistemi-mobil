@@ -239,7 +239,21 @@ service cloud.firestore {
               'dosyaUrl',
               'dosya_ad',
               'dosya_tipi',
+              'bitis_tarihi',
             ]));
+
+      // Üyeler duyuruyu gördüklerinde yalnızca kendi uid'lerini
+      // görüntüleyenler listesine ekleyebilir. Mevcut kayıtlar silinemez ve
+      // tek seferde en fazla bir kişi eklenebilir.
+      allow update: if isSignedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'goruntulenme_uids',
+        ])
+        && request.resource.data.get('goruntulenme_uids', []).hasAll(
+             resource.data.get('goruntulenme_uids', []))
+        && request.resource.data.get('goruntulenme_uids', []).hasAll([request.auth.uid])
+        && request.resource.data.get('goruntulenme_uids', []).size()
+             <= resource.data.get('goruntulenme_uids', []).size() + 1;
 
       allow delete: if isSuperAdmin()
         || (isSignedIn() && resource.data.get('yayinlayan_id', '') == request.auth.uid);
@@ -271,7 +285,7 @@ service cloud.firestore {
             && resource.data.get('olusturan_id', '') == request.auth.uid
             && changedKeysOnly([
               'baslik', 'aciklama', 'konum', 'tarih', 'kontenjan',
-              'gorselUrl', 'hedef_kitle', 'status', 'katilimcilar'
+              'gorselUrl', 'hedef_kitle', 'status', 'katilimcilar', 'bitis_tarihi'
             ]))
         || isSelfParticipationChange();
 

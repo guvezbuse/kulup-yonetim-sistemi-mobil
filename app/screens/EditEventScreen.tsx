@@ -10,6 +10,8 @@ import {
 } from "react-native";
 import { Timestamp } from "firebase/firestore";
 import { getEventById, updateEvent } from "../services/eventService";
+import { endOfDayIso, formatShortDateTime } from "../lib/eventDate";
+import DateRangePickerModal from "../components/DateRangePickerModal";
 import { EVENT_STATUS, EventStatus, TARGET_AUDIENCE, TargetAudience } from "../types";
 
 interface EditEventScreenProps {
@@ -41,6 +43,8 @@ export default function EditEventScreen({
   const [tarihGirdi, setTarihGirdi] = useState("");
   const [kontenjan, setKontenjan] = useState("");
   const [gorselUrl, setGorselUrl] = useState("");
+  const [bitisTarihi, setBitisTarihi] = useState<number | null>(null);
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
   const [hedefKitle, setHedefKitle] = useState<TargetAudience>(TARGET_AUDIENCE.EVERYONE);
   const [status, setStatus] = useState<EventStatus>(EVENT_STATUS.PUBLISHED);
   const [isClubEvent, setIsClubEvent] = useState(false);
@@ -75,6 +79,10 @@ export default function EditEventScreen({
         setKontenjan(
           event.kontenjan !== null && event.kontenjan !== undefined ? String(event.kontenjan) : "",
         );
+
+        const bitisMs =
+          typeof event.bitis_tarihi === "string" ? new Date(event.bitis_tarihi).getTime() : NaN;
+        setBitisTarihi(Number.isFinite(bitisMs) ? bitisMs : null);
 
         if (event.tarih) {
           const d =
@@ -171,6 +179,7 @@ export default function EditEventScreen({
         gorselUrl: gorselUrl.trim(),
         hedef_kitle: clubMode ? TARGET_AUDIENCE.CLUB_MEMBERS : hedefKitle,
         status,
+        bitis_tarihi: bitisTarihi ? endOfDayIso(bitisTarihi) : null,
       });
 
       Alert.alert("Başarılı", "Etkinlik başarıyla güncellendi.");
@@ -182,6 +191,14 @@ export default function EditEventScreen({
       setSaving(false);
     }
   };
+
+  const bitisEtiketi = bitisTarihi
+    ? new Date(bitisTarihi).toLocaleDateString("tr-TR", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+      })
+    : "Süresiz (bitiş tarihi yok)";
 
   if (loading) {
     return (
@@ -241,11 +258,17 @@ export default function EditEventScreen({
                       className={`py-3 px-3 rounded-xl border items-center ${
                         isSelected
                           ? "bg-indigo-600 border-indigo-500"
-                          : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700"
+                          : "bg-indigo-500/10 border-indigo-500/30"
                       }`}
                       style={{ minWidth: "30%", flexGrow: 1 }}
                     >
-                      <Text className="text-white text-xs font-semibold">{item.label}</Text>
+                      <Text
+                        className={`text-xs font-semibold ${
+                          isSelected ? "text-white" : "text-indigo-700 dark:text-indigo-300"
+                        }`}
+                      >
+                        {item.label}
+                      </Text>
                     </TouchableOpacity>
                   );
                 })}
@@ -263,10 +286,18 @@ export default function EditEventScreen({
               className={`flex-1 py-3 rounded-xl border items-center ${
                 status === EVENT_STATUS.PUBLISHED
                   ? "bg-emerald-600 border-emerald-500"
-                  : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700"
+                  : "bg-emerald-500/10 border-emerald-500/30"
               }`}
             >
-              <Text className="text-white text-xs font-semibold">Yayınla</Text>
+              <Text
+                className={`text-xs font-semibold ${
+                  status === EVENT_STATUS.PUBLISHED
+                    ? "text-white"
+                    : "text-emerald-700 dark:text-emerald-300"
+                }`}
+              >
+                Yayınla
+              </Text>
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => setStatus(EVENT_STATUS.DRAFT)}
@@ -276,10 +307,18 @@ export default function EditEventScreen({
               className={`flex-1 py-3 rounded-xl border items-center ${
                 status === EVENT_STATUS.DRAFT
                   ? "bg-amber-600 border-amber-500"
-                  : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700"
+                  : "bg-amber-500/10 border-amber-500/30"
               }`}
             >
-              <Text className="text-white text-xs font-semibold">Taslak</Text>
+              <Text
+                className={`text-xs font-semibold ${
+                  status === EVENT_STATUS.DRAFT
+                    ? "text-white"
+                    : "text-amber-700 dark:text-amber-300"
+                }`}
+              >
+                Taslak
+              </Text>
             </TouchableOpacity>
           </View>
 
@@ -356,6 +395,56 @@ export default function EditEventScreen({
             </View>
           </View>
 
+          {/* Son Yayın Tarihi */}
+          <View>
+            <Text className="text-slate-700 dark:text-slate-300 text-xs font-semibold mb-2">
+              Son Yayın Tarihi (Opsiyonel)
+            </Text>
+            <View className="flex-row items-center gap-2">
+              <TouchableOpacity
+                onPress={() => setDatePickerOpen(true)}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel="Son yayın tarihi seç"
+                className="flex-1 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-3 flex-row items-center justify-between"
+              >
+                <Text
+                  className={`text-sm ${
+                    bitisTarihi
+                      ? "text-slate-900 dark:text-white font-semibold"
+                      : "text-slate-600 dark:text-slate-400"
+                  }`}
+                >
+                  {bitisEtiketi}
+                </Text>
+                <Text className="text-slate-600 dark:text-slate-500 text-xs">📅</Text>
+              </TouchableOpacity>
+
+              {bitisTarihi != null && (
+                <TouchableOpacity
+                  onPress={() => setBitisTarihi(null)}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Son yayın tarihini temizle"
+                  className="px-3.5 py-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700"
+                >
+                  <Text className="text-rose-600 dark:text-rose-400 text-[11px] font-bold">
+                    Temizle
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
+            <Text className="text-slate-600 dark:text-slate-500 text-[10px] mt-1.5">
+              Boş bırakılırsa etkinlik süresiz yayında kalır. Tarih geçtiğinde etkinlik listelerden
+              kalkar; yoklama ve devamsızlık kayıtları korunur.
+            </Text>
+            {!!bitisTarihi && (
+              <Text className="text-slate-600 dark:text-slate-500 text-[10px] mt-1">
+                Seçili bitiş: {formatShortDateTime(new Date(bitisTarihi).toISOString())}
+              </Text>
+            )}
+          </View>
+
           {/* Görsel URL */}
           <View>
             <Text className="text-slate-700 dark:text-slate-300 text-xs font-semibold mb-2">
@@ -387,6 +476,19 @@ export default function EditEventScreen({
           )}
         </TouchableOpacity>
       </ScrollView>
+
+      <DateRangePickerModal
+        visible={datePickerOpen}
+        mode="single"
+        initialStart={bitisTarihi}
+        initialEnd={bitisTarihi}
+        onClose={() => setDatePickerOpen(false)}
+        onApply={(start) => {
+          setBitisTarihi(start);
+          setDatePickerOpen(false);
+        }}
+        onClear={() => setBitisTarihi(null)}
+      />
     </View>
   );
 }

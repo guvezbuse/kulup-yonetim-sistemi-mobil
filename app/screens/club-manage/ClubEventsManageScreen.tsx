@@ -14,7 +14,14 @@ import AttendanceScreen from "../AttendanceScreen";
 import EditEventScreen from "../EditEventScreen";
 import CreateEventScreen from "../admin/CreateEventScreen";
 import { getErrorMessage } from "../../lib/errors";
-import { formatEventDate, formatShortDateTime, toDate, toMillis } from "../../lib/eventDate";
+import {
+  formatEventDate,
+  formatShortDateTime,
+  isEventExpired,
+  nowMs,
+  toDate,
+  toMillis,
+} from "../../lib/eventDate";
 import { attendanceService, AttendanceRecord } from "../../services/attendanceService";
 import {
   deleteEvent,
@@ -170,7 +177,7 @@ export default function ClubEventsManageScreen({
   );
 
   const visibleEvents = useMemo(() => {
-    const now = Date.now();
+    const now = nowMs();
 
     return events
       .filter((event) => event.status !== EVENT_STATUS.DRAFT)
@@ -464,6 +471,7 @@ export default function ClubEventsManageScreen({
     const statusMeta = STATUS_META[item.status] || STATUS_META[EVENT_STATUS.PUBLISHED];
     const participantCount = (item.katilimcilar || []).length;
     const kontenjan = item.kontenjan ?? null;
+    const isExpired = isEventExpired(item.bitis_tarihi);
 
     return (
       <View
@@ -490,6 +498,13 @@ export default function ClubEventsManageScreen({
                     {statusMeta.label}
                   </Text>
                 </View>
+                {isExpired && (
+                  <View className="px-2 py-0.5 rounded bg-slate-500/20">
+                    <Text className="text-[10px] font-bold text-slate-700 dark:text-slate-300">
+                      YAYIN DIŞI
+                    </Text>
+                  </View>
+                )}
                 {!!item.club_ad && (
                   <Text
                     className="text-slate-600 dark:text-slate-500 text-[10px] flex-1"
@@ -524,6 +539,11 @@ export default function ClubEventsManageScreen({
               <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
                 📍 {item.konum || "Konum belirtilmedi"}
               </Text>
+              {!!item.bitis_tarihi && (
+                <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
+                  Son yayın: {formatShortDateTime(item.bitis_tarihi)}
+                </Text>
+              )}
               <Text className="text-indigo-700 dark:text-indigo-300 text-xs mt-1">
                 👥 {participantCount} başvuru
                 {kontenjan !== null ? ` / ${kontenjan} kontenjan` : ""}

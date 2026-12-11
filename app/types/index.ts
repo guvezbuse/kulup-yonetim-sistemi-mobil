@@ -107,6 +107,9 @@ export interface User {
   bolum?: string;
   avatarUrl?: string;
   is_admin: boolean; // Sistem admini bayrağı (tek kaynak)
+  // Kullanıcının görüntülediği kulüp duyurularının kimlikleri.
+  // Duyuru belgesi güncellenemediğinde görüntüleme kaydı buraya yedeklenir.
+  goruntulenen_duyurular?: string[];
   // E-posta doğrulaması tamamlandı mı? Alan yoksa hesap eski kabul edilir ve
   // doğrulama istenmez; yalnızca yeni kayıtlarda false yazılır.
   email_dogrulandi?: boolean;
@@ -206,6 +209,8 @@ export interface Announcement {
   tarih: string;
   /** İsteğe bağlı yayın bitiş tarihi (ISO). Boşsa duyuru süresizdir. */
   bitis_tarihi?: string | null;
+  /** Duyuruyu görüntüleyen kullanıcıların uid listesi (tek kişi bir kez sayılır). */
+  goruntulenme_uids?: string[];
   gorselUrl?: string | null;
   dosyaUrl?: string | null;
   dosya_ad?: string | null;
@@ -227,6 +232,8 @@ export interface Event {
   olusturan_id: string;
   status: EventStatus;
   katilimcilar: string[];
+  /** İsteğe bağlı son yayın tarihi (ISO). Boşsa etkinlik süresiz yayındadır. */
+  bitis_tarihi?: string | null;
   createdAt?: FirestoreDate;
 }
 

@@ -12,7 +12,9 @@
  * users/{uid}
  *   Belge kimliği: Firebase Auth UID
  *   Alanlar: ad, soyad, email, telefon, student_no, bolum, avatarUrl,
- *            is_admin, expoPushToken
+ *            is_admin, expoPushToken, goruntulenen_duyurular[]
+ *   Not: goruntulenen_duyurular, duyuru belgesine yazılamayan görüntüleme
+ *        kayıtlarının yedeğidir; sayaç okunurken iki kaynak birleştirilir.
  *
  * clubs/{clubId}
  *   Alanlar: ad, aciklama, detayliAciklama, gorselUrl, aktif, createdAt
@@ -37,7 +39,10 @@
  *
  * announcements/{announcementId}
  *   Alanlar: kapsam (sistem|kulup), club_id, baslik, icerik,
- *            yayinlayan_id, gorselUrl, dosyaUrl, dosya_ad, dosya_tipi
+ *            yayinlayan_id, gorselUrl, dosyaUrl, dosya_ad, dosya_tipi,
+ *            bitis_tarihi, goruntulenme_uids[]
+ *   Not: goruntulenme_uids, duyuruyu gören kullanıcıların uid'lerini tutar;
+ *        yönetici ekranında "kaç kişi görüntüledi" bilgisi bundan türetilir.
  *
  * notifications/{notificationId}
  *   Alanlar: user_id, title, body, type, read, createdAt, target...

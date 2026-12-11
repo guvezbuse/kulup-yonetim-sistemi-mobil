@@ -4,13 +4,19 @@ import {
   where,
   getDocs,
   addDoc,
+  arrayUnion,
   deleteDoc,
   updateDoc,
   doc,
+  onSnapshot,
   serverTimestamp,
+  DocumentData,
+  QueryDocumentSnapshot,
+  Unsubscribe,
 } from "firebase/firestore";
 import { db } from "../lib/firebase";
 import { COLLECTIONS } from "../lib/db";
+import { endOfDayIso, nowMs } from "../lib/eventDate";
 import { MAX_ATTACHMENT_BYTES, LocalAttachment } from "../lib/announcementFiles";
 import { uploadFileToStorage } from "../lib/storageUpload";
 import { notificationService } from "./notificationService";
@@ -77,18 +83,84 @@ const toIsoString = (value: unknown): string | null => {
 // İsteğe bağlı yayın bitiş tarihi geçmiş mi?
 // bitis_tarihi, seçilen günün 23:59'una ayarlanarak kaydedilir; yani duyuru
 // bitiş günü boyunca yayında kalır, ertesi gün akıştan düşer.
-const isExpired = (value?: string | null): boolean => {
+export const isAnnouncementExpired = (value?: string | null): boolean => {
   if (!value) return false;
   const end = new Date(value).getTime();
-  return Number.isFinite(end) && end < Date.now();
+  return Number.isFinite(end) && end < nowMs();
 };
 
 // Takvimden seçilen günün sonunu (23:59:59.999) ISO metnine çevirir.
-export const endOfDayIso = (ms: number): string => {
-  const date = new Date(ms);
-  date.setHours(23, 59, 59, 999);
-  return date.toISOString();
+export { endOfDayIso };
+
+// Firestore duyuru belgesini ekranların kullandığı modele çevirir.
+const mapAnnouncementDoc = (d: QueryDocumentSnapshot<DocumentData>): AnnouncementItem => {
+  const data = d.data();
+  // Oluşturulma tarihi için önce createdAt, yoksa eski kayıtlardaki tarih alanı kullanılır.
+  const createdAtIso = toIsoString(data.createdAt);
+  const tarihIso = toIsoString(data.tarih);
+
+  return {
+    id: d.id,
+    baslik: data.baslik || "",
+    icerik: data.icerik || "",
+    yayinlayan_id: data.yayinlayan_id || "",
+    yayinlayan_ad: data.yayinlayan_ad || "Yönetici",
+    kapsam: (data.kapsam || ANNOUNCEMENT_SCOPE.CLUB) as AnnouncementItem["kapsam"],
+    hedef_kitle: (data.hedef_kitle || TARGET_AUDIENCE.ALL_MEMBERS) as TargetAudience,
+    club_id: data.club_id || null,
+    club_ad: data.club_ad || null,
+    gorselUrl: data.gorselUrl || null,
+    dosyaUrl: data.dosyaUrl || null,
+    dosya_ad: data.dosya_ad || null,
+    dosya_tipi: data.dosya_tipi === "pdf" ? "pdf" : null,
+    bitis_tarihi: toIsoString(data.bitis_tarihi),
+    goruntulenme_uids: Array.isArray(data.goruntulenme_uids) ? data.goruntulenme_uids : [],
+    tarih: createdAtIso || tarihIso || new Date().toISOString(),
+  };
 };
+
+// Kullanıcı belgelerindeki yedek görüntüleme kayıtlarını duyuru bazında toplar.
+// Duyuru belgesi güncellenemediğinde (kural yayınlanmadıysa) kayıt buraya yazılır.
+const buildUserViewCounts = (
+  docs: Array<{ id: string; data: DocumentData }>,
+): Map<string, Set<string>> => {
+  const counts = new Map<string, Set<string>>();
+
+  docs.forEach(({ id: uid, data }) => {
+    const viewed = data.goruntulenen_duyurular;
+    if (!Array.isArray(viewed)) return;
+
+    viewed.forEach((announcementId) => {
+      if (typeof announcementId !== "string") return;
+      if (!counts.has(announcementId)) counts.set(announcementId, new Set());
+      counts.get(announcementId)?.add(uid);
+    });
+  });
+
+  return counts;
+};
+
+// Tüm kullanıcıları okuyup duyuru bazlı görüntüleyen kümesini üretir.
+const getUserViewCounts = async (): Promise<Map<string, Set<string>>> => {
+  const snap = await getDocs(collection(db, COLLECTIONS.users));
+  return buildUserViewCounts(snap.docs.map((d) => ({ id: d.id, data: d.data() })));
+};
+
+// Duyuru belgesindeki uid listesi ile kullanıcı belgelerindeki yedek kayıtları
+// birleştirir. Böylece kural yayınlanmadan önce yapılan görüntülemeler de sayılır.
+const mergeUserViewCounts = (
+  items: AnnouncementItem[],
+  counts: Map<string, Set<string>>,
+): AnnouncementItem[] =>
+  items.map((item) => {
+    const fallback = counts.get(item.id);
+    if (!fallback || fallback.size === 0) return item;
+
+    return {
+      ...item,
+      goruntulenme_uids: Array.from(new Set([...(item.goruntulenme_uids ?? []), ...fallback])),
+    };
+  });
 
 export const announcementService = {
   // 0. Duyuru Ekini Firebase Storage'a Yükleme
@@ -210,38 +282,21 @@ export const announcementService = {
   getAnnouncementsForUser: async (
     userId: string,
     isSuperAdmin: boolean = false,
+    includeViewCounts: boolean = false,
   ): Promise<AnnouncementItem[]> => {
     try {
       const q = query(collection(db, COLLECTIONS.announcements));
       const snap = await getDocs(q);
 
-      const all: AnnouncementItem[] = snap.docs.map((d) => {
-        const data = d.data();
-        // Oluşturulma tarihi için önce createdAt, yoksa eski kayıtlardaki tarih alanı kullanılır.
-        const createdAtIso = toIsoString(data.createdAt);
-        const tarihIso = toIsoString(data.tarih);
-
-        return {
-          id: d.id,
-          baslik: data.baslik || "",
-          icerik: data.icerik || "",
-          yayinlayan_id: data.yayinlayan_id || "",
-          yayinlayan_ad: data.yayinlayan_ad || "Yönetici",
-          kapsam: (data.kapsam || ANNOUNCEMENT_SCOPE.CLUB) as AnnouncementItem["kapsam"],
-          hedef_kitle: (data.hedef_kitle || TARGET_AUDIENCE.ALL_MEMBERS) as TargetAudience,
-          club_id: data.club_id || null,
-          club_ad: data.club_ad || null,
-          gorselUrl: data.gorselUrl || null,
-          dosyaUrl: data.dosyaUrl || null,
-          dosya_ad: data.dosya_ad || null,
-          dosya_tipi: data.dosya_tipi === "pdf" ? "pdf" : null,
-          bitis_tarihi: toIsoString(data.bitis_tarihi),
-          tarih: createdAtIso || tarihIso || new Date().toISOString(),
-        };
-      });
+      const all: AnnouncementItem[] = snap.docs.map(mapAnnouncementDoc);
+      const viewCounts = includeViewCounts ? await getUserViewCounts() : null;
+      const withCounts = (items: AnnouncementItem[]) =>
+        viewCounts ? mergeUserViewCounts(items, viewCounts) : items;
 
       if (isSuperAdmin) {
-        return all.sort((a, b) => new Date(b.tarih).getTime() - new Date(a.tarih).getTime());
+        return withCounts(all).sort(
+          (a, b) => new Date(b.tarih).getTime() - new Date(a.tarih).getTime(),
+        );
       }
 
       const mQuery = query(
@@ -268,7 +323,7 @@ export const announcementService = {
       const filtered = all.filter((item) => {
         // Süresi dolan duyurular üye akışında gösterilmez. Yönetici görünümü
         // (isSuperAdmin) arşivi görebilsin diye bu kontrol atlanır.
-        if (!isSuperAdmin && isExpired(item.bitis_tarihi)) return false;
+        if (!isSuperAdmin && isAnnouncementExpired(item.bitis_tarihi)) return false;
 
         if (item.kapsam === ANNOUNCEMENT_SCOPE.SYSTEM) {
           if (
@@ -288,14 +343,78 @@ export const announcementService = {
         return false;
       });
 
-      return filtered.sort((a, b) => new Date(b.tarih).getTime() - new Date(a.tarih).getTime());
+      return withCounts(filtered).sort(
+        (a, b) => new Date(b.tarih).getTime() - new Date(a.tarih).getTime(),
+      );
     } catch (error) {
       console.error("Duyuru çekme hatası:", error);
       throw error;
     }
   },
 
-  // 4. Duyuru Güncelleme
+  // 4. Duyuru Görüntüleme Kaydı
+  // Aynı kullanıcı aynı duyuruyu birden fazla açsa da listede bir kez yer alır.
+  markAnnouncementViewed: async (announcementId: string, userId: string) => {
+    try {
+      await updateDoc(doc(db, COLLECTIONS.announcements, announcementId), {
+        goruntulenme_uids: arrayUnion(userId),
+      });
+    } catch (announcementError) {
+      try {
+        await updateDoc(doc(db, COLLECTIONS.users, userId), {
+          goruntulenen_duyurular: arrayUnion(announcementId),
+        });
+      } catch (userError) {
+        console.log("Duyuru görüntüleme kaydı yazılamadı:", announcementError, userError);
+        throw userError;
+      }
+    }
+  },
+
+  // 5. Kulüp Duyurularını Canlı Dinleme
+  // Yönetici ekranı açıkken bir üye duyuruyu görüntülediğinde sayaç anında artar.
+  subscribeToClubAnnouncements: (
+    clubId: string,
+    onData: (items: AnnouncementItem[]) => void,
+    onError?: (error: unknown) => void,
+  ): Unsubscribe => {
+    let announcements: AnnouncementItem[] = [];
+    let viewCounts = new Map<string, Set<string>>();
+
+    const emit = () => {
+      const merged = mergeUserViewCounts(announcements, viewCounts)
+        .filter((item) => item.club_id === clubId)
+        .sort((a, b) => new Date(b.tarih).getTime() - new Date(a.tarih).getTime());
+      onData(merged);
+    };
+
+    const unsubscribeAnnouncements = onSnapshot(
+      collection(db, COLLECTIONS.announcements),
+      (snap) => {
+        announcements = snap.docs.map(mapAnnouncementDoc);
+        emit();
+      },
+      (error) => onError?.(error),
+    );
+
+    // Yedek görüntüleme kayıtları kullanıcı belgelerinde tutulduğu için
+    // sayaçların canlı güncellenmesi adına bu koleksiyon da dinlenir.
+    const unsubscribeUsers = onSnapshot(
+      collection(db, COLLECTIONS.users),
+      (snap) => {
+        viewCounts = buildUserViewCounts(snap.docs.map((d) => ({ id: d.id, data: d.data() })));
+        emit();
+      },
+      (error) => onError?.(error),
+    );
+
+    return () => {
+      unsubscribeAnnouncements();
+      unsubscribeUsers();
+    };
+  },
+
+  // 6. Duyuru Güncelleme
   updateAnnouncement: async (
     announcementId: string,
     baslik: string,
@@ -323,7 +442,7 @@ export const announcementService = {
     await updateDoc(doc(db, COLLECTIONS.announcements, announcementId), payload);
   },
 
-  // 5. Duyuru Silme
+  // 7. Duyuru Silme
   deleteAnnouncement: async (announcementId: string) => {
     await deleteDoc(doc(db, COLLECTIONS.announcements, announcementId));
   },
