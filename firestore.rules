@@ -96,7 +96,15 @@ service cloud.firestore {
     // =========================================================
 
     match /clubs/{clubId} {
-      allow read: if true;
+      // Tek belge okuma herkese açıktır: davet kodu doğrulaması giriş
+      // yapılmadan kulübün aktif/pasif durumunu kontrol eder.
+      allow get: if true;
+
+      // Liste: pasif kulüpler yalnızca sistem yöneticisine görünür.
+      // Kurallar filtre görevi görmediği için istemci sorgusunun "durum"
+      // alanını "aktif" olarak sınırlaması zorunludur.
+      allow list: if isSignedIn()
+        && (resource.data.durum == 'aktif' || isSuperAdmin());
 
       // Kulüp oluşturma/silme yalnızca sistem admini.
       allow create, delete: if isSuperAdmin();

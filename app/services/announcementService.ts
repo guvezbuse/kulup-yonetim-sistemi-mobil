@@ -2,6 +2,7 @@ import {
   collection,
   query,
   where,
+  getDoc,
   getDocs,
   addDoc,
   arrayUnion,
@@ -322,10 +323,16 @@ export const announcementService = {
       });
 
       // Pasif kulüpler yalnızca sistem yöneticisine görünür; duyuruları da gizlenir.
-      const clubsSnap = await getDocs(collection(db, COLLECTIONS.clubs));
+      // Kural listeyi "aktif" filtresiyle sınırladığı için kulüp durumları
+      // kullanıcının üye olduğu kulüpler için tek tek okunur.
+      const memberClubDocs = await Promise.all(
+        Array.from(new Set(activeClubIds)).map((clubId) =>
+          getDoc(doc(db, COLLECTIONS.clubs, clubId)),
+        ),
+      );
       const passiveClubIds = new Set(
-        clubsSnap.docs
-          .filter((clubDoc) => clubDoc.data().durum === CLUB_STATUS.PASSIVE)
+        memberClubDocs
+          .filter((clubDoc) => clubDoc.exists() && clubDoc.data().durum === CLUB_STATUS.PASSIVE)
           .map((clubDoc) => clubDoc.id),
       );
 

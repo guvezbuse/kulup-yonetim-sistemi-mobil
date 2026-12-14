@@ -24,8 +24,7 @@ export default function EditClubInfoScreen({ clubId, clubName, onBack, onDataUpd
 
   const loadClubDetails = async () => {
     try {
-      const allClubs = await clubService.getClubs();
-      const currentClub = allClubs.find((c) => c.id === clubId);
+      const currentClub = await clubService.getClubById(clubId);
       if (currentClub) {
         setEditAd(currentClub.ad || clubName);
         setEditAciklama(currentClub.aciklama || "");

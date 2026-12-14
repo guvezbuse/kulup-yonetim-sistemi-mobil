@@ -364,7 +364,9 @@ export const membershipService = {
     const clubIds = new Set(snap.docs.map((memberDoc) => memberDoc.data().club_id as string));
     if (clubIds.size === 0) return [];
 
-    const clubsSnap = await getDocs(collection(db, COLLECTIONS.clubs));
+    const clubsSnap = await getDocs(
+      query(collection(db, COLLECTIONS.clubs), where("durum", "==", CLUB_STATUS.ACTIVE)),
+    );
     return clubsSnap.docs
       .filter((clubDoc) => clubIds.has(clubDoc.id))
       .map((clubDoc) => ({ id: clubDoc.id, ...clubDoc.data() }) as Club);
@@ -395,7 +397,9 @@ export const membershipService = {
 
     if (activeMemberships.length === 0) return [];
 
-    const clubsSnap = await getDocs(collection(db, COLLECTIONS.clubs));
+    const clubsSnap = await getDocs(
+      query(collection(db, COLLECTIONS.clubs), where("durum", "==", CLUB_STATUS.ACTIVE)),
+    );
     const clubMap = new Map(
       clubsSnap.docs.map((clubDoc) => {
         const data = clubDoc.data();

@@ -268,15 +268,27 @@ export const notificationService = {
       }
     };
 
-    // Uygulama kapalıyken gelen bildirime tıklanarak açıldıysa
-    const lastResponse = Notifications.getLastNotificationResponse?.();
+    // Aynı yanıtın hem açılış okuması hem de olay dinleyicisi üzerinden iki kez
+    // işlenmesini engelle.
+    const handledResponseIds = new Set<string>();
+
+    const handleResponse = (response: import("expo-notifications").NotificationResponse) => {
+      const identifier = response.notification.request.identifier;
+      if (handledResponseIds.has(identifier)) return;
+      handledResponseIds.add(identifier);
+      resolveTarget(response.notification.request.content.data ?? {});
+    };
+
+    // Uygulama kapalıyken gelen bildirime tıklanarak açıldıysa yanıt burada okunur.
+    const lastResponse = Notifications.getLastNotificationResponse();
     if (lastResponse) {
-      resolveTarget(lastResponse.notification.request.content.data);
-      Notifications.clearLastNotificationResponse?.();
+      handleResponse(lastResponse);
+      Notifications.clearLastNotificationResponse();
     }
 
     const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
-      resolveTarget(response.notification.request.content.data);
+      handleResponse(response);
+      Notifications.clearLastNotificationResponse();
     });
 
     return () => subscription.remove();

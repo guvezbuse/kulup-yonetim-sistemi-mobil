@@ -83,7 +83,7 @@ export default function ClubsScreen({
 
       try {
         const [allClubs, userClubs] = await Promise.all([
-          clubService.getClubs(),
+          clubService.getClubs(isSystemAdmin),
           user?.uid ? membershipService.getUserClubs(user.uid) : Promise.resolve<UserClub[]>([]),
         ]);
         setClubs(allClubs);
@@ -95,7 +95,7 @@ export default function ClubsScreen({
         setRefreshing(false);
       }
     },
-    [user?.uid],
+    [user?.uid, isSystemAdmin],
   );
 
   useEffect(() => {

@@ -45,13 +45,25 @@ export const clubService = {
   },
 
   // 2. Kulüpleri listeleme
-  getClubs: async (): Promise<Club[]> => {
-    const q = query(collection(db, COLLECTIONS.clubs), orderBy("createdAt", "desc"));
+  // Pasif kulüpler yalnızca sistem yöneticisine gösterilir. Firestore kuralları
+  // da listeyi yalnızca "aktif" filtresiyle okumaya izin verdiği için admin
+  // olmayan çağrılar bu filtreyi zorunlu olarak ekler.
+  getClubs: async (includePassive = false): Promise<Club[]> => {
+    const clubsRef = collection(db, COLLECTIONS.clubs);
+    const q = includePassive
+      ? query(clubsRef, orderBy("createdAt", "desc"))
+      : query(clubsRef, where("durum", "==", CLUB_STATUS.ACTIVE));
+
     const snapshot = await getDocs(q);
-    return snapshot.docs.map((docSnap) => ({
+    const clubs = snapshot.docs.map((docSnap) => ({
       id: docSnap.id,
       ...docSnap.data(),
     })) as Club[];
+
+    // Bileşik indeks gerektirmemek için sıralama istemcide yapılır.
+    return includePassive
+      ? clubs
+      : clubs.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
   },
 
   // 2b. Tek kulübü id ile getirme (bildirimden kulüp detayına gitmek için)
