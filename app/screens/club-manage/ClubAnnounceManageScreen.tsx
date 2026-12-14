@@ -19,6 +19,7 @@ import {
 import { useAuthStore } from "../../store/authStore";
 import { ANNOUNCEMENT_SCOPE } from "../../types";
 import AnnouncementDetailView from "../../components/AnnouncementDetailView";
+import { AppIcon } from "../../components/AppIcon";
 import CreateClubAnnouncementModal from "./CreateClubAnnouncementModal";
 import EditAnnouncementModal from "../admin/EditAnnouncementModal";
 
@@ -266,14 +267,14 @@ export default function ClubAnnounceManageScreen({
                   onPress={() => setEditingAnnouncement(item)}
                   className="bg-amber-500/20 p-1.5 rounded-lg border border-amber-500/30"
                 >
-                  <Text className="text-xs">✏️</Text>
+                  <AppIcon name="create-outline" size={16} />
                 </TouchableOpacity>
 
                 <TouchableOpacity
                   onPress={() => handleDeleteAnnouncement(item.id, item.baslik)}
                   className="bg-red-500/20 p-1.5 rounded-lg border border-red-500/30"
                 >
-                  <Text className="text-xs">🗑️</Text>
+                  <AppIcon name="trash-outline" size={16} tone="danger" />
                 </TouchableOpacity>
               </View>
             )}
@@ -302,12 +303,18 @@ export default function ClubAnnounceManageScreen({
           )}
 
           <View className="flex-row items-center justify-between gap-2 mt-2">
-            <Text className="text-slate-600 dark:text-slate-400 text-[10px] flex-1">
-              👁️ {viewerCount > 0 ? `${viewerCount} kişi görüntüledi` : "Henüz görüntülenmedi"}
-            </Text>
-            <Text className="text-indigo-700 dark:text-indigo-300 text-[11px] font-bold">
-              Devamını oku →
-            </Text>
+            <View className="flex-row items-center flex-1">
+              <AppIcon name="eye-outline" size={14} tone="muted" />
+              <Text className="text-slate-600 dark:text-slate-400 text-[10px] ml-1 flex-1">
+                {viewerCount > 0 ? `${viewerCount} kişi görüntüledi` : "Henüz görüntülenmedi"}
+              </Text>
+            </View>
+            <View className="flex-row items-center">
+              <Text className="text-indigo-700 dark:text-indigo-300 text-[11px] font-bold">
+                Devamını oku
+              </Text>
+              <AppIcon name="chevron-forward" size={16} tone="muted" />
+            </View>
           </View>
 
           {!!item.tarih && (
@@ -348,14 +355,17 @@ export default function ClubAnnounceManageScreen({
             className="bg-indigo-600 px-3 py-2 rounded-xl flex-row items-center"
             activeOpacity={0.7}
           >
-            <Text className="text-white font-bold text-xs">+ Yeni Duyuru</Text>
+            <AppIcon name="add-circle-outline" size={14} tone="inverse" />
+            <Text className="text-white font-bold text-xs ml-1.5">Yeni Duyuru</Text>
           </TouchableOpacity>
         )}
       </View>
 
       {/* ARAMA ÇUBUĞU */}
       <View className="flex-row items-center bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 mb-3">
-        <Text className="text-slate-600 dark:text-slate-400 mr-2">🔍</Text>
+        <View className="mr-2">
+          <AppIcon name="search-outline" size={16} tone="muted" />
+        </View>
         <TextInput
           value={searchQuery}
           onChangeText={setSearchQuery}
@@ -371,16 +381,19 @@ export default function ClubAnnounceManageScreen({
             accessibilityRole="button"
             accessibilityLabel="Aramayı temizle"
           >
-            <Text className="text-slate-600 dark:text-slate-400 text-base">✕</Text>
+            <AppIcon name="close" size={18} tone="muted" />
           </TouchableOpacity>
         )}
       </View>
 
       {isAdminView && (
         <View className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 mb-3">
-          <Text className="text-amber-600 dark:text-amber-400 text-[11px] font-bold">
-            🛡️ Salt Görüntüleme
-          </Text>
+          <View className="flex-row items-center">
+            <AppIcon name="shield-checkmark-outline" size={14} tone="warning" />
+            <Text className="text-amber-600 dark:text-amber-400 text-[11px] font-bold ml-1.5">
+              Salt Görüntüleme
+            </Text>
+          </View>
           <Text className="text-slate-600 dark:text-slate-400 text-[11px] mt-1 leading-4">
             Sistem yöneticisi olarak kulüp duyurusu oluşturamaz, düzenleyemez veya silemezsiniz.
           </Text>
@@ -410,7 +423,9 @@ export default function ClubAnnounceManageScreen({
           renderItem={renderAnnouncementCard}
           ListEmptyComponent={
             <View className="items-center justify-center py-16">
-              <Text className="text-3xl mb-2">📢</Text>
+              <View className="mb-2">
+                <AppIcon name="megaphone-outline" size={40} tone="muted" />
+              </View>
               <Text className="text-slate-600 dark:text-slate-400 text-sm text-center">
                 {searchQuery.trim()
                   ? "Aramanızla eşleşen duyuru bulunamadı."

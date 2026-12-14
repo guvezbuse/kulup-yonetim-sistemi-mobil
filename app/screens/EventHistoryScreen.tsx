@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { AppIcon } from "../components/AppIcon";
 import { getErrorMessage } from "../lib/errors";
 import { formatEventDate, isEventExpired, nowMs, toDate, toMillis } from "../lib/eventDate";
 import { attendanceService } from "../services/attendanceService";
@@ -91,20 +92,29 @@ export default function EventHistoryScreen({ onBack }: EventHistoryScreenProps) 
 
           {item.yoklama_alindi && (
             <View className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/25">
-              <Text className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                ✓ YOKLAMA ALINDI
-              </Text>
+              <View className="flex-row items-center">
+                <AppIcon name="checkmark-circle-outline" size={11} tone="success" />
+                <Text className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 ml-1">
+                  YOKLAMA ALINDI
+                </Text>
+              </View>
             </View>
           )}
         </View>
 
         <Text className="text-slate-900 dark:text-white font-bold text-base">{item.baslik}</Text>
-        <Text className="text-slate-600 dark:text-slate-400 text-xs mt-1">
-          📅 {formatEventDate(item.tarih)}
-        </Text>
-        <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
-          📍 {item.konum || "Konum belirtilmedi"}
-        </Text>
+        <View className="flex-row items-center mt-1">
+          <AppIcon name="calendar-outline" size={12} tone="muted" />
+          <Text className="text-slate-600 dark:text-slate-400 text-xs ml-1">
+            {formatEventDate(item.tarih)}
+          </Text>
+        </View>
+        <View className="flex-row items-center mt-0.5">
+          <AppIcon name="location-outline" size={12} tone="muted" />
+          <Text className="text-slate-600 dark:text-slate-400 text-xs ml-1 flex-1">
+            {item.konum || "Konum belirtilmedi"}
+          </Text>
+        </View>
 
         <View className="flex-row items-center justify-between mt-3 pt-3 border-t border-slate-300/60 dark:border-slate-700/60">
           <Text className="text-slate-600 dark:text-slate-500 text-[10px]">
@@ -173,7 +183,9 @@ export default function EventHistoryScreen({ onBack }: EventHistoryScreenProps) 
           }
           ListEmptyComponent={
             <View className="items-center justify-center py-16">
-              <Text className="text-4xl mb-3">📜</Text>
+              <View className="mb-3">
+                <AppIcon name="document-text-outline" size={40} tone="muted" />
+              </View>
               <Text className="text-slate-900 dark:text-white font-bold text-base">
                 Henüz etkinlik geçmişi yok
               </Text>

@@ -16,6 +16,7 @@ import { avatarService } from "../services/avatarService";
 import { useAuthStore } from "../store/authStore";
 import { useThemeStore, ThemeMode } from "../store/themeStore";
 import DeleteAccountModal from "../components/DeleteAccountModal";
+import { AppIcon, AppIconName } from "../components/AppIcon";
 
 const THEME_OPTIONS: Array<{
   value: ThemeMode;
@@ -33,14 +34,16 @@ interface ProfileScreenProps {
 }
 
 interface InfoRowProps {
-  icon: string;
+  icon: AppIconName;
   label: string;
   value: string;
 }
 
 const InfoRow = ({ icon, label, value }: InfoRowProps) => (
   <View className="flex-row items-center py-2.5 border-b border-slate-300/50 dark:border-slate-700/50 last:border-b-0">
-    <Text className="text-base w-8">{icon}</Text>
+    <View className="w-8">
+      <AppIcon name={icon} size={18} tone="muted" />
+    </View>
     <View className="flex-1">
       <Text className="text-slate-600 dark:text-slate-500 text-[10px] font-semibold uppercase">
         {label}
@@ -171,7 +174,7 @@ export default function ProfileScreen({ onEditProfile, onLogout }: ProfileScreen
               )}
             </View>
             <View className="absolute bottom-0 right-0 bg-indigo-600 w-7 h-7 rounded-full items-center justify-center border-2 border-slate-900/10 dark:border-white/10">
-              <Text className="text-white text-xs">📷</Text>
+              <AppIcon name="camera-outline" size={14} tone="inverse" />
             </View>
           </TouchableOpacity>
 
@@ -224,19 +227,22 @@ export default function ProfileScreen({ onEditProfile, onLogout }: ProfileScreen
           activeOpacity={0.8}
           className="mt-4 bg-slate-200/70 dark:bg-slate-700/70 border border-slate-300/60 dark:border-slate-600/60 py-2.5 rounded-xl items-center justify-center"
         >
-          <Text className="text-slate-900 dark:text-slate-100 font-semibold text-xs">
-            ✏️ Profil Bilgilerini Düzenle
-          </Text>
+          <View className="flex-row items-center justify-center">
+            <AppIcon name="create-outline" size={14} />
+            <Text className="text-slate-900 dark:text-slate-100 font-semibold text-xs ml-1.5">
+              Profil Bilgilerini Düzenle
+            </Text>
+          </View>
         </TouchableOpacity>
       </View>
 
       <View className="bg-white dark:bg-slate-800 px-4 py-1 rounded-2xl border border-slate-300 dark:border-slate-700 mb-4">
-        <InfoRow icon="👤" label="Ad Soyad" value={fullName || "Belirtilmedi"} />
-        <InfoRow icon="✉️" label="E-posta" value={email} />
-        <InfoRow icon="📞" label="Telefon" value={phone} />
-        {!isSystemAdmin && <InfoRow icon="🎓" label="Öğrenci No" value={studentNo} />}
+        <InfoRow icon="person-outline" label="Ad Soyad" value={fullName || "Belirtilmedi"} />
+        <InfoRow icon="mail-outline" label="E-posta" value={email} />
+        <InfoRow icon="call-outline" label="Telefon" value={phone} />
+        {!isSystemAdmin && <InfoRow icon="school-outline" label="Öğrenci No" value={studentNo} />}
         {!isSystemAdmin && profile?.bolum ? (
-          <InfoRow icon="🏫" label="Bölüm" value={profile.bolum} />
+          <InfoRow icon="school-outline" label="Bölüm" value={profile.bolum} />
         ) : null}
       </View>
 
@@ -288,7 +294,12 @@ export default function ProfileScreen({ onEditProfile, onLogout }: ProfileScreen
           activeOpacity={0.8}
           className="bg-rose-500/10 border border-rose-500/40 py-3 rounded-2xl items-center mt-1"
         >
-          <Text className="text-rose-600 dark:text-rose-400 font-bold text-sm">🚪 Çıkış Yap</Text>
+          <View className="flex-row items-center">
+            <AppIcon name="log-out-outline" size={16} tone="danger" />
+            <Text className="text-rose-600 dark:text-rose-400 font-bold text-sm ml-1.5">
+              Çıkış Yap
+            </Text>
+          </View>
         </TouchableOpacity>
       )}
 
@@ -306,9 +317,12 @@ export default function ProfileScreen({ onEditProfile, onLogout }: ProfileScreen
             activeOpacity={0.8}
             className="mt-3 border border-rose-500/40 bg-rose-500/10 py-2.5 rounded-xl items-center"
           >
-            <Text className="text-rose-600 dark:text-rose-400 font-bold text-xs">
-              🗑️ Hesabımı Sil
-            </Text>
+            <View className="flex-row items-center">
+              <AppIcon name="trash-outline" size={14} tone="danger" />
+              <Text className="text-rose-600 dark:text-rose-400 font-bold text-xs ml-1.5">
+                Hesabımı Sil
+              </Text>
+            </View>
           </TouchableOpacity>
         </View>
       )}

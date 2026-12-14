@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
-import { View, Text, Modal, Alert, ScrollView } from "react-native";
+import { View, Text, Modal, Alert, KeyboardAvoidingView } from "react-native";
 import { Input } from "../../components/Input";
 import { Button } from "../../components/Button";
+import KeyboardAwareScrollView from "../../components/KeyboardAwareScrollView";
 import AnnouncementAttachmentPicker from "../../components/AnnouncementAttachmentPicker";
 import { announcementService, AnnouncementItem } from "../../services/announcementService";
 import { useAnnouncementAttachments } from "../../hooks/useAnnouncementAttachments";
@@ -62,12 +63,19 @@ export default function EditAnnouncementModal({
 
   return (
     <Modal visible={visible} animationType="slide" transparent={true} onRequestClose={onClose}>
-      <View className="flex-1 justify-center items-center bg-slate-950/80 px-4">
+      <KeyboardAvoidingView
+        behavior="padding"
+        className="flex-1 justify-center items-center bg-slate-950/80 px-4"
+      >
         <View
           className="bg-slate-50 dark:bg-slate-900 border border-slate-900/10 dark:border-white/10 w-full rounded-2xl p-5 shadow-xl"
           style={{ maxHeight: "92%" }}
         >
-          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+          <KeyboardAwareScrollView
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            bottomOffset={24}
+          >
             <Text className="text-xl font-bold text-slate-900 dark:text-white mb-4">
               Duyuruyu Düzenle
             </Text>
@@ -91,9 +99,9 @@ export default function EditAnnouncementModal({
               <Button title="İptal" variant="secondary" onPress={onClose} className="flex-1" />
               <Button title="Kaydet" onPress={handleUpdate} loading={loading} className="flex-1" />
             </View>
-          </ScrollView>
+          </KeyboardAwareScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

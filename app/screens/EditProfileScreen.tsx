@@ -1,13 +1,7 @@
 import React, { useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  ScrollView,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ActivityIndicator, Alert, Text, TextInput, TouchableOpacity, View } from "react-native";
+import KeyboardAwareScrollView from "../components/KeyboardAwareScrollView";
+import { AppIcon } from "../components/AppIcon";
 import { getErrorMessage } from "../lib/errors";
 import { useAuthStore } from "../store/authStore";
 
@@ -97,11 +91,12 @@ export default function EditProfileScreen({ onBack }: EditProfileScreenProps) {
   };
 
   return (
-    <ScrollView
+    <KeyboardAwareScrollView
       className="flex-1 bg-slate-50 dark:bg-slate-900 px-4 pt-4"
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={{ paddingBottom: 40 }}
+      bottomOffset={24}
     >
       <View className="flex-row items-center justify-between mb-5">
         <Text className="text-slate-600 dark:text-slate-400 text-xs font-bold uppercase">
@@ -114,7 +109,7 @@ export default function EditProfileScreen({ onBack }: EditProfileScreenProps) {
           accessibilityLabel="Vazgeç"
           className="w-9 h-9 rounded-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 items-center justify-center"
         >
-          <Text className="text-slate-700 dark:text-slate-300 text-base font-bold">✕</Text>
+          <AppIcon name="close" size={18} tone="muted" />
         </TouchableOpacity>
       </View>
 
@@ -186,6 +181,6 @@ export default function EditProfileScreen({ onBack }: EditProfileScreenProps) {
           <Text className="text-white font-bold text-sm">Değişiklikleri Kaydet</Text>
         )}
       </TouchableOpacity>
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }

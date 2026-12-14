@@ -1,9 +1,10 @@
 import React, { useState } from "react";
-import { View, Text, TouchableOpacity, Alert, ScrollView } from "react-native";
+import { View, Text, TouchableOpacity, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Input } from "../components/Input";
 import { Button } from "../components/Button";
 import { Card } from "../components/Card";
+import KeyboardAwareScrollView from "../components/KeyboardAwareScrollView";
 import { useAuthStore } from "../store/authStore";
 import { getErrorCode, getErrorMessage } from "../lib/errors";
 
@@ -74,10 +75,11 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
 
   return (
     <SafeAreaView className="flex-1 bg-slate-50 dark:bg-slate-900 px-6 justify-center">
-      <ScrollView
+      <KeyboardAwareScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="always"
         contentContainerStyle={{ paddingVertical: 20 }}
+        bottomOffset={24}
       >
         <View className="mb-6 items-center">
           <Text className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
@@ -130,7 +132,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
             </Text>
           </TouchableOpacity>
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </SafeAreaView>
   );
 };

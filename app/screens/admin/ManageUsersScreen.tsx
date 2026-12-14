@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { View, Text, TouchableOpacity, ActivityIndicator, ScrollView, Alert } from "react-native";
 import { Card } from "../../components/Card";
+import { AppIcon } from "../../components/AppIcon";
 import { userService } from "../../services/userService";
 import { useAuthStore } from "../../store/authStore";
 import { User } from "../../types";
@@ -63,9 +64,12 @@ export default function ManageUsersScreen({ onBack }: Props) {
       className="flex-1 bg-slate-50 dark:bg-slate-900 px-4 pt-4"
       showsVerticalScrollIndicator={false}
     >
-      <Text className="text-2xl font-bold text-slate-900 dark:text-white mb-2">
-        👥 Kullanıcı Yönetimi
-      </Text>
+      <View className="flex-row items-center mb-2">
+        <AppIcon name="people-outline" size={22} tone="default" />
+        <Text className="text-2xl font-bold text-slate-900 dark:text-white ml-2">
+          Kullanıcı Yönetimi
+        </Text>
+      </View>
       <Text className="text-slate-600 dark:text-slate-400 text-xs mb-6">
         Sistemde kayıtlı tüm kullanıcıları ve yetkilerini buradan listeleyebilirsiniz.
       </Text>
@@ -101,15 +105,22 @@ export default function ManageUsersScreen({ onBack }: Props) {
                     : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700"
                 }`}
               >
-                <Text
-                  className={`text-xs font-bold ${
-                    item.is_admin
-                      ? "text-amber-600 dark:text-amber-400"
-                      : "text-slate-600 dark:text-slate-400"
-                  }`}
-                >
-                  {item.is_admin ? "👑 Admin" : "👤 Üye"}
-                </Text>
+                <View className="flex-row items-center">
+                  <AppIcon
+                    name={item.is_admin ? "key-outline" : "person-outline"}
+                    size={12}
+                    tone={item.is_admin ? "warning" : "muted"}
+                  />
+                  <Text
+                    className={`ml-1 text-xs font-bold ${
+                      item.is_admin
+                        ? "text-amber-600 dark:text-amber-400"
+                        : "text-slate-600 dark:text-slate-400"
+                    }`}
+                  >
+                    {item.is_admin ? "Admin" : "Üye"}
+                  </Text>
+                </View>
               </TouchableOpacity>
             </View>
           </Card>

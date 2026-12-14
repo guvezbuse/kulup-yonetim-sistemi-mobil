@@ -23,6 +23,7 @@ import { notificationService } from "./notificationService";
 import {
   ANNOUNCEMENT_SCOPE,
   Announcement,
+  CLUB_STATUS,
   MEMBERSHIP_STATUS,
   TARGET_AUDIENCE,
   TargetAudience,
@@ -320,7 +321,17 @@ export const announcementService = {
         }
       });
 
+      // Pasif kulüpler yalnızca sistem yöneticisine görünür; duyuruları da gizlenir.
+      const clubsSnap = await getDocs(collection(db, COLLECTIONS.clubs));
+      const passiveClubIds = new Set(
+        clubsSnap.docs
+          .filter((clubDoc) => clubDoc.data().durum === CLUB_STATUS.PASSIVE)
+          .map((clubDoc) => clubDoc.id),
+      );
+
       const filtered = all.filter((item) => {
+        if (item.club_id && passiveClubIds.has(item.club_id)) return false;
+
         // Süresi dolan duyurular üye akışında gösterilmez. Yönetici görünümü
         // (isSuperAdmin) arşivi görebilsin diye bu kontrol atlanır.
         if (!isSuperAdmin && isAnnouncementExpired(item.bitis_tarihi)) return false;

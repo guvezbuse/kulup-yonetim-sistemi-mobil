@@ -13,22 +13,15 @@ interface ThemeState {
   hydrate: () => Promise<void>;
 }
 
-/**
- * NativeWind'e görünüm tercihini bildirir. `darkMode: "class"` ayarı
- * tailwind.config.js içinde yoksa (örn. Metro eski önbellekle çalışıyorsa)
- * hata fırlatılır; bu durumda uygulama varsayılan görünümde kalır.
- */
 const applyScheme = (mode: ThemeMode) => {
   try {
     colorScheme.set(mode);
-  } catch {
-    // Yapılandırma yenilenene kadar sessizce yok say.
-  }
+  } catch {}
 };
 
 /**
- * Görünüm tercihi. Seçim AsyncStorage'da tutulur; uygulama açılırken okunup
- * NativeWind'e bildirilir. "system" seçildiğinde cihazın kendi ayarı izlenir.
+ * Gorunum tercihi. Secim AsyncStorage da tutulur uygulama acilirken okunup
+ * NativeWind e bildirilir. system secildiğinde cihazın kendi ayarı izlenir.
  */
 export const useThemeStore = create<ThemeState>((set) => ({
   mode: "system",

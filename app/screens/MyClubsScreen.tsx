@@ -10,6 +10,7 @@ import {
   View,
 } from "react-native";
 import { getErrorMessage } from "../lib/errors";
+import { AppIcon } from "../components/AppIcon";
 import { formatShortDateTime } from "../lib/eventDate";
 import { membershipService, UserClub } from "../services/membershipService";
 import { useAuthStore } from "../store/authStore";
@@ -94,9 +95,12 @@ export default function MyClubsScreen({ onBack, onSelectClub }: MyClubsScreenPro
                 ? `Üyelik: ${formatShortDateTime(item.katilim_tarihi).split(" ")[0]}`
                 : "Aktif üyelik"}
             </Text>
-            <Text className="text-indigo-600 dark:text-indigo-400 text-[11px] font-semibold">
-              Kulübü Aç →
-            </Text>
+            <View className="flex-row items-center">
+              <Text className="text-indigo-600 dark:text-indigo-400 text-[11px] font-semibold mr-1">
+                Kulübü Aç
+              </Text>
+              <AppIcon name="chevron-forward" size={16} tone="muted" />
+            </View>
           </View>
         </View>
       </TouchableOpacity>
@@ -139,7 +143,9 @@ export default function MyClubsScreen({ onBack, onSelectClub }: MyClubsScreenPro
           }
           ListEmptyComponent={
             <View className="items-center justify-center py-16">
-              <Text className="text-4xl mb-3">🏛️</Text>
+              <View className="mb-3">
+                <AppIcon name="business-outline" size={40} tone="muted" />
+              </View>
               <Text className="text-slate-900 dark:text-white font-bold text-base">
                 Henüz kulüp üyeliğiniz yok
               </Text>

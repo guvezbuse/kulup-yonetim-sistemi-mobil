@@ -1,6 +1,7 @@
 import React from "react";
 import { Modal as RNModal, View, Text, TouchableOpacity } from "react-native";
 import { Card } from "./Card";
+import { AppIcon } from "./AppIcon";
 
 interface ModalProps {
   visible: boolean;
@@ -20,7 +21,7 @@ export const Modal: React.FC<ModalProps> = ({ visible, title, children, onClose 
               onPress={onClose}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             >
-              <Text className="text-slate-600 dark:text-slate-400 text-lg font-bold">✕</Text>
+              <AppIcon name="close" size={18} tone="muted" />
             </TouchableOpacity>
           </View>
           {children}

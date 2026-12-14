@@ -9,6 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { AppIcon } from "../components/AppIcon";
 import { getErrorMessage } from "../lib/errors";
 import {
   formatEventDate,
@@ -249,9 +250,12 @@ export default function EventsScreen({
       >
         {isFocused && (
           <View className="self-start px-2 py-0.5 rounded bg-indigo-500/20 border border-indigo-400/40 mb-2">
-            <Text className="text-indigo-700 dark:text-indigo-300 text-[10px] font-bold">
-              🔔 Bildirimden açıldı
-            </Text>
+            <View className="flex-row items-center">
+              <AppIcon name="notifications-outline" size={11} tone="accent" />
+              <Text className="text-indigo-700 dark:text-indigo-300 text-[10px] font-bold ml-1">
+                Bildirimden açıldı
+              </Text>
+            </View>
           </View>
         )}
 
@@ -287,14 +291,14 @@ export default function EventsScreen({
                     onPress={() => navigation?.navigate("EditEventScreen", { eventId: item.id })}
                     className="p-2 bg-slate-200 dark:bg-slate-700 rounded-lg active:opacity-80"
                   >
-                    <Text className="text-xs">✏️</Text>
+                    <AppIcon name="create-outline" size={16} />
                   </TouchableOpacity>
 
                   <TouchableOpacity
                     onPress={() => handleDelete(item)}
                     className="p-2 bg-rose-500/20 rounded-lg border border-rose-500/30 active:opacity-80"
                   >
-                    <Text className="text-xs">🗑️</Text>
+                    <AppIcon name="trash-outline" size={16} tone="danger" />
                   </TouchableOpacity>
                 </View>
               )}
@@ -308,16 +312,25 @@ export default function EventsScreen({
 
         <View className="flex-row items-end justify-between border-t border-slate-300/60 dark:border-slate-700/60 pt-3 mt-1">
           <View className="flex-1 mr-2">
-            <Text className="text-slate-600 dark:text-slate-400 text-xs">
-              📅 {formatEventDate(item.tarih)}
-            </Text>
-            <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
-              📍 {item.konum || "Konum belirtilmedi"}
-            </Text>
-            <Text className="text-indigo-700 dark:text-indigo-300 font-medium text-xs mt-1">
-              👥 Katılımcı: {participants.length}{" "}
-              {kontenjan !== null ? `/ ${kontenjan}` : "(Sınırsız)"}
-            </Text>
+            <View className="flex-row items-center">
+              <AppIcon name="calendar-outline" size={12} tone="muted" />
+              <Text className="text-slate-600 dark:text-slate-400 text-xs ml-1">
+                {formatEventDate(item.tarih)}
+              </Text>
+            </View>
+            <View className="flex-row items-center mt-0.5">
+              <AppIcon name="location-outline" size={12} tone="muted" />
+              <Text className="text-slate-600 dark:text-slate-400 text-xs ml-1 flex-1">
+                {item.konum || "Konum belirtilmedi"}
+              </Text>
+            </View>
+            <View className="flex-row items-center mt-1">
+              <AppIcon name="people-outline" size={12} tone="accent" />
+              <Text className="text-indigo-700 dark:text-indigo-300 font-medium text-xs ml-1">
+                Katılımcı: {participants.length}{" "}
+                {kontenjan !== null ? `/ ${kontenjan}` : "(Sınırsız)"}
+              </Text>
+            </View>
           </View>
 
           <View className="items-end gap-2">
@@ -333,13 +346,20 @@ export default function EventsScreen({
                       : "bg-indigo-600"
                 }`}
               >
-                <Text
-                  className={`text-xs font-bold ${
-                    isFull && !isAttending ? "text-slate-700 dark:text-white" : "text-white"
-                  }`}
-                >
-                  {isAttending ? "Katıldınız ✓" : isFull ? "Kontenjan Dolu" : "Etkinliğe Katıl"}
-                </Text>
+                <View className="flex-row items-center">
+                  <Text
+                    className={`text-xs font-bold ${
+                      isFull && !isAttending ? "text-slate-700 dark:text-white" : "text-white"
+                    }`}
+                  >
+                    {isAttending ? "Katıldınız" : isFull ? "Kontenjan Dolu" : "Etkinliğe Katıl"}
+                  </Text>
+                  {isAttending && (
+                    <View className="ml-1">
+                      <AppIcon name="checkmark-circle-outline" size={14} tone="inverse" />
+                    </View>
+                  )}
+                </View>
               </TouchableOpacity>
             )}
 
@@ -355,9 +375,12 @@ export default function EventsScreen({
                   }
                   className="px-4 py-2 rounded-lg bg-emerald-500/15 border border-emerald-500/30"
                 >
-                  <Text className="text-emerald-600 dark:text-emerald-400 text-xs font-bold">
-                    📷 Yoklama Al
-                  </Text>
+                  <View className="flex-row items-center">
+                    <AppIcon name="camera-outline" size={13} tone="success" />
+                    <Text className="text-emerald-600 dark:text-emerald-400 text-xs font-bold ml-1">
+                      Yoklama Al
+                    </Text>
+                  </View>
                 </TouchableOpacity>
               )}
           </View>
@@ -381,11 +404,12 @@ export default function EventsScreen({
           <TouchableOpacity
             onPress={() => navigation?.navigate("Drafts")}
             activeOpacity={0.7}
-            className="flex-1 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 py-3.5 rounded-xl items-center justify-center"
+            className="flex-1 flex-row bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 py-3.5 rounded-xl items-center justify-center"
           >
-            <Text className="text-slate-800 dark:text-slate-200 font-bold text-xs">
-              📋 Taslaklar
-            </Text>
+            <View className="mr-1">
+              <AppIcon name="clipboard-outline" size={14} />
+            </View>
+            <Text className="text-slate-800 dark:text-slate-200 font-bold text-xs">Taslaklar</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -465,7 +489,9 @@ export default function EventsScreen({
           }
           ListEmptyComponent={
             <View className="items-center justify-center py-16">
-              <Text className="text-4xl mb-3">📅</Text>
+              <View className="mb-3">
+                <AppIcon name="calendar-outline" size={40} tone="muted" />
+              </View>
               <Text className="text-slate-900 dark:text-white font-bold text-base">
                 {tab === "upcoming" ? "Yaklaşan etkinlik yok" : "Geçmiş etkinlik yok"}
               </Text>

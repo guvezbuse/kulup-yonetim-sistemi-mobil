@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AppState, Text, View } from "react-native";
 import { Button } from "../components/Button";
+import { AppIcon } from "../components/AppIcon";
 import { getErrorMessage } from "../lib/errors";
 import { useAuthStore } from "../store/authStore";
 
@@ -108,7 +109,9 @@ export default function EmailVerificationScreen() {
   return (
     <View className="flex-1 bg-slate-50 dark:bg-slate-900 px-6 justify-center">
       <View className="items-center mb-6">
-        <Text className="text-5xl mb-3">✉️</Text>
+        <View className="mb-3">
+          <AppIcon name="mail-outline" size={48} tone="default" />
+        </View>
         <Text className="text-2xl font-bold text-slate-900 dark:text-white text-center">
           E-postanızı Doğrulayın
         </Text>

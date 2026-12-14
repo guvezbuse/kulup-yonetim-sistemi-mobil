@@ -1,6 +1,7 @@
 import React from "react";
 import { Image, Text, TouchableOpacity, View } from "react-native";
 import { formatFileSize } from "../lib/announcementFiles";
+import { AppIcon } from "./AppIcon";
 
 interface AnnouncementAttachmentPickerProps {
   imageUri?: string | null;
@@ -39,7 +40,7 @@ export default function AnnouncementAttachmentPicker({
             disabled ? "opacity-50" : ""
           }`}
         >
-          <Text className="text-base">🖼️</Text>
+          <AppIcon name="image-outline" size={18} tone="muted" />
           <Text className="text-slate-800 dark:text-slate-200 text-[11px] font-bold">
             Görsel Ekle
           </Text>
@@ -53,7 +54,7 @@ export default function AnnouncementAttachmentPicker({
             disabled ? "opacity-50" : ""
           }`}
         >
-          <Text className="text-base">📄</Text>
+          <AppIcon name="document-outline" size={18} tone="muted" />
           <Text className="text-slate-800 dark:text-slate-200 text-[11px] font-bold">PDF Ekle</Text>
         </TouchableOpacity>
       </View>
@@ -68,14 +69,16 @@ export default function AnnouncementAttachmentPicker({
             accessibilityLabel="Görseli kaldır"
             className="absolute top-2 right-2 w-7 h-7 rounded-full bg-slate-950/80 items-center justify-center border border-slate-300 dark:border-slate-600"
           >
-            <Text className="text-slate-900 dark:text-white text-xs font-bold">✕</Text>
+            <AppIcon name="close" size={14} tone="inverse" />
           </TouchableOpacity>
         </View>
       ) : null}
 
       {pdfName ? (
         <View className="mt-2 flex-row items-center bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2">
-          <Text className="text-base mr-2">📄</Text>
+          <View className="mr-2">
+            <AppIcon name="document-outline" size={18} tone="muted" />
+          </View>
           <View className="flex-1 mr-2">
             <Text
               className="text-slate-800 dark:text-slate-200 text-[11px] font-semibold"
@@ -96,7 +99,7 @@ export default function AnnouncementAttachmentPicker({
             accessibilityLabel="PDF ekini kaldır"
             className="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 items-center justify-center"
           >
-            <Text className="text-white text-[10px] font-bold">✕</Text>
+            <AppIcon name="close" size={12} tone="default" />
           </TouchableOpacity>
         </View>
       ) : null}

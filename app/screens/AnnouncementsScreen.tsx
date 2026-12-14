@@ -15,6 +15,7 @@ import { announcementService, AnnouncementItem } from "../services/announcementS
 import { ANNOUNCEMENT_SCOPE, TARGET_AUDIENCE } from "../types";
 import { useAuthStore } from "../store/authStore";
 import AnnouncementDetailView from "../components/AnnouncementDetailView";
+import { AppIcon } from "../components/AppIcon";
 import OptionPickerModal from "../components/OptionPickerModal";
 import DateRangePickerModal from "../components/DateRangePickerModal";
 import CreateAnnouncementModal from "./admin/CreateAnnouncementModal";
@@ -306,7 +307,10 @@ export default function AnnouncementsScreen({
     if (item.hedef_kitle === TARGET_AUDIENCE.ALL_MANAGERS) {
       return (
         <View className="bg-amber-500/20 px-2 py-0.5 rounded border border-amber-500/30">
-          <Text className="text-amber-300 text-[10px] font-bold">🛡️ Tüm Yöneticiler</Text>
+          <View className="flex-row items-center">
+            <AppIcon name="shield-checkmark-outline" size={11} tone="warning" />
+            <Text className="text-amber-300 text-[10px] font-bold ml-1">Yöneticiler</Text>
+          </View>
         </View>
       );
     }
@@ -314,9 +318,12 @@ export default function AnnouncementsScreen({
     if (item.hedef_kitle === TARGET_AUDIENCE.ALL_ADMINS) {
       return (
         <View className="bg-indigo-500/20 px-2 py-0.5 rounded border border-indigo-500/30">
-          <Text className="text-indigo-700 dark:text-indigo-300 text-[10px] font-bold">
-            🔑 Adminler
-          </Text>
+          <View className="flex-row items-center">
+            <AppIcon name="key-outline" size={11} tone="accent" />
+            <Text className="text-indigo-700 dark:text-indigo-300 text-[10px] font-bold ml-1">
+              Adminler
+            </Text>
+          </View>
         </View>
       );
     }
@@ -324,9 +331,12 @@ export default function AnnouncementsScreen({
     // Varsayılan / tum_uyeler
     return (
       <View className="bg-emerald-500/20 px-2 py-0.5 rounded border border-emerald-500/30">
-        <Text className="text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
-          📢 Tüm Üyeler
-        </Text>
+        <View className="flex-row items-center">
+          <AppIcon name="megaphone-outline" size={11} tone="success" />
+          <Text className="text-emerald-700 dark:text-emerald-300 text-[10px] font-bold ml-1">
+            Üyeler
+          </Text>
+        </View>
       </View>
     );
   };
@@ -352,9 +362,12 @@ export default function AnnouncementsScreen({
       <View className="p-4">
         {focusedId === item.id && (
           <View className="self-start px-2 py-0.5 rounded bg-indigo-500/20 border border-indigo-400/40 mb-2">
-            <Text className="text-indigo-700 dark:text-indigo-300 text-[10px] font-bold">
-              🔔 Bildirimden açıldı
-            </Text>
+            <View className="flex-row items-center">
+              <AppIcon name="notifications-outline" size={11} tone="accent" />
+              <Text className="text-indigo-700 dark:text-indigo-300 text-[10px] font-bold ml-1">
+                Bildirimden açıldı
+              </Text>
+            </View>
           </View>
         )}
 
@@ -378,14 +391,14 @@ export default function AnnouncementsScreen({
                   onPress={() => setEditingAnnouncement(item)}
                   className="bg-amber-500/20 p-1.5 rounded-lg border border-amber-500/30"
                 >
-                  <Text className="text-xs">✏️</Text>
+                  <AppIcon name="create-outline" size={16} tone="warning" />
                 </TouchableOpacity>
 
                 <TouchableOpacity
                   onPress={() => handleDeleteAnnouncement(item.id, item.baslik)}
                   className="bg-red-500/20 p-1.5 rounded-lg border border-red-500/30"
                 >
-                  <Text className="text-xs">🗑️</Text>
+                  <AppIcon name="trash-outline" size={16} tone="danger" />
                 </TouchableOpacity>
               </View>
             )}
@@ -421,9 +434,12 @@ export default function AnnouncementsScreen({
             ) : (
               <View className="flex-1" />
             )}
-            <Text className="text-indigo-700 dark:text-indigo-300 text-[11px] font-bold">
-              Devamını oku →
-            </Text>
+            <View className="flex-row items-center">
+              <Text className="text-indigo-700 dark:text-indigo-300 text-[11px] font-bold mr-1">
+                Devamını oku
+              </Text>
+              <AppIcon name="chevron-forward" size={16} tone="muted" />
+            </View>
           </View>
         </TouchableOpacity>
       </View>
@@ -453,7 +469,9 @@ export default function AnnouncementsScreen({
 
       {/* Arama çubuğu */}
       <View className="flex-row items-center bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 mb-3">
-        <Text className="text-slate-600 dark:text-slate-400 mr-2">🔍</Text>
+        <View className="mr-2">
+          <AppIcon name="search-outline" size={16} tone="muted" />
+        </View>
         <TextInput
           value={searchQuery}
           onChangeText={setSearchQuery}
@@ -469,7 +487,7 @@ export default function AnnouncementsScreen({
             accessibilityRole="button"
             accessibilityLabel="Aramayı temizle"
           >
-            <Text className="text-slate-600 dark:text-slate-400 text-base">✕</Text>
+            <AppIcon name="close" size={16} tone="muted" />
           </TouchableOpacity>
         )}
       </View>
@@ -491,7 +509,7 @@ export default function AnnouncementsScreen({
             >
               {typeLabel}
             </Text>
-            <Text className="text-slate-600 dark:text-slate-400 text-xs">▾</Text>
+            <AppIcon name="chevron-down" size={14} tone="muted" />
           </View>
         </TouchableOpacity>
 
@@ -510,7 +528,7 @@ export default function AnnouncementsScreen({
             >
               {dateLabel}
             </Text>
-            <Text className="text-slate-600 dark:text-slate-400 text-xs">▾</Text>
+            <AppIcon name="chevron-down" size={14} tone="muted" />
           </View>
         </TouchableOpacity>
       </View>

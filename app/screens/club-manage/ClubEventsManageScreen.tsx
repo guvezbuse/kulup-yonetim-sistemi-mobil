@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { AppIcon } from "../../components/AppIcon";
 import AttendanceScreen from "../AttendanceScreen";
 import EditEventScreen from "../EditEventScreen";
 import CreateEventScreen from "../admin/CreateEventScreen";
@@ -376,7 +377,9 @@ export default function ClubEventsManageScreen({
             }
             ListEmptyComponent={
               <View className="items-center justify-center py-16">
-                <Text className="text-4xl mb-3">📝</Text>
+                <View className="mb-3">
+                  <AppIcon name="document-text-outline" size={40} tone="muted" />
+                </View>
                 <Text className="text-slate-900 dark:text-white font-bold text-base">
                   Henüz taslak yok
                 </Text>
@@ -419,21 +422,30 @@ export default function ClubEventsManageScreen({
                     </Text>
                   )}
 
-                  <Text className="text-slate-600 dark:text-slate-400 text-xs mt-2">
-                    📅 {formatEventDate(item.tarih)}
-                  </Text>
-                  <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
-                    📍 {item.konum || "Konum belirtilmedi"}
-                  </Text>
+                  <View className="flex-row items-center mt-2">
+                    <AppIcon name="calendar-outline" size={14} tone="muted" />
+                    <Text className="text-slate-600 dark:text-slate-400 text-xs ml-1.5">
+                      {formatEventDate(item.tarih)}
+                    </Text>
+                  </View>
+                  <View className="flex-row items-center mt-0.5">
+                    <AppIcon name="location-outline" size={14} tone="muted" />
+                    <Text className="text-slate-600 dark:text-slate-400 text-xs ml-1.5">
+                      {item.konum || "Konum belirtilmedi"}
+                    </Text>
+                  </View>
 
                   <View className="flex-row gap-2 mt-3">
                     <TouchableOpacity
                       onPress={() => setEditingEventId(item.id)}
                       className="flex-1 bg-slate-200 dark:bg-slate-700 border border-slate-300 dark:border-slate-600 py-2.5 rounded-lg items-center active:opacity-80"
                     >
-                      <Text className="text-slate-900 dark:text-slate-100 text-[11px] font-bold">
-                        ✏️ Düzenle
-                      </Text>
+                      <View className="flex-row items-center">
+                        <AppIcon name="create-outline" size={14} />
+                        <Text className="text-slate-900 dark:text-slate-100 text-[11px] font-bold ml-1.5">
+                          Düzenle
+                        </Text>
+                      </View>
                     </TouchableOpacity>
 
                     <TouchableOpacity
@@ -444,7 +456,10 @@ export default function ClubEventsManageScreen({
                       {isPublishing ? (
                         <ActivityIndicator size="small" color="#ffffff" />
                       ) : (
-                        <Text className="text-white text-[11px] font-bold">🚀 Yayınla</Text>
+                        <View className="flex-row items-center">
+                          <AppIcon name="rocket-outline" size={14} tone="inverse" />
+                          <Text className="text-white text-[11px] font-bold ml-1.5">Yayınla</Text>
+                        </View>
                       )}
                     </TouchableOpacity>
 
@@ -452,9 +467,7 @@ export default function ClubEventsManageScreen({
                       onPress={() => handleDelete(item)}
                       className="bg-rose-500/15 border border-rose-500/30 px-3.5 py-2.5 rounded-lg items-center active:opacity-80"
                     >
-                      <Text className="text-rose-600 dark:text-rose-400 text-[11px] font-bold">
-                        🗑️
-                      </Text>
+                      <AppIcon name="trash-outline" size={16} tone="danger" />
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -514,9 +527,11 @@ export default function ClubEventsManageScreen({
                   </Text>
                 )}
               </View>
-              <Text className="text-slate-600 dark:text-slate-400 text-[11px] font-bold">
-                {isExpanded ? "▲" : "▼"}
-              </Text>
+              <AppIcon
+                name={isExpanded ? "chevron-up-outline" : "chevron-down-outline"}
+                size={16}
+                tone="muted"
+              />
             </View>
 
             <Text className="text-slate-900 dark:text-white font-bold text-base" numberOfLines={2}>
@@ -533,21 +548,30 @@ export default function ClubEventsManageScreen({
             )}
 
             <View className="mt-2">
-              <Text className="text-slate-600 dark:text-slate-400 text-xs">
-                📅 {formatEventDate(item.tarih)}
-              </Text>
-              <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
-                📍 {item.konum || "Konum belirtilmedi"}
-              </Text>
+              <View className="flex-row items-center">
+                <AppIcon name="calendar-outline" size={14} tone="muted" />
+                <Text className="text-slate-600 dark:text-slate-400 text-xs ml-1.5">
+                  {formatEventDate(item.tarih)}
+                </Text>
+              </View>
+              <View className="flex-row items-center mt-0.5">
+                <AppIcon name="location-outline" size={14} tone="muted" />
+                <Text className="text-slate-600 dark:text-slate-400 text-xs ml-1.5">
+                  {item.konum || "Konum belirtilmedi"}
+                </Text>
+              </View>
               {!!item.bitis_tarihi && (
                 <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
                   Son yayın: {formatShortDateTime(item.bitis_tarihi)}
                 </Text>
               )}
-              <Text className="text-indigo-700 dark:text-indigo-300 text-xs mt-1">
-                👥 {participantCount} başvuru
-                {kontenjan !== null ? ` / ${kontenjan} kontenjan` : ""}
-              </Text>
+              <View className="flex-row items-center mt-1">
+                <AppIcon name="people-outline" size={14} />
+                <Text className="text-indigo-700 dark:text-indigo-300 text-xs ml-1.5">
+                  {participantCount} başvuru
+                  {kontenjan !== null ? ` / ${kontenjan} kontenjan` : ""}
+                </Text>
+              </View>
             </View>
 
             {isExpanded && (
@@ -652,9 +676,12 @@ export default function ClubEventsManageScreen({
                 onPress={() => setAttendanceTarget({ id: item.id, title: item.baslik })}
                 className="flex-1 bg-emerald-500/15 border border-emerald-500/30 py-2.5 rounded-lg items-center active:opacity-80"
               >
-                <Text className="text-emerald-600 dark:text-emerald-400 text-[11px] font-bold">
-                  📷 Yoklama Al
-                </Text>
+                <View className="flex-row items-center">
+                  <AppIcon name="camera-outline" size={14} tone="success" />
+                  <Text className="text-emerald-600 dark:text-emerald-400 text-[11px] font-bold ml-1.5">
+                    Yoklama Al
+                  </Text>
+                </View>
               </TouchableOpacity>
             )}
 
@@ -662,16 +689,19 @@ export default function ClubEventsManageScreen({
               onPress={() => setEditingEventId(item.id)}
               className="flex-1 bg-slate-200 dark:bg-slate-700 border border-slate-300 dark:border-slate-600 py-2.5 rounded-lg items-center active:opacity-80"
             >
-              <Text className="text-slate-900 dark:text-slate-100 text-[11px] font-bold">
-                ✏️ Düzenle
-              </Text>
+              <View className="flex-row items-center">
+                <AppIcon name="create-outline" size={14} />
+                <Text className="text-slate-900 dark:text-slate-100 text-[11px] font-bold ml-1.5">
+                  Düzenle
+                </Text>
+              </View>
             </TouchableOpacity>
 
             <TouchableOpacity
               onPress={() => handleDelete(item)}
               className="bg-rose-500/15 border border-rose-500/30 px-3.5 py-2.5 rounded-lg items-center active:opacity-80"
             >
-              <Text className="text-rose-600 dark:text-rose-400 text-[11px] font-bold">🗑️</Text>
+              <AppIcon name="trash-outline" size={16} tone="danger" />
             </TouchableOpacity>
           </View>
         )}
@@ -698,9 +728,12 @@ export default function ClubEventsManageScreen({
               activeOpacity={0.7}
               className="flex-1 bg-white/5 border border-slate-900/15 dark:border-white/15 py-3.5 rounded-xl items-center justify-center"
             >
-              <Text className="text-slate-800 dark:text-slate-200 font-bold text-xs">
-                📋 Taslaklar{drafts.length > 0 ? ` (${drafts.length})` : ""}
-              </Text>
+              <View className="flex-row items-center">
+                <AppIcon name="clipboard-outline" size={14} />
+                <Text className="text-slate-800 dark:text-slate-200 font-bold text-xs ml-1.5">
+                  Taslaklar{drafts.length > 0 ? ` (${drafts.length})` : ""}
+                </Text>
+              </View>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -708,23 +741,32 @@ export default function ClubEventsManageScreen({
               activeOpacity={0.7}
               className="flex-1 bg-indigo-600 py-3.5 rounded-xl items-center justify-center shadow-md"
             >
-              <Text className="text-white font-bold text-xs">+ Yeni Etkinlik</Text>
+              <View className="flex-row items-center">
+                <AppIcon name="add-circle-outline" size={16} tone="inverse" />
+                <Text className="text-white font-bold text-xs ml-1.5">Yeni Etkinlik</Text>
+              </View>
             </TouchableOpacity>
           </View>
         )}
 
-        <Text className="text-2xl font-bold text-slate-900 dark:text-white">
-          🗓️ Etkinlik Yönetimi
-        </Text>
+        <View className="flex-row items-center">
+          <AppIcon name="calendar-outline" size={22} />
+          <Text className="text-2xl font-bold text-slate-900 dark:text-white ml-2">
+            Etkinlik Yönetimi
+          </Text>
+        </View>
         <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
           Etkinlik oluşturun, başvuruları ve yoklamayı yönetin
         </Text>
 
         {isAdminView && (
           <View className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 mt-4">
-            <Text className="text-amber-600 dark:text-amber-400 text-[11px] font-bold">
-              🛡️ Salt Görüntüleme
-            </Text>
+            <View className="flex-row items-center">
+              <AppIcon name="shield-checkmark-outline" size={14} tone="warning" />
+              <Text className="text-amber-600 dark:text-amber-400 text-[11px] font-bold ml-1.5">
+                Salt Görüntüleme
+              </Text>
+            </View>
             <Text className="text-slate-600 dark:text-slate-400 text-[11px] mt-1 leading-4">
               Sistem yöneticisi olarak kulüp etkinliği oluşturamaz veya silemezsiniz. Mevcut
               etkinlikleri, başvuruları ve yoklama kayıtlarını inceleyebilirsiniz.
@@ -784,7 +826,9 @@ export default function ClubEventsManageScreen({
           }
           ListEmptyComponent={
             <View className="items-center justify-center py-16">
-              <Text className="text-4xl mb-3">📅</Text>
+              <View className="mb-3">
+                <AppIcon name="calendar-outline" size={40} tone="muted" />
+              </View>
               <Text className="text-slate-900 dark:text-white font-bold text-base">
                 {tab === "upcoming" ? "Yaklaşan etkinlik yok" : "Geçmiş etkinlik yok"}
               </Text>

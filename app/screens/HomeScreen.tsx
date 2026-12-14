@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useColorScheme } from "nativewind";
+import { AppIcon } from "../components/AppIcon";
 import {
   formatEventDate,
   formatShortDateTime,
@@ -145,14 +146,9 @@ export default function HomeScreen({
   const fullName = `${profile?.ad || ""} ${profile?.soyad || ""}`.trim();
   const displayName = fullName || user?.email?.split("@")[0] || "Kullanıcı";
 
-  // Rapor görselleri için isteğe bağlı sabit tarih (örn. EXPO_PUBLIC_DEMO_TODAY=2026-11-17).
-  // Tanımlı değilse cihazın gerçek tarihi kullanılır.
+  // Ana sayfa selamlamasındaki tarih cihazın gerçek tarihinden gelir.
   const todayLabel = useMemo(() => {
-    const demoDate = process.env.EXPO_PUBLIC_DEMO_TODAY;
-    const date = demoDate ? new Date(`${demoDate}T12:00:00`) : new Date();
-    const safeDate = isNaN(date.getTime()) ? new Date() : date;
-
-    return safeDate.toLocaleDateString("tr-TR", {
+    return new Date().toLocaleDateString("tr-TR", {
       weekday: "long",
       day: "numeric",
       month: "long",
@@ -210,7 +206,7 @@ export default function HomeScreen({
             accessibilityLabel="Bildirimler"
             className="relative bg-white dark:bg-slate-800 border border-slate-900/15 dark:border-white/15 w-11 h-11 rounded-2xl items-center justify-center"
           >
-            <Text className="text-lg">🔔</Text>
+            <AppIcon name="notifications-outline" size={20} />
             {unreadCount > 0 && (
               <View className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 items-center justify-center border border-white dark:border-slate-900">
                 <Text className="text-white text-[9px] font-bold">
@@ -228,7 +224,12 @@ export default function HomeScreen({
           {isAdmin ? "Sıradaki Admin Etkinlikleri" : "Sıradaki Etkinlikler"}
         </Text>
         <TouchableOpacity onPress={onOpenEvents} activeOpacity={0.7}>
-          <Text className="text-indigo-600 dark:text-indigo-400 text-[11px] font-bold">Tümü →</Text>
+          <View className="flex-row items-center">
+            <Text className="text-indigo-600 dark:text-indigo-400 text-[11px] font-bold mr-1">
+              Tümü
+            </Text>
+            <AppIcon name="chevron-forward" size={16} tone="muted" />
+          </View>
         </TouchableOpacity>
       </View>
 
@@ -253,7 +254,7 @@ export default function HomeScreen({
                 />
               ) : (
                 <View className="w-full h-20 bg-indigo-500/15 items-center justify-center">
-                  <Text className="text-2xl">🎉</Text>
+                  <AppIcon name="sparkles-outline" size={24} tone="muted" />
                 </View>
               )}
 
@@ -270,16 +271,22 @@ export default function HomeScreen({
                 >
                   {event.baslik}
                 </Text>
-                <Text className="text-slate-600 dark:text-slate-400 text-[10px] mt-1.5">
-                  📅 {formatEventDate(event.tarih)}
-                </Text>
-                {!!event.konum && (
-                  <Text
-                    className="text-slate-600 dark:text-slate-500 text-[10px] mt-0.5"
-                    numberOfLines={1}
-                  >
-                    📍 {event.konum}
+                <View className="flex-row items-center mt-1.5">
+                  <AppIcon name="calendar-outline" size={12} tone="muted" />
+                  <Text className="text-slate-600 dark:text-slate-400 text-[10px] ml-1">
+                    {formatEventDate(event.tarih)}
                   </Text>
+                </View>
+                {!!event.konum && (
+                  <View className="flex-row items-center mt-0.5">
+                    <AppIcon name="location-outline" size={12} tone="muted" />
+                    <Text
+                      className="text-slate-600 dark:text-slate-500 text-[10px] ml-1 flex-1"
+                      numberOfLines={1}
+                    >
+                      {event.konum}
+                    </Text>
+                  </View>
                 )}
               </View>
             </TouchableOpacity>
@@ -301,15 +308,17 @@ export default function HomeScreen({
           className="flex-row items-center bg-amber-500/10 border border-amber-500/40 rounded-2xl p-4 mb-5"
         >
           <View className="w-11 h-11 rounded-xl bg-amber-500/15 items-center justify-center mr-3">
-            <Text className="text-xl">👥</Text>
+            <AppIcon name="people-outline" size={22} tone="warning" />
           </View>
           <View className="flex-1">
-            <Text className="text-amber-300 font-bold text-sm">Kullanıcı Yönetimi</Text>
+            <Text className="text-slate-900 dark:text-white font-bold text-sm">
+              Kullanıcı Yönetimi
+            </Text>
             <Text className="text-slate-600 dark:text-slate-400 text-[11px] mt-0.5">
               Kullanıcıları listeleyin ve rollerini yönetin
             </Text>
           </View>
-          <Text className="text-amber-300 text-lg font-bold">→</Text>
+          <AppIcon name="chevron-forward" size={18} tone="muted" />
         </TouchableOpacity>
       ) : (
         <>
@@ -319,9 +328,12 @@ export default function HomeScreen({
               Kulüplerim
             </Text>
             <TouchableOpacity onPress={onOpenClubs} activeOpacity={0.7}>
-              <Text className="text-indigo-600 dark:text-indigo-400 text-[11px] font-bold">
-                Tümü →
-              </Text>
+              <View className="flex-row items-center">
+                <Text className="text-indigo-600 dark:text-indigo-400 text-[11px] font-bold mr-1">
+                  Tümü
+                </Text>
+                <AppIcon name="chevron-forward" size={16} tone="muted" />
+              </View>
             </TouchableOpacity>
           </View>
 
@@ -346,7 +358,7 @@ export default function HomeScreen({
                     />
                   ) : (
                     <View className="w-full h-16 bg-slate-200/60 dark:bg-slate-700/60 items-center justify-center">
-                      <Text className="text-2xl">🏛️</Text>
+                      <AppIcon name="business-outline" size={24} tone="muted" />
                     </View>
                   )}
 
@@ -393,9 +405,12 @@ export default function HomeScreen({
           {isAdmin ? "Admin Duyuruları" : "Son Duyurular"}
         </Text>
         <TouchableOpacity onPress={onOpenAnnouncements} activeOpacity={0.7}>
-          <Text className="text-indigo-600 dark:text-indigo-400 text-[11px] font-bold">
-            Tümünü Gör →
-          </Text>
+          <View className="flex-row items-center">
+            <Text className="text-indigo-600 dark:text-indigo-400 text-[11px] font-bold mr-1">
+              Tümünü Gör
+            </Text>
+            <AppIcon name="chevron-forward" size={16} tone="muted" />
+          </View>
         </TouchableOpacity>
       </View>
 

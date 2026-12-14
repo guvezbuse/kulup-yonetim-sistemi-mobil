@@ -17,6 +17,7 @@ import {
 import { useAuthStore } from "../store/authStore";
 import { formatShortDateTime, toDate } from "../lib/eventDate";
 import { getErrorCode } from "../lib/errors";
+import { AppIcon, AppIconName } from "../components/AppIcon";
 
 interface NotificationsScreenProps {
   onBack?: () => void;
@@ -27,46 +28,46 @@ type FilterKey = "all" | "unread";
 
 const TYPE_META: Record<
   NotificationType,
-  { icon: string; label: string; accent: string; bg: string }
+  { icon: AppIconName; label: string; accent: string; bg: string }
 > = {
   [NOTIFICATION_TYPE.SYSTEM]: {
-    icon: "🔔",
+    icon: "notifications-outline",
     label: "Sistem",
     accent: "text-slate-700 dark:text-slate-300",
     bg: "bg-slate-200/60 dark:bg-slate-700/60",
   },
   [NOTIFICATION_TYPE.ANNOUNCEMENT]: {
-    icon: "📢",
+    icon: "megaphone-outline",
     label: "Duyuru",
     accent: "text-emerald-700 dark:text-emerald-300",
     bg: "bg-emerald-500/15",
   },
   [NOTIFICATION_TYPE.EVENT]: {
-    icon: "🗓️",
+    icon: "calendar-outline",
     label: "Etkinlik",
     accent: "text-indigo-700 dark:text-indigo-300",
     bg: "bg-indigo-500/15",
   },
   [NOTIFICATION_TYPE.APPLICATION]: {
-    icon: "📥",
+    icon: "clipboard-outline",
     label: "Başvuru",
     accent: "text-amber-300",
     bg: "bg-amber-500/15",
   },
   [NOTIFICATION_TYPE.DECISION]: {
-    icon: "✅",
+    icon: "checkmark-circle-outline",
     label: "Karar",
     accent: "text-indigo-700 dark:text-indigo-300",
     bg: "bg-indigo-500/15",
   },
   [NOTIFICATION_TYPE.INVITATION]: {
-    icon: "✉️",
+    icon: "mail-outline",
     label: "Davet",
     accent: "text-indigo-700 dark:text-indigo-300",
     bg: "bg-indigo-500/15",
   },
   [NOTIFICATION_TYPE.ATTENDANCE]: {
-    icon: "📍",
+    icon: "location-outline",
     label: "Yoklama",
     accent: "text-rose-700 dark:text-rose-300",
     bg: "bg-rose-500/15",
@@ -116,7 +117,7 @@ function NotificationCard({ item, onPress }: { item: NotificationItem; onPress: 
       }`}
     >
       <View className={`w-10 h-10 rounded-xl items-center justify-center mr-3 ${meta.bg}`}>
-        <Text className="text-lg">{meta.icon}</Text>
+        <AppIcon name={meta.icon} size={20} />
       </View>
 
       <View className="flex-1">
@@ -345,13 +346,16 @@ export default function NotificationsScreen({ onBack, onOpenTarget }: Notificati
             : "bg-emerald-500/10 border-emerald-500/30"
         }`}
       >
-        <Text
-          className={`text-[11px] font-bold ${
-            unreadCount === 0 ? "text-slate-600" : "text-emerald-700 dark:text-emerald-300"
-          }`}
-        >
-          ✓ Hepsini Okundu İşaretle
-        </Text>
+        <View className="flex-row items-center justify-center">
+          <AppIcon name="checkmark-circle-outline" size={14} tone="success" />
+          <Text
+            className={`ml-1.5 text-[11px] font-bold ${
+              unreadCount === 0 ? "text-slate-600" : "text-emerald-700 dark:text-emerald-300"
+            }`}
+          >
+            Hepsini Okundu İşaretle
+          </Text>
+        </View>
       </TouchableOpacity>
 
       {loading ? (
@@ -401,7 +405,13 @@ export default function NotificationsScreen({ onBack, onOpenTarget }: Notificati
           )}
           ListEmptyComponent={
             <View className="items-center justify-center py-16 px-8">
-              <Text className="text-4xl mb-3">{activeFilter === "unread" ? "✅" : "🔔"}</Text>
+              <View className="mb-3">
+                {activeFilter === "unread" ? (
+                  <AppIcon name="checkmark-circle-outline" size={40} tone="success" />
+                ) : (
+                  <AppIcon name="notifications-outline" size={40} tone="muted" />
+                )}
+              </View>
               <Text className="text-slate-700 dark:text-slate-300 text-sm font-semibold">
                 {activeFilter === "unread" ? "Okunmamış bildirim yok" : "Henüz bildiriminiz yok"}
               </Text>

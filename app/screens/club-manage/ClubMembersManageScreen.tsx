@@ -5,13 +5,14 @@ import {
   TouchableOpacity,
   Alert,
   ActivityIndicator,
-  ScrollView,
   Modal,
   Linking,
 } from "react-native";
 import { Card } from "../../components/Card";
+import { AppIcon } from "../../components/AppIcon";
 import { Input } from "../../components/Input";
 import { Button } from "../../components/Button";
+import KeyboardAwareScrollView from "../../components/KeyboardAwareScrollView";
 import {
   membershipService,
   JoinRequestItem,
@@ -73,9 +74,9 @@ export default function ClubMembersManageScreen({
     const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
 
     if (diffHours <= 0) {
-      return { text: "Süresi Doldu ⚠️", isExpired: true };
+      return { text: "Süresi Doldu", isExpired: true };
     }
-    return { text: `⏳ ${diffHours} saat kaldı`, isExpired: false };
+    return { text: `${diffHours} saat kaldı`, isExpired: false };
   };
 
   const loadData = async () => {
@@ -321,7 +322,7 @@ export default function ClubMembersManageScreen({
               onPress={closeMemberModal}
               className="bg-slate-200/60 dark:bg-slate-700/60 p-2 rounded-full w-8 h-8 items-center justify-center"
             >
-              <Text className="text-slate-700 dark:text-slate-300 font-bold text-sm">✕</Text>
+              <AppIcon name="close" size={18} tone="muted" />
             </TouchableOpacity>
           </View>
 
@@ -380,19 +381,27 @@ export default function ClubMembersManageScreen({
   }
 
   return (
-    <ScrollView
+    <KeyboardAwareScrollView
       className="flex-1 bg-slate-50 dark:bg-slate-900 px-4 pt-4"
       showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      bottomOffset={24}
     >
-      <Text className="text-2xl font-bold text-slate-900 dark:text-white mb-4">
-        👥 Üye ve Davet Yönetimi
-      </Text>
+      <View className="flex-row items-center mb-4">
+        <AppIcon name="people-outline" size={22} />
+        <Text className="text-2xl font-bold text-slate-900 dark:text-white ml-2">
+          Üye ve Davet Yönetimi
+        </Text>
+      </View>
 
       {isAdminView && (
         <View className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 mb-4">
-          <Text className="text-amber-600 dark:text-amber-400 text-[11px] font-bold">
-            🛡️ Sistem Yöneticisi Görünümü
-          </Text>
+          <View className="flex-row items-center">
+            <AppIcon name="shield-checkmark-outline" size={14} tone="warning" />
+            <Text className="text-amber-600 dark:text-amber-400 text-[11px] font-bold ml-1.5">
+              Sistem Yöneticisi Görünümü
+            </Text>
+          </View>
           <Text className="text-slate-600 dark:text-slate-400 text-[11px] mt-1 leading-4">
             Başvuruları ve üyeleri görüntüleyebilir, üye durumunu ve rolünü yönetebilirsiniz.
             Başvuru onaylama/reddetme ve yeni üye daveti kulüp yöneticisine aittir.
@@ -461,9 +470,11 @@ export default function ClubMembersManageScreen({
 
       {/* 2. KULÜP ÜYELERİ — AYRI SAYFADA AÇILIR */}
       <TouchableOpacity onPress={() => setShowMembersPage(true)} activeOpacity={0.8}>
-        <Card className="mb-6 border border-indigo-500/40 flex-row items-center justify-between p-4">
+        <Card className="mb-6 border border-slate-300 dark:border-slate-700 flex-row items-center justify-between p-4">
           <View className="flex-row items-center flex-1 mr-2">
-            <Text className="text-2xl mr-3">👥</Text>
+            <View className="w-10 h-10 rounded-xl bg-slate-500/10 items-center justify-center mr-3">
+              <AppIcon name="people-outline" size={22} />
+            </View>
             <View className="flex-1">
               <Text className="text-slate-900 dark:text-white font-bold text-sm">
                 Kulüp Üyeleri
@@ -473,7 +484,7 @@ export default function ClubMembersManageScreen({
               </Text>
             </View>
           </View>
-          <Text className="text-slate-600 dark:text-slate-400 text-lg font-bold">→</Text>
+          <AppIcon name="chevron-forward" size={18} tone="muted" />
         </Card>
       </TouchableOpacity>
 
@@ -505,18 +516,27 @@ export default function ClubMembersManageScreen({
                   <Text className="text-slate-900 dark:text-white font-bold text-xs">
                     {inv.email}
                   </Text>
-                  <Text className="text-slate-600 dark:text-slate-400 text-[10px] mt-0.5">
-                    Rol: {isInvYonetici ? "YÖNETİCİ" : "ÜYE"} •{" "}
+                  <View className="flex-row items-center mt-0.5">
+                    <Text className="text-slate-600 dark:text-slate-400 text-[10px]">
+                      Rol: {isInvYonetici ? "YÖNETİCİ" : "ÜYE"} •
+                    </Text>
+                    <View className="ml-1">
+                      <AppIcon
+                        name={isExpired ? "warning-outline" : "time-outline"}
+                        size={12}
+                        tone={isExpired ? "danger" : "warning"}
+                      />
+                    </View>
                     <Text
-                      className={
+                      className={`text-[10px] ml-1 ${
                         isExpired
                           ? "text-rose-600 dark:text-rose-400 font-bold"
                           : "text-amber-600 dark:text-amber-400 font-semibold"
-                      }
+                      }`}
                     >
                       {statusText}
                     </Text>
-                  </Text>
+                  </View>
                 </View>
                 {!isAdminView && (
                   <View className="flex-row items-center gap-1.5">
@@ -593,9 +613,12 @@ export default function ClubMembersManageScreen({
 
           {createdInviteLink && (
             <View className="mt-4 p-3 bg-amber-500/10 dark:bg-amber-950/40 border border-amber-500/50 rounded-xl">
-              <Text className="text-amber-600 dark:text-amber-400 font-bold text-xs mb-2">
-                🔗 Oluşturulan Davet Linki (72 Saat Geçerli):
-              </Text>
+              <View className="flex-row items-center mb-2">
+                <AppIcon name="link-outline" size={14} tone="warning" />
+                <Text className="text-amber-600 dark:text-amber-400 font-bold text-xs ml-1.5">
+                  Oluşturulan Davet Linki (72 Saat Geçerli):
+                </Text>
+              </View>
               <View className="bg-slate-100/90 dark:bg-slate-900/90 p-2.5 rounded-lg border border-slate-300 dark:border-slate-700 mb-2.5">
                 <Text
                   numberOfLines={2}
@@ -612,13 +635,15 @@ export default function ClubMembersManageScreen({
                   }}
                   className="bg-amber-600/80 py-2.5 rounded-lg items-center flex-row justify-center gap-1.5"
                 >
-                  <Text className="text-white text-xs font-bold">📋 Bağlantıyı Panoya Kopyala</Text>
+                  <AppIcon name="clipboard-outline" size={14} tone="inverse" />
+                  <Text className="text-white text-xs font-bold">Bağlantıyı Panoya Kopyala</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={handleSendEmailInvite}
                   className="bg-indigo-600 py-2.5 rounded-lg items-center flex-row justify-center gap-1.5"
                 >
-                  <Text className="text-white text-xs font-bold">✉️ E-Posta ile Gönder</Text>
+                  <AppIcon name="mail-outline" size={14} tone="inverse" />
+                  <Text className="text-white text-xs font-bold">E-Posta ile Gönder</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -628,6 +653,6 @@ export default function ClubMembersManageScreen({
 
       {/* 5. ÜYE YÖNETİM MODALI (ROL DEĞİŞTİRME, PASİFE ALMA, SİLME) */}
       {renderMemberModal()}
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }

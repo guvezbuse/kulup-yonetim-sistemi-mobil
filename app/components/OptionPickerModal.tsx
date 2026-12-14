@@ -1,5 +1,6 @@
 import React from "react";
 import { Modal, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { AppIcon } from "./AppIcon";
 
 export interface PickerOption {
   value: string;
@@ -39,7 +40,7 @@ export default function OptionPickerModal({
               accessibilityLabel="Kapat"
               className="w-8 h-8 rounded-full bg-white dark:bg-slate-800 items-center justify-center"
             >
-              <Text className="text-slate-700 dark:text-slate-300 text-sm font-bold">✕</Text>
+              <AppIcon name="close" size={16} tone="muted" />
             </TouchableOpacity>
           </View>
 
@@ -71,11 +72,7 @@ export default function OptionPickerModal({
                   >
                     {option.label}
                   </Text>
-                  {active && (
-                    <Text className="text-indigo-700 dark:text-indigo-300 text-base font-bold">
-                      ✓
-                    </Text>
-                  )}
+                  {active && <AppIcon name="checkmark-circle-outline" size={18} tone="accent" />}
                 </TouchableOpacity>
               );
             })}

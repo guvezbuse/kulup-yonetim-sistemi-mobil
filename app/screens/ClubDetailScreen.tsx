@@ -6,16 +6,24 @@ import {
   Alert,
   ActivityIndicator,
   TextInput,
-  ScrollView,
   Image,
 } from "react-native";
 import { Card } from "../components/Card";
 import { Button } from "../components/Button";
+import { AppIcon } from "../components/AppIcon";
+import KeyboardAwareScrollView from "../components/KeyboardAwareScrollView";
 import { membershipService } from "../services/membershipService";
 import { notificationService } from "../services/notificationService";
 import { useAuthStore } from "../store/authStore";
 import { getErrorMessage } from "../lib/errors";
-import { CLUB_ROLE, Club, MEMBERSHIP_STATUS, MembershipStatus, isClubManagerRole } from "../types";
+import {
+  CLUB_ROLE,
+  CLUB_STATUS,
+  Club,
+  MEMBERSHIP_STATUS,
+  MembershipStatus,
+  isClubManagerRole,
+} from "../types";
 
 interface ClubDetailScreenProps {
   club: Club;
@@ -117,11 +125,31 @@ export default function ClubDetailScreen({ club, onBack, onManage }: ClubDetailS
     club.detayliAciklama ||
     `${club.ad}, öğrencilerin sosyal, kültürel ve akademik yönden gelişimlerini desteklemek, kampüs içinde nitelikli etkinlikler düzenlemek ve üyeler arasında güçlü bir iletişim ağı kurmak amacıyla faaliyet göstermektedir.`;
 
+  // Pasif kulüpler yalnızca sistem yöneticisine görünür; diğer kullanıcılara
+  // detay içeriği gösterilmez (bildirimden gelen yönlendirmeler dahil).
+  if (club.durum === CLUB_STATUS.PASSIVE && !isSystemAdmin) {
+    return (
+      <View className="flex-1 bg-slate-50 dark:bg-slate-900 px-4 pt-6">
+        <Card className="mt-10 items-center">
+          <Text className="text-slate-900 dark:text-white font-bold text-base text-center">
+            Bu kulüp pasif durumda
+          </Text>
+          <Text className="text-slate-600 dark:text-slate-400 text-xs text-center mt-2 leading-5">
+            Pasif kulüpler yalnızca sistem yöneticisi tarafından görüntülenebilir.
+          </Text>
+          <Button title="Geri Dön" variant="secondary" onPress={onBack} className="mt-4 w-full" />
+        </Card>
+      </View>
+    );
+  }
+
   return (
     <View className="flex-1 bg-slate-50 dark:bg-slate-900 px-4 pt-4">
-      <ScrollView
+      <KeyboardAwareScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 24 }}
+        keyboardShouldPersistTaps="handled"
+        bottomOffset={24}
       >
         {/* KULÜP KAPAK GÖRSELİ / BANNER */}
         <View className="w-full h-44 rounded-2xl overflow-hidden mb-4 border border-slate-900/10 dark:border-white/10 bg-white dark:bg-slate-800">
@@ -155,7 +183,8 @@ export default function ClubDetailScreen({ club, onBack, onManage }: ClubDetailS
                     className="bg-indigo-600 px-3 py-2 rounded-lg flex-row items-center"
                     activeOpacity={0.7}
                   >
-                    <Text className="text-white font-bold text-xs">⚙ Yönet</Text>
+                    <AppIcon name="settings-outline" size={14} tone="inverse" />
+                    <Text className="text-white font-bold text-xs ml-1">Yönet</Text>
                   </TouchableOpacity>
                 </View>
               </Card>
@@ -211,9 +240,12 @@ export default function ClubDetailScreen({ club, onBack, onManage }: ClubDetailS
             {/* 4. BAŞVURU VEYA ÜYELİK DURUM KARTLARI */}
             {isSystemAdmin ? (
               <Card className="mb-4 border border-amber-500/30 bg-amber-950/20">
-                <Text className="text-amber-600 dark:text-amber-400 font-bold text-sm">
-                  🛡️ Sistem Yöneticisi Hesabı
-                </Text>
+                <View className="flex-row items-center">
+                  <AppIcon name="shield-checkmark-outline" size={14} tone="warning" />
+                  <Text className="text-amber-600 dark:text-amber-400 font-bold text-sm ml-1.5">
+                    Sistem Yöneticisi Hesabı
+                  </Text>
+                </View>
                 <Text className="text-slate-700 dark:text-slate-300 text-xs mt-1 leading-5">
                   Sistem yöneticileri genel denetim yetkisine sahip olduklarından kulüplere üye
                   olamazlar. Kulüp ayarlarını ve yetkilerini kulüpler listesindeki{" "}
@@ -223,9 +255,12 @@ export default function ClubDetailScreen({ club, onBack, onManage }: ClubDetailS
               </Card>
             ) : membershipStatus === MEMBERSHIP_STATUS.ACTIVE ? (
               <Card className="mb-4 border border-emerald-500/30 bg-emerald-950/20">
-                <Text className="text-emerald-600 dark:text-emerald-400 font-bold text-sm">
-                  ✓ Aktif Kulüp Üyesisiniz
-                </Text>
+                <View className="flex-row items-center">
+                  <AppIcon name="checkmark-circle-outline" size={14} tone="success" />
+                  <Text className="text-emerald-600 dark:text-emerald-400 font-bold text-sm ml-1.5">
+                    Aktif Kulüp Üyesisiniz
+                  </Text>
+                </View>
                 <Text className="text-slate-700 dark:text-slate-300 text-xs mt-1">
                   Bu kulübün özel duyurularını, etkinliklerini takip edebilir ve organizasyonlarda
                   rol alabilirsiniz.
@@ -233,9 +268,12 @@ export default function ClubDetailScreen({ club, onBack, onManage }: ClubDetailS
               </Card>
             ) : membershipStatus === MEMBERSHIP_STATUS.PENDING ? (
               <Card className="mb-4 border border-amber-500/30 bg-amber-950/20">
-                <Text className="text-amber-600 dark:text-amber-400 font-bold text-sm">
-                  ⏳ Başvurunuz İnceleniyor
-                </Text>
+                <View className="flex-row items-center">
+                  <AppIcon name="time-outline" size={14} tone="warning" />
+                  <Text className="text-amber-600 dark:text-amber-400 font-bold text-sm ml-1.5">
+                    Başvurunuz İnceleniyor
+                  </Text>
+                </View>
                 <Text className="text-slate-700 dark:text-slate-300 text-xs mt-1">
                   Kulübe katılma talebiniz ve ilettiğiniz mesaj kulüp yöneticisi tarafından
                   incelenmektedir.
@@ -269,7 +307,7 @@ export default function ClubDetailScreen({ club, onBack, onManage }: ClubDetailS
             )}
           </>
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </View>
   );
 }

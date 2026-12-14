@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from "react";
-import { View, Text, TouchableOpacity, Alert, Image, TextInput, ScrollView } from "react-native";
+import { View, Text, TouchableOpacity, Alert, Image, TextInput } from "react-native";
 import { Card } from "../../components/Card";
+import { AppIcon } from "../../components/AppIcon";
 import { Input } from "../../components/Input";
 import { Button } from "../../components/Button";
+import KeyboardAwareScrollView from "../../components/KeyboardAwareScrollView";
 import { clubService } from "../../services/clubService";
 import { getErrorMessage } from "../../lib/errors";
 
@@ -83,14 +85,19 @@ export default function EditClubInfoScreen({ clubId, clubName, onBack, onDataUpd
   };
 
   return (
-    <ScrollView
+    <KeyboardAwareScrollView
       className="flex-1 bg-slate-50 dark:bg-slate-900 px-4 pt-4"
       showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      bottomOffset={24}
     >
       <View className="flex-row items-center justify-between mb-4">
-        <Text className="text-2xl font-bold text-slate-900 dark:text-white flex-1 mr-3">
-          ⚙️ Kulüp Bilgilerini Düzenle
-        </Text>
+        <View className="flex-row items-center flex-1 mr-3">
+          <AppIcon name="create-outline" size={22} />
+          <Text className="text-2xl font-bold text-slate-900 dark:text-white ml-2">
+            Kulüp Bilgilerini Düzenle
+          </Text>
+        </View>
         <TouchableOpacity
           onPress={onBack}
           activeOpacity={0.7}
@@ -98,7 +105,7 @@ export default function EditClubInfoScreen({ clubId, clubName, onBack, onDataUpd
           accessibilityLabel="Vazgeç"
           className="w-9 h-9 rounded-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 items-center justify-center"
         >
-          <Text className="text-slate-700 dark:text-slate-300 text-base font-bold">✕</Text>
+          <AppIcon name="close" size={18} tone="muted" />
         </TouchableOpacity>
       </View>
 
@@ -151,9 +158,12 @@ export default function EditClubInfoScreen({ clubId, clubName, onBack, onDataUpd
               onPress={handleDeletePhoto}
               className="bg-rose-500/10 dark:bg-rose-950/60 border border-rose-600/60 py-2 rounded-xl items-center mt-2"
             >
-              <Text className="text-rose-600 dark:text-rose-400 text-xs font-bold">
-                🗑 Fotoğrafı Kaldır / Sil
-              </Text>
+              <View className="flex-row items-center">
+                <AppIcon name="trash-outline" size={14} tone="danger" />
+                <Text className="text-rose-600 dark:text-rose-400 text-xs font-bold ml-1.5">
+                  Fotoğrafı Kaldır / Sil
+                </Text>
+              </View>
             </TouchableOpacity>
           </View>
         ) : null}
@@ -166,6 +176,6 @@ export default function EditClubInfoScreen({ clubId, clubName, onBack, onDataUpd
         />
       </Card>
       <View className="h-10" />
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }

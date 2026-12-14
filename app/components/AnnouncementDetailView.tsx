@@ -1,6 +1,7 @@
 import React from "react";
 import { Alert, Image, Linking, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import LinkifiedText from "./LinkifiedText";
+import { AppIcon, AppIconName } from "./AppIcon";
 import { AnnouncementItem, isAnnouncementExpired } from "../services/announcementService";
 import { ANNOUNCEMENT_SCOPE, TARGET_AUDIENCE, TargetAudience } from "../types";
 
@@ -35,10 +36,11 @@ const formatDateTime = (value?: string | null): string => {
   });
 };
 
-const systemScopeLabel = (target: TargetAudience): string => {
-  if (target === TARGET_AUDIENCE.ALL_MANAGERS) return "🛡️ Tüm Yöneticiler";
-  if (target === TARGET_AUDIENCE.ALL_ADMINS) return "🔑 Adminler";
-  return "📢 Tüm Üyeler";
+const systemScopeMeta = (target: TargetAudience): { icon: AppIconName; label: string } => {
+  if (target === TARGET_AUDIENCE.ALL_MANAGERS)
+    return { icon: "shield-checkmark-outline", label: "Yöneticiler" };
+  if (target === TARGET_AUDIENCE.ALL_ADMINS) return { icon: "key-outline", label: "Adminler" };
+  return { icon: "megaphone-outline", label: "Üyeler" };
 };
 
 export default function AnnouncementDetailView({
@@ -74,7 +76,7 @@ export default function AnnouncementDetailView({
           accessibilityLabel="Geri dön"
           className="w-9 h-9 rounded-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 items-center justify-center"
         >
-          <Text className="text-slate-700 dark:text-slate-300 text-base font-bold">←</Text>
+          <AppIcon name="chevron-back" size={20} tone="default" />
         </TouchableOpacity>
 
         <Text className="flex-1 text-center text-slate-900 dark:text-white font-bold text-base">
@@ -107,9 +109,14 @@ export default function AnnouncementDetailView({
                 </Text>
               </View>
             ) : (
-              <View className="bg-indigo-500/20 px-2 py-0.5 rounded border border-indigo-500/30">
+              <View className="bg-indigo-500/20 px-2 py-0.5 rounded border border-indigo-500/30 flex-row items-center gap-1">
+                <AppIcon
+                  name={systemScopeMeta(announcement.hedef_kitle).icon}
+                  size={11}
+                  tone="muted"
+                />
                 <Text className="text-indigo-700 dark:text-indigo-300 text-[10px] font-bold">
-                  {systemScopeLabel(announcement.hedef_kitle)}
+                  {systemScopeMeta(announcement.hedef_kitle).label}
                 </Text>
               </View>
             )}
@@ -148,24 +155,32 @@ export default function AnnouncementDetailView({
               activeOpacity={0.8}
               className="flex-row items-center bg-slate-200/40 dark:bg-slate-700/40 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2.5 mt-3"
             >
-              <Text className="text-base mr-2">📄</Text>
+              <View className="mr-2">
+                <AppIcon name="document-outline" size={16} tone="muted" />
+              </View>
               <Text
                 className="text-slate-800 dark:text-slate-200 text-[11px] flex-1 mr-2"
                 numberOfLines={1}
               >
                 {announcement.dosya_ad || "Duyuru dosyası (PDF)"}
               </Text>
-              <Text className="text-indigo-700 dark:text-indigo-300 text-[11px] font-bold">
-                Aç / İndir →
-              </Text>
+              <View className="flex-row items-center">
+                <Text className="text-indigo-700 dark:text-indigo-300 text-[11px] font-bold">
+                  Aç / İndir
+                </Text>
+                <AppIcon name="chevron-forward" size={16} tone="muted" />
+              </View>
             </TouchableOpacity>
           )}
 
           {isClubAnnouncement && showViewCount && (
             <View className="flex-row items-center justify-between gap-2 mt-3 pt-3 border-t border-slate-300/60 dark:border-slate-700/60">
-              <Text className="text-slate-600 dark:text-slate-400 text-[11px]">
-                👁️ {viewerCount > 0 ? `${viewerCount} kişi görüntüledi` : "Henüz görüntülenmedi"}
-              </Text>
+              <View className="flex-row items-center flex-1">
+                <AppIcon name="eye-outline" size={14} tone="muted" />
+                <Text className="text-slate-600 dark:text-slate-400 text-[11px] ml-1">
+                  {viewerCount > 0 ? `${viewerCount} kişi görüntüledi` : "Henüz görüntülenmedi"}
+                </Text>
+              </View>
               {!!announcement.tarih && (
                 <Text className="text-slate-600 dark:text-slate-500 text-[10px]">
                   Yayınlandı: {formatDateTime(announcement.tarih)}

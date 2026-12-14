@@ -3,14 +3,16 @@ import {
   ActivityIndicator,
   Alert,
   Modal,
-  ScrollView,
+  KeyboardAvoidingView,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
 import { Card } from "../../components/Card";
+import { AppIcon } from "../../components/AppIcon";
 import { Button } from "../../components/Button";
+import KeyboardAwareScrollView from "../../components/KeyboardAwareScrollView";
 import {
   disciplineService,
   AbsenceDetail,
@@ -421,14 +423,19 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
   const rows = summary?.rows || [];
 
   return (
-    <ScrollView
+    <KeyboardAwareScrollView
       className="flex-1 bg-slate-50 dark:bg-slate-900 px-4 pt-4"
       showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      bottomOffset={24}
     >
       <View className="flex-row items-center justify-between mb-1">
-        <Text className="text-2xl font-bold text-slate-900 dark:text-white flex-1">
-          📊 Devamsızlık Takibi
-        </Text>
+        <View className="flex-row items-center flex-1">
+          <AppIcon name="stats-chart-outline" size={22} />
+          <Text className="text-2xl font-bold text-slate-900 dark:text-white ml-2">
+            Devamsızlık Takibi
+          </Text>
+        </View>
         <TouchableOpacity onPress={() => void handleRefresh()} disabled={refreshing}>
           <Text className="text-indigo-600 dark:text-indigo-400 text-xs font-bold">
             {refreshing ? "Yenileniyor…" : "Yenile"}
@@ -441,9 +448,12 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
 
       {summary?.manuelOkunamadi && (
         <View className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 mb-4">
-          <Text className="text-amber-600 dark:text-amber-400 text-[11px] font-bold">
-            ⚠️ Elle girilen kayıtlar okunamadı
-          </Text>
+          <View className="flex-row items-center">
+            <AppIcon name="warning-outline" size={14} tone="warning" />
+            <Text className="text-amber-600 dark:text-amber-400 text-[11px] font-bold ml-1.5">
+              Elle girilen kayıtlar okunamadı
+            </Text>
+          </View>
           <Text className="text-slate-600 dark:text-slate-400 text-[11px] mt-1 leading-4">
             `devamsizlik` koleksiyonunun kuralları yayınlanmamış olabilir. Türetilmiş devamsızlıklar
             gösteriliyor; mazeret ve elle girilen kayıtlar listeye dahil değil.
@@ -588,7 +598,7 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
 
       {/* ÜYE DETAY MODALI */}
       <Modal visible={!!selectedRow} transparent animationType="slide" onRequestClose={closeMember}>
-        <View className="flex-1 bg-black/70 justify-end">
+        <KeyboardAvoidingView behavior="padding" className="flex-1 bg-black/70 justify-end">
           <View className="bg-slate-50 dark:bg-slate-900 rounded-t-3xl border-t border-slate-300 dark:border-slate-700 max-h-[85%]">
             <View className="flex-row items-center justify-between px-4 pt-4 pb-2">
               <View className="flex-1 mr-2">
@@ -607,16 +617,24 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
                 hitSlop={8}
                 className="bg-white dark:bg-slate-800 p-2 rounded-full w-8 h-8 items-center justify-center"
               >
-                <Text className="text-slate-700 dark:text-slate-300 font-bold text-sm">✕</Text>
+                <AppIcon name="close" size={18} tone="muted" />
               </TouchableOpacity>
             </View>
 
-            <ScrollView className="px-4" showsVerticalScrollIndicator={false}>
+            <KeyboardAwareScrollView
+              className="px-4"
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              bottomOffset={24}
+            >
               {selectedSanctionState.active && (
                 <View className="bg-amber-500/10 border border-amber-500/40 rounded-xl p-3 mb-4">
-                  <Text className="text-amber-600 dark:text-amber-400 text-[11px] font-bold">
-                    🚫 {selectedSanctionState.detay}
-                  </Text>
+                  <View className="flex-row items-center">
+                    <AppIcon name="ban-outline" size={14} tone="danger" />
+                    <Text className="text-amber-600 dark:text-amber-400 text-[11px] font-bold ml-1.5">
+                      {selectedSanctionState.detay}
+                    </Text>
+                  </View>
                   {sanctions[selectedRow?.user_id ?? ""]?.sebep ? (
                     <Text className="text-slate-600 dark:text-slate-400 text-[10px] mt-1 italic">
                       Sebep: {sanctions[selectedRow?.user_id ?? ""].sebep}
@@ -740,9 +758,15 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
                 onPress={() => setShowEventPicker((current) => !current)}
                 className="mt-1 mb-3"
               >
-                <Text className="text-indigo-600 dark:text-indigo-400 text-xs font-bold">
-                  {showEventPicker ? "Etkinlik listesini kapat" : "+ Elle devamsızlık ekle"}
-                </Text>
+                <View className="flex-row items-center">
+                  <AppIcon
+                    name={showEventPicker ? "chevron-up-outline" : "add-circle-outline"}
+                    size={14}
+                  />
+                  <Text className="text-indigo-600 dark:text-indigo-400 text-xs font-bold ml-1">
+                    {showEventPicker ? "Etkinlik listesini kapat" : "Elle devamsızlık ekle"}
+                  </Text>
+                </View>
               </TouchableOpacity>
 
               {showEventPicker && (
@@ -788,7 +812,7 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
 
               <View className="mb-6">
                 <Button
-                  title="⚠️ Yaptırım Uygula"
+                  title="Yaptırım Uygula"
                   variant="danger"
                   onPress={() => {
                     setSelectedPreset(null);
@@ -797,7 +821,7 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
                   }}
                 />
               </View>
-            </ScrollView>
+            </KeyboardAwareScrollView>
           </View>
 
           {/* YAPTIRIM SEÇİM KATMANI */}
@@ -821,16 +845,24 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
                     hitSlop={8}
                     className="bg-white dark:bg-slate-800 p-2 rounded-full w-8 h-8 items-center justify-center"
                   >
-                    <Text className="text-slate-700 dark:text-slate-300 font-bold text-sm">✕</Text>
+                    <AppIcon name="close" size={18} tone="muted" />
                   </TouchableOpacity>
                 </View>
 
-                <ScrollView className="px-4" showsVerticalScrollIndicator={false}>
+                <KeyboardAwareScrollView
+                  className="px-4"
+                  showsVerticalScrollIndicator={false}
+                  keyboardShouldPersistTaps="handled"
+                  bottomOffset={24}
+                >
                   {selectedSanctionState.active ? (
                     <View className="bg-amber-500/10 border border-amber-500/40 rounded-xl p-3 mb-4">
-                      <Text className="text-amber-600 dark:text-amber-400 text-[11px] font-bold">
-                        🚫 Aktif yaptırım
-                      </Text>
+                      <View className="flex-row items-center">
+                        <AppIcon name="ban-outline" size={14} tone="danger" />
+                        <Text className="text-amber-600 dark:text-amber-400 text-[11px] font-bold ml-1.5">
+                          Aktif yaptırım
+                        </Text>
+                      </View>
                       <Text className="text-slate-700 dark:text-slate-300 text-[11px] mt-1">
                         {selectedSanctionState.detay}
                       </Text>
@@ -921,12 +953,12 @@ export default function ClubDisciplineScreen({ clubId, clubName }: Props) {
                       Kulüpten Çıkar
                     </Text>
                   </TouchableOpacity>
-                </ScrollView>
+                </KeyboardAwareScrollView>
               </View>
             </View>
           )}
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }

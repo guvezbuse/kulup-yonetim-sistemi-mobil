@@ -1,7 +1,8 @@
 import React, { useState } from "react";
-import { Alert, Modal, Text, View, ScrollView } from "react-native";
+import { Alert, Modal, Text, View, KeyboardAvoidingView } from "react-native";
 import { Input } from "./Input";
 import { Button } from "./Button";
+import FormScrollView from "./KeyboardAwareScrollView";
 import { getErrorCode, getErrorMessage } from "../lib/errors";
 import { useAuthStore } from "../store/authStore";
 
@@ -49,12 +50,16 @@ export default function DeleteAccountModal({ visible, onClose }: DeleteAccountMo
 
   return (
     <Modal visible={visible} animationType="slide" transparent={true} onRequestClose={handleClose}>
-      <View className="flex-1 justify-center items-center bg-slate-950/80 px-4">
+      <KeyboardAvoidingView
+        behavior="padding"
+        className="flex-1 justify-center items-center bg-slate-950/80 px-4"
+      >
         <View className="bg-slate-50 dark:bg-slate-900 border border-slate-900/10 dark:border-white/10 w-full rounded-2xl p-5 shadow-xl">
-          <ScrollView
+          <FormScrollView
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ paddingBottom: 4 }}
+            bottomOffset={24}
           >
             <Text className="text-xl font-bold text-slate-900 dark:text-white">Hesabımı Sil</Text>
 
@@ -110,9 +115,9 @@ export default function DeleteAccountModal({ visible, onClose }: DeleteAccountMo
                 className="flex-1"
               />
             </View>
-          </ScrollView>
+          </FormScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

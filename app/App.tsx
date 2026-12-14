@@ -9,8 +9,10 @@ import {
   Alert,
   LogBox,
   PanResponder,
+  Linking,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 import { Ionicons } from "@expo/vector-icons";
 import { useColorScheme } from "nativewind";
 
@@ -112,7 +114,7 @@ const TAB_BY_SCREEN: Partial<Record<ScreenType, TabScreen>> = {
   "manage-users": "profile",
 };
 
-export default function App() {
+function AppContent() {
   const [screenHistory, setScreenHistory] = useState<ScreenType[]>(["login"]);
   const [selectedClub, setSelectedClub] = useState<Club | null>(null);
   const [editingEventId, setEditingEventId] = useState<string>("");
@@ -124,9 +126,12 @@ export default function App() {
   const [focusAnnouncementId, setFocusAnnouncementId] = useState("");
   // Bildirimden kulüp yönetimine gidildiğinde doğrudan açılacak sekme.
   const [manageClubInitialTab, setManageClubInitialTab] = useState<"menu" | "members">("menu");
+  // Davet bağlantısından (deep link) gelen kod; davet ekranına taşınır.
+  const [inviteTokenFromLink, setInviteTokenFromLink] = useState("");
 
   const user = useAuthStore((state) => state.user);
   const profile = useAuthStore((state) => state.profile);
+  const authLoading = useAuthStore((state) => state.loading);
   const initializeAuthListener = useAuthStore((state) => state.initializeAuthListener);
   const logout = useAuthStore((state) => state.logout);
 
@@ -187,7 +192,52 @@ export default function App() {
     setScreenHistory((prev) => [...prev, screen]);
   };
 
+  // Davet bağlantısı: kulupyonetim://join?token=... adresini yakala.
+  // Uygulama kapalıyken tıklanan bağlantı açılışta, açıkken tıklanan ise
+  // çalışma anında okunur.
+  useEffect(() => {
+    const handleUrl = (url: string) => {
+      const match = url.match(/[?&]token=([^&#]+)/);
+      if (!match) return;
+      const parsedToken = decodeURIComponent(match[1]).trim();
+      if (parsedToken) setInviteTokenFromLink(parsedToken);
+    };
+
+    Linking.getInitialURL()
+      .then((url) => {
+        if (url) handleUrl(url);
+      })
+      .catch(() => {});
+
+    const subscription = Linking.addEventListener("url", ({ url }) => handleUrl(url));
+    return () => subscription.remove();
+  }, []);
+
+  // Bağlantıdan gelen daveti oturum durumuna göre davet ekranına yönlendir.
+  // Davet akışı yeni hesap oluşturduğu için oturum açıkken uygulanmaz.
+  useEffect(() => {
+    if (!inviteTokenFromLink || authLoading) return;
+    if (currentScreen === "accept-invite") return;
+
+    if (user) {
+      Alert.alert(
+        "Oturum Zaten Açık",
+        "Davet bağlantıları yeni hesap oluşturmak içindir. Daveti kabul etmek için önce çıkış yapmalısınız.",
+      );
+      setInviteTokenFromLink("");
+      return;
+    }
+
+    setScreenHistory((prev) =>
+      prev[prev.length - 1] === "accept-invite" ? prev : [...prev, "accept-invite"],
+    );
+  }, [inviteTokenFromLink, authLoading, user, currentScreen]);
+
   const goBack = () => {
+    // Davet ekranından çıkarken bağlantıdan gelen kodu temizle; aksi hâlde
+    // geri tuşu ekranı yeniden açar.
+    if (currentScreen === "accept-invite") setInviteTokenFromLink("");
+
     if (screenHistory.length > 1) {
       setScreenHistory((prev) => prev.slice(0, -1));
       return true;
@@ -382,7 +432,18 @@ export default function App() {
         {currentScreen === "forgot-password" && <ForgotPasswordScreen onNavigateToLogin={goBack} />}
 
         {currentScreen === "accept-invite" && (
-          <InviteAcceptScreen onSuccess={goBack} onCancel={goBack} />
+          <InviteAcceptScreen
+            key={inviteTokenFromLink || "manual"}
+            initialToken={inviteTokenFromLink}
+            onSuccess={() => {
+              setInviteTokenFromLink("");
+              goBack();
+            }}
+            onCancel={() => {
+              setInviteTokenFromLink("");
+              goBack();
+            }}
+          />
         )}
 
         {currentScreen === "home" && (
@@ -592,5 +653,13 @@ export default function App() {
         </View>
       )}
     </SafeAreaView>
+  );
+}
+
+export default function App() {
+  return (
+    <KeyboardProvider>
+      <AppContent />
+    </KeyboardProvider>
   );
 }

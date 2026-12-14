@@ -2,6 +2,7 @@
   "expo": {
     "name": "Kulüp Yönetim Sistemi",
     "slug": "app",
+    "scheme": "kulupyonetim",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",

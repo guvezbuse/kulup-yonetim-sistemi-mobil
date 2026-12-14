@@ -1,14 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  Alert,
-  ActivityIndicator,
-  ScrollView,
-} from "react-native";
+import { View, Text, TextInput, TouchableOpacity, Alert, ActivityIndicator } from "react-native";
 import { Timestamp } from "firebase/firestore";
+import KeyboardAwareScrollView from "../components/KeyboardAwareScrollView";
+import { AppIcon } from "../components/AppIcon";
 import { getEventById, updateEvent } from "../services/eventService";
 import { endOfDayIso, formatShortDateTime } from "../lib/eventDate";
 import DateRangePickerModal from "../components/DateRangePickerModal";
@@ -210,13 +204,14 @@ export default function EditEventScreen({
 
   return (
     <View className="flex-1 bg-slate-50 dark:bg-slate-900">
-      <ScrollView
+      <KeyboardAwareScrollView
         className="flex-1 px-4 py-4"
         contentContainerStyle={{ paddingBottom: 40 }}
         showsVerticalScrollIndicator={false}
         // Klavye açıkken butonlara ilk dokunuşun yutulmasını engeller.
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
+        bottomOffset={28}
       >
         <View className="flex-row items-center mb-6">
           <View className="w-9" />
@@ -233,7 +228,7 @@ export default function EditEventScreen({
             accessibilityLabel="Vazgeç"
             className="w-9 h-9 rounded-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 items-center justify-center"
           >
-            <Text className="text-slate-700 dark:text-slate-300 text-base font-bold">✕</Text>
+            <AppIcon name="close" size={18} tone="muted" />
           </TouchableOpacity>
         </View>
 
@@ -417,7 +412,7 @@ export default function EditEventScreen({
                 >
                   {bitisEtiketi}
                 </Text>
-                <Text className="text-slate-600 dark:text-slate-500 text-xs">📅</Text>
+                <AppIcon name="calendar-outline" size={14} tone="muted" />
               </TouchableOpacity>
 
               {bitisTarihi != null && (
@@ -475,7 +470,7 @@ export default function EditEventScreen({
             </Text>
           )}
         </TouchableOpacity>
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       <DateRangePickerModal
         visible={datePickerOpen}

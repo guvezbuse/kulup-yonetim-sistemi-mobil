@@ -12,6 +12,7 @@ import {
   RefreshControl,
 } from "react-native";
 import { Card } from "../components/Card";
+import { AppIcon } from "../components/AppIcon";
 import { clubService } from "../services/clubService";
 import { getClubEvents } from "../services/eventService";
 import { membershipService, UserClub } from "../services/membershipService";
@@ -106,16 +107,22 @@ export default function ClubsScreen({
     loadClubs(false);
   };
 
+  // Pasif kulüpler yalnızca sistem yöneticisine görünür.
+  const visibleClubs = useMemo(
+    () => (isSystemAdmin ? clubs : clubs.filter((club) => club.durum !== CLUB_STATUS.PASSIVE)),
+    [clubs, isSystemAdmin],
+  );
+
   // Admin için filtre "Aktif" / "Pasif"; üyeler için "Tümü" / "Kulüplerim".
   const filteredClubs = useMemo(() => {
     const base =
       filter === "active"
-        ? clubs.filter((club) => club.durum !== CLUB_STATUS.PASSIVE)
+        ? visibleClubs.filter((club) => club.durum !== CLUB_STATUS.PASSIVE)
         : filter === "passive"
-          ? clubs.filter((club) => club.durum === CLUB_STATUS.PASSIVE)
+          ? visibleClubs.filter((club) => club.durum === CLUB_STATUS.PASSIVE)
           : filter === "mine"
-            ? clubs.filter((club) => myClubIds.has(club.id))
-            : clubs;
+            ? visibleClubs.filter((club) => myClubIds.has(club.id))
+            : visibleClubs;
     const q = searchQuery.trim().toLowerCase();
 
     if (!q) return base;
@@ -125,7 +132,7 @@ export default function ClubsScreen({
         club.ad.toLowerCase().includes(q) ||
         (club.aciklama ? club.aciklama.toLowerCase().includes(q) : false),
     );
-  }, [clubs, filter, myClubIds, searchQuery]);
+  }, [visibleClubs, filter, myClubIds, searchQuery]);
 
   const filterOptions: { key: ClubFilter; label: string }[] = isSystemAdmin
     ? [
@@ -282,7 +289,10 @@ export default function ClubsScreen({
                 onPress={() => onManageClub(item)}
                 className="bg-indigo-600 px-3 py-1.5 rounded-lg"
               >
-                <Text className="text-white text-xs font-semibold">⚙️ Yönet</Text>
+                <View className="flex-row items-center">
+                  <AppIcon name="settings-outline" size={14} tone="inverse" />
+                  <Text className="text-white text-xs font-semibold ml-1">Yönet</Text>
+                </View>
               </TouchableOpacity>
             )}
 
@@ -291,7 +301,10 @@ export default function ClubsScreen({
                 onPress={() => handleOpenAttendance(item)}
                 className="bg-emerald-600 px-3 py-1.5 rounded-lg"
               >
-                <Text className="text-white text-xs font-semibold">📍 Yoklama Al</Text>
+                <View className="flex-row items-center">
+                  <AppIcon name="camera-outline" size={14} tone="inverse" />
+                  <Text className="text-white text-xs font-semibold ml-1">Yoklama Al</Text>
+                </View>
               </TouchableOpacity>
             )}
           </View>
@@ -394,17 +407,20 @@ export default function ClubsScreen({
         <View className="flex-1 bg-black/75 justify-center px-4">
           <View className="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-300 dark:border-slate-700 max-h-[80%]">
             <View className="flex-row justify-between items-center mb-1">
-              <Text
-                className="text-slate-900 dark:text-white font-bold text-sm flex-1 mr-2"
-                numberOfLines={1}
-              >
-                📍 Yoklama Al
-              </Text>
+              <View className="flex-row items-center flex-1 mr-2">
+                <AppIcon name="camera-outline" size={16} />
+                <Text
+                  className="text-slate-900 dark:text-white font-bold text-sm ml-1 flex-1"
+                  numberOfLines={1}
+                >
+                  Yoklama Al
+                </Text>
+              </View>
               <TouchableOpacity
                 onPress={() => setAttendanceModalVisible(false)}
                 className="bg-slate-200 dark:bg-slate-700 p-1.5 rounded-full"
               >
-                <Text className="text-slate-700 dark:text-slate-300 font-bold text-xs">✕</Text>
+                <AppIcon name="close" size={16} tone="muted" />
               </TouchableOpacity>
             </View>
             <Text className="text-slate-600 dark:text-slate-400 text-[11px] mb-3" numberOfLines={1}>
@@ -432,10 +448,26 @@ export default function ClubsScreen({
                     <Text className="text-slate-900 dark:text-white font-bold text-xs">
                       {item.baslik}
                     </Text>
-                    <Text className="text-slate-600 dark:text-slate-400 text-[10px] mt-1">
-                      📅 {formatShortDateTime(item.tarih)}
-                      {item.konum ? ` · 📍 ${item.konum}` : ""}
-                    </Text>
+                    <View className="flex-row items-center mt-1">
+                      <AppIcon name="calendar-outline" size={12} tone="muted" />
+                      <Text className="text-slate-600 dark:text-slate-400 text-[10px] ml-1">
+                        {formatShortDateTime(item.tarih)}
+                      </Text>
+                      {!!item.konum && (
+                        <>
+                          <Text className="text-slate-600 dark:text-slate-400 text-[10px] mx-1">
+                            ·
+                          </Text>
+                          <AppIcon name="location-outline" size={12} tone="muted" />
+                          <Text
+                            className="text-slate-600 dark:text-slate-400 text-[10px] ml-1 flex-1"
+                            numberOfLines={1}
+                          >
+                            {item.konum}
+                          </Text>
+                        </>
+                      )}
+                    </View>
                   </TouchableOpacity>
                 )}
               />

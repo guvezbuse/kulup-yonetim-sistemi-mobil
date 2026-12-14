@@ -16,6 +16,7 @@ import { getErrorMessage } from "../lib/errors";
 import { notificationService } from "./notificationService";
 import {
   CLUB_ROLE,
+  CLUB_STATUS,
   Club,
   ClubRole,
   JOIN_REQUEST_STATUS,
@@ -78,7 +79,13 @@ export const membershipService = {
       console.log("Kullanıcı rol kontrolü yapılırken uyarı:", err);
     }
 
-    // B) Daha önce aktif üyeliği veya bekleyen başvurusu var mı kontrol et
+    // B) Pasif kulüplere başvuru alınmaz (pasif kulüpler yalnızca admine görünür).
+    const clubSnap = await getDoc(doc(db, COLLECTIONS.clubs, clubId));
+    if (clubSnap.exists() && clubSnap.data().durum === CLUB_STATUS.PASSIVE) {
+      throw new Error("Bu kulüp pasif durumda olduğu için başvuru alınmıyor.");
+    }
+
+    // C) Daha önce aktif üyeliği veya bekleyen başvurusu var mı kontrol et
     const qMembers = query(
       collection(db, COLLECTIONS.memberships),
       where("club_id", "==", clubId),
@@ -95,7 +102,7 @@ export const membershipService = {
       }
     }
 
-    // C) JoinRequest kaydı oluştur
+    // D) JoinRequest kaydı oluştur
     await addDoc(collection(db, COLLECTIONS.joinRequests), {
       club_id: clubId,
       user_id: userId,
@@ -106,7 +113,7 @@ export const membershipService = {
       createdAt: serverTimestamp(),
     });
 
-    // D) Mükerrer oluşturmamak için: Eğer eski pasif/reddedilmiş kaydı varsa onu güncelle, yoksa yeni aç
+    // E) Mükerrer oluşturmamak için: Eğer eski pasif/reddedilmiş kaydı varsa onu güncelle, yoksa yeni aç
     if (!memberSnap.empty) {
       await updateDoc(doc(db, COLLECTIONS.memberships, memberSnap.docs[0].id), {
         role: CLUB_ROLE.MEMBER,
@@ -376,6 +383,9 @@ export const membershipService = {
   },
 
   // 14. Kullanıcının aktif üyeliklerini kulüp bilgisiyle getir
+  // Kullanıcının aktif üyeliklerini kulüp bilgileriyle birlikte getirir.
+  // Pasif kulüpler yalnızca sistem yöneticisine görünür; bu sorgu üye/yönetici
+  // akışlarında kullanıldığı için pasif kulüpler listeden çıkarılır.
   getUserClubs: async (userId: string): Promise<UserClub[]> => {
     const q = query(collection(db, COLLECTIONS.memberships), where("user_id", "==", userId));
     const membershipSnap = await getDocs(q);
@@ -406,6 +416,7 @@ export const membershipService = {
         const data = membershipDoc.data();
         const club = clubMap.get(data.club_id as string);
         if (!club) return null;
+        if (club.durum === CLUB_STATUS.PASSIVE) return null;
 
         return {
           ...club,

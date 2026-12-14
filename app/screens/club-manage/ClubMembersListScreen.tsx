@@ -9,6 +9,7 @@ import {
   View,
 } from "react-native";
 import { ClubMemberDetail } from "../../services/membershipService";
+import { AppIcon } from "../../components/AppIcon";
 import { normalizeText } from "../../lib/text";
 import { CLUB_ROLE, MEMBERSHIP_STATUS, isClubManagerRole } from "../../types";
 
@@ -54,7 +55,12 @@ export default function ClubMembersListScreen({
   return (
     <View className="flex-1 bg-slate-50 dark:bg-slate-900">
       <View className="px-4 pt-4">
-        <Text className="text-2xl font-bold text-slate-900 dark:text-white">👥 Kulüp Üyeleri</Text>
+        <View className="flex-row items-center">
+          <AppIcon name="people-outline" size={22} />
+          <Text className="text-2xl font-bold text-slate-900 dark:text-white ml-2">
+            Kulüp Üyeleri
+          </Text>
+        </View>
         <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5 mb-4">
           {clubName} · {members.length} üye
         </Text>
@@ -138,9 +144,7 @@ export default function ClubMembersListScreen({
                       {item.status}
                     </Text>
                   </View>
-                  <Text className="text-slate-600 dark:text-slate-500 text-xs font-bold ml-1">
-                    ⋮
-                  </Text>
+                  <AppIcon name="ellipsis-vertical" size={16} tone="muted" />
                 </View>
               </TouchableOpacity>
             );

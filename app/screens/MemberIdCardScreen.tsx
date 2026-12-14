@@ -8,6 +8,7 @@ import {
   QR_ROTATION_MS,
 } from "../lib/attendanceQr";
 import { Card } from "../components/Card";
+import { AppIcon } from "../components/AppIcon";
 import { useAuthStore } from "../store/authStore";
 
 interface MemberIdCardScreenProps {
@@ -70,7 +71,9 @@ export default function MemberIdCardScreen({ onBack }: MemberIdCardScreenProps) 
     return (
       <View className="flex-1 bg-slate-50 dark:bg-slate-900 px-4 pt-4">
         <View className="flex-1 items-center justify-center">
-          <Text className="text-4xl mb-3">🔒</Text>
+          <View className="mb-3">
+            <AppIcon name="lock-closed-outline" size={40} tone="muted" />
+          </View>
           <Text className="text-slate-900 dark:text-white font-bold text-lg">
             Üyelere Özel Ekran
           </Text>
@@ -96,7 +99,7 @@ export default function MemberIdCardScreen({ onBack }: MemberIdCardScreenProps) 
           accessibilityLabel="Kapat"
           className="w-9 h-9 rounded-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 items-center justify-center"
         >
-          <Text className="text-slate-700 dark:text-slate-300 text-base font-bold">✕</Text>
+          <AppIcon name="close" size={18} tone="muted" />
         </TouchableOpacity>
         <Text className="text-slate-600 dark:text-slate-400 text-xs font-bold uppercase">
           Dijital Kimlik
@@ -169,9 +172,12 @@ export default function MemberIdCardScreen({ onBack }: MemberIdCardScreenProps) 
       </Card>
 
       <View className="bg-white/70 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-700 rounded-2xl p-4 mt-4">
-        <Text className="text-indigo-700 dark:text-indigo-300 text-xs font-semibold">
-          📌 Nasıl kullanılır?
-        </Text>
+        <View className="flex-row items-center">
+          <AppIcon name="pin-outline" size={14} tone="default" />
+          <Text className="text-slate-900 dark:text-white text-xs font-semibold ml-1.5">
+            Nasıl kullanılır?
+          </Text>
+        </View>
         <Text className="text-slate-600 dark:text-slate-400 text-[11px] mt-1 leading-4">
           1. Etkinlik girişinde görevli yoklama ekranını açar.{"\n"}
           2. Telefonunuzdaki QR kodu kameraya gösterirsiniz.{"\n"}

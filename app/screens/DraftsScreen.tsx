@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { AppIcon } from "../components/AppIcon";
 import { getErrorMessage } from "../lib/errors";
 import { formatEventDate, formatShortDateTime, toMillis } from "../lib/eventDate";
 import { deleteEvent, getEvents, updateEvent } from "../services/eventService";
@@ -95,7 +96,9 @@ export default function DraftsScreen({ onBack, onEditEvent }: DraftsScreenProps)
     return (
       <View className="flex-1 bg-slate-50 dark:bg-slate-900 p-4">
         <View className="flex-1 items-center justify-center">
-          <Text className="text-4xl mb-3">🔒</Text>
+          <View className="mb-3">
+            <AppIcon name="lock-closed-outline" size={40} tone="muted" />
+          </View>
           <Text className="text-slate-900 dark:text-white font-bold text-lg">Yetkisiz Erişim</Text>
           <Text className="text-slate-600 dark:text-slate-400 text-sm text-center mt-1">
             Taslakları yalnızca sistem yöneticileri görüntüleyebilir.
@@ -141,12 +144,18 @@ export default function DraftsScreen({ onBack, onEditEvent }: DraftsScreenProps)
               </Text>
             )}
 
-            <Text className="text-slate-600 dark:text-slate-400 text-xs mt-2">
-              📅 {formatEventDate(item.tarih)}
-            </Text>
-            <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
-              📍 {item.konum || "Konum yok"}
-            </Text>
+            <View className="flex-row items-center mt-2">
+              <AppIcon name="calendar-outline" size={12} tone="muted" />
+              <Text className="text-slate-600 dark:text-slate-400 text-xs ml-1">
+                {formatEventDate(item.tarih)}
+              </Text>
+            </View>
+            <View className="flex-row items-center mt-0.5">
+              <AppIcon name="location-outline" size={12} tone="muted" />
+              <Text className="text-slate-600 dark:text-slate-400 text-xs ml-1 flex-1">
+                {item.konum || "Konum yok"}
+              </Text>
+            </View>
             {!!item.createdAt && (
               <Text className="text-slate-600 dark:text-slate-500 text-[10px] mt-1">
                 Oluşturuldu: {formatShortDateTime(item.createdAt)}
@@ -159,9 +168,12 @@ export default function DraftsScreen({ onBack, onEditEvent }: DraftsScreenProps)
               onPress={() => onEditEvent(item.id)}
               className="bg-slate-200 dark:bg-slate-700 border border-slate-300 dark:border-slate-600 py-2 rounded-lg items-center active:opacity-80"
             >
-              <Text className="text-slate-900 dark:text-slate-100 text-[11px] font-semibold">
-                ✏️ Düzenle
-              </Text>
+              <View className="flex-row items-center">
+                <AppIcon name="create-outline" size={12} />
+                <Text className="text-slate-900 dark:text-slate-100 text-[11px] font-semibold ml-1">
+                  Düzenle
+                </Text>
+              </View>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -172,7 +184,10 @@ export default function DraftsScreen({ onBack, onEditEvent }: DraftsScreenProps)
               {isPublishing ? (
                 <ActivityIndicator size="small" color="#fff" />
               ) : (
-                <Text className="text-white text-[11px] font-semibold">🚀 Yayınla</Text>
+                <View className="flex-row items-center">
+                  <AppIcon name="rocket-outline" size={12} tone="inverse" />
+                  <Text className="text-white text-[11px] font-semibold ml-1">Yayınla</Text>
+                </View>
               )}
             </TouchableOpacity>
 
@@ -180,9 +195,12 @@ export default function DraftsScreen({ onBack, onEditEvent }: DraftsScreenProps)
               onPress={() => handleDelete(item)}
               className="bg-rose-500/15 border border-rose-500/30 py-2 rounded-lg items-center active:opacity-80"
             >
-              <Text className="text-rose-600 dark:text-rose-400 text-[11px] font-semibold">
-                🗑️ Sil
-              </Text>
+              <View className="flex-row items-center">
+                <AppIcon name="trash-outline" size={12} tone="danger" />
+                <Text className="text-rose-600 dark:text-rose-400 text-[11px] font-semibold ml-1">
+                  Sil
+                </Text>
+              </View>
             </TouchableOpacity>
           </View>
         </View>
@@ -234,7 +252,9 @@ export default function DraftsScreen({ onBack, onEditEvent }: DraftsScreenProps)
           }
           ListEmptyComponent={
             <View className="items-center justify-center py-16">
-              <Text className="text-4xl mb-3">📝</Text>
+              <View className="mb-3">
+                <AppIcon name="document-text-outline" size={40} tone="muted" />
+              </View>
               <Text className="text-slate-900 dark:text-white font-bold text-base">
                 Henüz taslak yok
               </Text>

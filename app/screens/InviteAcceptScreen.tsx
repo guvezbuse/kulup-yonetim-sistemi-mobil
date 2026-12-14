@@ -1,16 +1,10 @@
 import React, { useState } from "react";
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  Alert,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
-} from "react-native";
+import { View, Text, TouchableOpacity, Alert, KeyboardAvoidingView } from "react-native";
 import { Input } from "../components/Input";
 import { Button } from "../components/Button";
 import { Card } from "../components/Card";
+import { AppIcon } from "../components/AppIcon";
+import KeyboardAwareScrollView from "../components/KeyboardAwareScrollView";
 import { invitationService, InvitationItem } from "../services/invitationService";
 import { getErrorMessage } from "../lib/errors";
 import { auth } from "../lib/firebase";
@@ -145,15 +139,13 @@ export function InviteAcceptScreen({
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      className="flex-1 bg-slate-50 dark:bg-slate-900"
-    >
-      <ScrollView
+    <KeyboardAvoidingView behavior="padding" className="flex-1 bg-slate-50 dark:bg-slate-900">
+      <KeyboardAwareScrollView
         className="flex-1 px-4 pt-8"
         contentContainerStyle={{ paddingBottom: 40 }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        bottomOffset={24}
       >
         <Text className="text-2xl font-bold text-slate-900 dark:text-white mb-1">
           Kulüp Daveti Kabulü
@@ -166,7 +158,7 @@ export function InviteAcceptScreen({
           <Card className="mb-6">
             <Input
               label="Davet Kodu veya Bağlantısı"
-              placeholder="Kod veya https://kulup.app/invite?token=..."
+              placeholder="Kod veya kulupyonetim://join?token=..."
               value={token}
               onChangeText={setToken}
               autoCapitalize="none"
@@ -177,9 +169,12 @@ export function InviteAcceptScreen({
               activeOpacity={0.7}
               className="py-1.5 self-start mb-2"
             >
-              <Text className="text-amber-600 dark:text-amber-400 text-xs font-semibold">
-                📋 Panodan Yapıştır
-              </Text>
+              <View className="flex-row items-center">
+                <AppIcon name="clipboard-outline" size={14} tone="default" />
+                <Text className="text-amber-600 dark:text-amber-400 text-xs font-semibold ml-1.5">
+                  Panodan Yapıştır
+                </Text>
+              </View>
             </TouchableOpacity>
 
             <Button
@@ -193,9 +188,12 @@ export function InviteAcceptScreen({
           <Card className="mb-8 border border-emerald-500/40">
             <View className="bg-emerald-950/40 p-3 rounded-xl mb-4 border border-emerald-500/30 flex-row justify-between items-center">
               <View className="flex-1 mr-2">
-                <Text className="text-emerald-600 dark:text-emerald-400 text-xs font-bold">
-                  Davet Onaylandı ✓
-                </Text>
+                <View className="flex-row items-center">
+                  <AppIcon name="checkmark-circle-outline" size={14} tone="success" />
+                  <Text className="text-emerald-600 dark:text-emerald-400 text-xs font-bold ml-1.5">
+                    Davet Onaylandı
+                  </Text>
+                </View>
                 <Text className="text-slate-800 dark:text-slate-200 text-xs mt-1">
                   E-Posta: {verifiedInvite.email}
                 </Text>
@@ -248,7 +246,7 @@ export function InviteAcceptScreen({
             />
           </Card>
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </KeyboardAvoidingView>
   );
 }

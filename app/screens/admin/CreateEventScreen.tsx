@@ -1,13 +1,7 @@
 import React, { useState, useEffect } from "react";
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  Alert,
-  ActivityIndicator,
-  ScrollView,
-} from "react-native";
+import { View, Text, TextInput, TouchableOpacity, Alert, ActivityIndicator } from "react-native";
+import KeyboardAwareScrollView from "../../components/KeyboardAwareScrollView";
+import { AppIcon } from "../../components/AppIcon";
 import { createEvent } from "../../services/eventService";
 import { endOfDayIso, formatEventDate } from "../../lib/eventDate";
 import DateRangePickerModal from "../../components/DateRangePickerModal";
@@ -199,11 +193,12 @@ export default function CreateEventScreen({ onBack, navigation, route }: CreateE
 
   return (
     <>
-      <ScrollView
+      <KeyboardAwareScrollView
         className="flex-1 bg-slate-50 dark:bg-slate-900 p-4"
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
+        bottomOffset={28}
       >
         <View className="flex-row items-center mb-4">
           <View className="w-9" />
@@ -220,7 +215,7 @@ export default function CreateEventScreen({ onBack, navigation, route }: CreateE
             accessibilityLabel="Vazgeç"
             className="w-9 h-9 rounded-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 items-center justify-center"
           >
-            <Text className="text-slate-700 dark:text-slate-300 text-base font-bold">✕</Text>
+            <AppIcon name="close" size={18} tone="muted" />
           </TouchableOpacity>
         </View>
 
@@ -386,9 +381,8 @@ export default function CreateEventScreen({ onBack, navigation, route }: CreateE
               >
                 {bitisEtiketi}
               </Text>
-              <Text className="text-slate-600 dark:text-slate-500 text-xs">📅</Text>
+              <AppIcon name="calendar-outline" size={14} tone="muted" />
             </TouchableOpacity>
-
             {bitisTarihi != null && (
               <TouchableOpacity
                 onPress={() => setBitisTarihi(null)}
@@ -435,7 +429,7 @@ export default function CreateEventScreen({ onBack, navigation, route }: CreateE
             <Text className="text-white font-bold text-base">Etkinliği Kaydet</Text>
           )}
         </TouchableOpacity>
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       <DateRangePickerModal
         visible={datePickerOpen}

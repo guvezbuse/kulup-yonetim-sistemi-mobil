@@ -10,6 +10,7 @@ import {
   View,
 } from "react-native";
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from "expo-camera";
+import { AppIcon } from "../components/AppIcon";
 import { getErrorMessage } from "../lib/errors";
 import { parseAttendanceQrValue } from "../lib/attendanceQr";
 import { formatShortDateTime } from "../lib/eventDate";
@@ -347,7 +348,9 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
     return (
       <View className="flex-1 bg-slate-50 dark:bg-slate-900 p-4">
         <View className="flex-1 items-center justify-center">
-          <Text className="text-4xl mb-3">⚠️</Text>
+          <View className="mb-3">
+            <AppIcon name="warning-outline" size={40} tone="warning" />
+          </View>
           <Text className="text-slate-900 dark:text-white font-bold text-lg">
             Etkinlik Bulunamadı
           </Text>
@@ -374,7 +377,9 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
     return (
       <View className="flex-1 bg-slate-50 dark:bg-slate-900 p-4">
         <View className="flex-1 items-center justify-center">
-          <Text className="text-4xl mb-3">🔒</Text>
+          <View className="mb-3">
+            <AppIcon name="lock-closed-outline" size={40} tone="muted" />
+          </View>
           <Text className="text-slate-900 dark:text-white font-bold text-lg">Yetkisiz Erişim</Text>
           <Text className="text-slate-600 dark:text-slate-400 text-xs text-center mt-1">
             Yoklama almak yalnızca etkinliğin bağlı olduğu kulübün aktif yöneticilerine açıktır.
@@ -399,7 +404,9 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
     return (
       <View className="flex-1 bg-slate-50 dark:bg-slate-900 p-4">
         <View className="flex-1 items-center justify-center px-6">
-          <Text className="text-4xl mb-3">📷</Text>
+          <View className="mb-3">
+            <AppIcon name="camera-outline" size={40} tone="muted" />
+          </View>
           <Text className="text-slate-900 dark:text-white font-bold text-lg text-center">
             Kamera İzni Gerekli
           </Text>
@@ -498,7 +505,13 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
             />
           ) : (
             <View className="flex-1 items-center justify-center bg-slate-950 px-6">
-              <Text className="text-5xl mb-3">{processing ? "⏳" : "✅"}</Text>
+              <View className="mb-3">
+                <AppIcon
+                  name={processing ? "time-outline" : "checkmark-circle-outline"}
+                  size={40}
+                  tone={processing ? "muted" : "success"}
+                />
+              </View>
               <Text className="text-slate-300 text-sm font-semibold">
                 {processing ? "Yoklama kaydediliyor..." : "Tarama tamamlandı"}
               </Text>
@@ -644,24 +657,34 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
               </View>
               {entry.geldi ? (
                 <View className="items-end">
-                  <Text
-                    className={`text-[10px] font-bold ${
-                      entry.kayitli
-                        ? "text-emerald-600 dark:text-emerald-400"
-                        : "text-amber-600 dark:text-amber-400"
-                    }`}
-                  >
-                    {entry.kayitli ? "✅ Geldi" : "➕ Kayıtsız"}
-                  </Text>
+                  <View className="flex-row items-center">
+                    {entry.kayitli ? (
+                      <AppIcon name="checkmark-circle-outline" size={11} tone="success" />
+                    ) : (
+                      <AppIcon name="add-circle-outline" size={11} tone="warning" />
+                    )}
+                    <Text
+                      className={`text-[10px] font-bold ml-1 ${
+                        entry.kayitli
+                          ? "text-emerald-600 dark:text-emerald-400"
+                          : "text-amber-600 dark:text-amber-400"
+                      }`}
+                    >
+                      {entry.kayitli ? "Geldi" : "Kayıtsız"}
+                    </Text>
+                  </View>
                   <Text className="text-slate-600 dark:text-slate-500 text-[10px]">
                     {formatShortDateTime(entry.zaman_damgasi)}
                   </Text>
                 </View>
               ) : (
                 <View className="flex-row items-center gap-2">
-                  <Text className="text-amber-600 dark:text-amber-400 text-[10px] font-bold">
-                    ⏳ Gelmedi
-                  </Text>
+                  <View className="flex-row items-center">
+                    <AppIcon name="time-outline" size={11} tone="warning" />
+                    <Text className="text-amber-600 dark:text-amber-400 text-[10px] font-bold ml-1">
+                      Gelmedi
+                    </Text>
+                  </View>
                   <TouchableOpacity
                     onPress={() => confirmManualCheckIn(entry)}
                     disabled={processing}
@@ -699,9 +722,12 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
         }
         className="items-center py-3 mt-2"
       >
-        <Text className="text-slate-600 dark:text-slate-500 text-[11px]">
-          ℹ️ Yoklama nasıl çalışır?
-        </Text>
+        <View className="flex-row items-center">
+          <AppIcon name="information-circle-outline" size={14} tone="muted" />
+          <Text className="text-slate-600 dark:text-slate-500 text-[11px] ml-1">
+            Yoklama nasıl çalışır?
+          </Text>
+        </View>
       </TouchableOpacity>
     </ScrollView>
   );

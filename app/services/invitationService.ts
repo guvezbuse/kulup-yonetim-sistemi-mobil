@@ -10,11 +10,15 @@ import {
   serverTimestamp,
   setDoc,
 } from "firebase/firestore";
-import { createUserWithEmailAndPassword, sendEmailVerification, updateProfile } from "firebase/auth";
+import {
+  createUserWithEmailAndPassword,
+  sendEmailVerification,
+  updateProfile,
+} from "firebase/auth";
 import { auth, db } from "../lib/firebase";
 import { COLLECTIONS } from "../lib/db";
 import { notificationService } from "./notificationService";
-import { ClubRole, INVITATION_STATUS, Invitation, MEMBERSHIP_STATUS } from "../types";
+import { ClubRole, CLUB_STATUS, INVITATION_STATUS, Invitation, MEMBERSHIP_STATUS } from "../types";
 
 export type InvitationItem = Invitation;
 
@@ -108,7 +112,7 @@ export const invitationService = {
       createdAt: serverTimestamp(),
     });
 
-    const inviteLink = `https://kulupyonetim.app/join?token=${token}&clubId=${clubId}`;
+    const inviteLink = `kulupyonetim://join?token=${token}&clubId=${clubId}`;
 
     return {
       type: "invitation_created",
@@ -139,7 +143,7 @@ export const invitationService = {
     await deleteDoc(doc(db, COLLECTIONS.invitations, inviteId));
 
     return {
-      newInviteLink: `https://kulupyonetim.app/join?token=${token}`,
+      newInviteLink: `kulupyonetim://join?token=${token}`,
     };
   },
 
@@ -157,6 +161,14 @@ export const invitationService = {
     if (data.son_gecerlilik_tarihi && new Date(data.son_gecerlilik_tarihi) < new Date()) {
       // Giriş yapılmadan silme yetkisi yok; süre kontrolü yeterli.
       throw new Error("Bu davet kodunun 72 saatlik geçerlilik süresi dolmuş.");
+    }
+
+    // Pasif kulüpler yalnızca sistem yöneticisine görünür; pasif kulübün daveti kullanılamaz.
+    if (data.club_id) {
+      const clubSnap = await getDoc(doc(db, COLLECTIONS.clubs, String(data.club_id)));
+      if (clubSnap.exists() && clubSnap.data().durum === CLUB_STATUS.PASSIVE) {
+        throw new Error("Bu kulüp pasif durumda olduğu için davet kullanılamıyor.");
+      }
     }
 
     return {
@@ -184,6 +196,12 @@ export const invitationService = {
     password: string;
     student_no?: string;
   }) => {
+    // Pasif kulüp davetleri kabul edilemez.
+    const clubSnap = await getDoc(doc(db, COLLECTIONS.clubs, invite.club_id));
+    if (clubSnap.exists() && clubSnap.data().durum === CLUB_STATUS.PASSIVE) {
+      throw new Error("Bu kulüp pasif durumda olduğu için davet kabul edilemiyor.");
+    }
+
     const userCredential = await createUserWithEmailAndPassword(auth, invite.email, password);
     const user = userCredential.user;
 
@@ -245,7 +263,9 @@ export const invitationService = {
         where("email", "==", email.trim().toLowerCase()),
       );
       const snap = await getDocs(q);
-      const deletePromises = snap.docs.map((d) => deleteDoc(doc(db, COLLECTIONS.invitations, d.id)));
+      const deletePromises = snap.docs.map((d) =>
+        deleteDoc(doc(db, COLLECTIONS.invitations, d.id)),
+      );
       await Promise.all(deletePromises);
     } catch (e) {
       console.log("Davet temizleme hatası:", e);

@@ -18,17 +18,9 @@ export const toDate = (value?: FirestoreDate | null): Date | null => {
 
 export const toMillis = (value?: FirestoreDate | null): number => toDate(value)?.getTime() ?? 0;
 
-// Uygulamanın "şimdi" değeri. Demo/rapor görüntüleri için
-// EXPO_PUBLIC_DEMO_TODAY tanımlıysa o günün 12:00'si esas alınır; böylece
-// listedeki süzgeçler ekranda gösterilen tarihle tutarlı çalışır.
-export const nowMs = (): number => {
-  const demoDate = process.env.EXPO_PUBLIC_DEMO_TODAY;
-  if (demoDate) {
-    const ms = new Date(`${demoDate}T12:00:00`).getTime();
-    if (Number.isFinite(ms)) return ms;
-  }
-  return Date.now();
-};
+// Uygulamanın "şimdi" değeri tek noktadan okunur; tüm süre/bitiş
+// karşılaştırmaları cihazın gerçek zamanını kullanır.
+export const nowMs = (): number => Date.now();
 
 // Etkinliğin son yayın tarihi geçmiş mi? Boşsa etkinlik süresiz yayındadır.
 // Süresi dolan etkinlik yalnızca kullanıcı listelerinden kalkar; yoklama ve

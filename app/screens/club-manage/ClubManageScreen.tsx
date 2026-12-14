@@ -9,10 +9,12 @@ import {
   BackHandler,
 } from "react-native";
 import { Card } from "../../components/Card";
+import { AppIcon } from "../../components/AppIcon";
 import { membershipService } from "../../services/membershipService";
 import { clubService } from "../../services/clubService";
 import { getErrorMessage } from "../../lib/errors";
 import { useAuthStore } from "../../store/authStore";
+import { CLUB_STATUS } from "../../types";
 
 // Alt Ekranlar
 import EditClubInfoScreen from "./EditClubInfoScreen";
@@ -42,6 +44,7 @@ export default function ClubManageScreen({
   const [activeTab, setActiveTab] = useState<ActiveTab>(initialTab);
   const [authorized, setAuthorized] = useState<boolean | null>(null);
   const [isClubManager, setIsClubManager] = useState(false);
+  const [passiveBlocked, setPassiveBlocked] = useState(false);
   const [deletingClub, setDeletingClub] = useState(false);
 
   // Yönetim ekranı yalnızca sistem admini veya o kulübün aktif yöneticisi tarafından açılabilir.
@@ -57,6 +60,17 @@ export default function ClubManageScreen({
       const isAdmin = profile?.is_admin === true;
 
       try {
+        // Pasif kulüpler yalnızca sistem yöneticisi tarafından yönetilebilir.
+        const club = await clubService.getClubById(clubId);
+        if (!active) return;
+
+        if (club?.durum === CLUB_STATUS.PASSIVE && !isAdmin) {
+          setIsClubManager(false);
+          setPassiveBlocked(true);
+          setAuthorized(false);
+          return;
+        }
+
         const isManager = await membershipService.isClubManager(clubId, user.uid);
         if (!active) return;
         setIsClubManager(isManager);
@@ -76,10 +90,15 @@ export default function ClubManageScreen({
 
   useEffect(() => {
     if (authorized === false) {
-      Alert.alert("Erişim Engellendi", "Bu kulübü yönetme yetkiniz bulunmuyor.");
+      Alert.alert(
+        "Erişim Engellendi",
+        passiveBlocked
+          ? "Bu kulüp pasif durumda. Pasif kulüpler yalnızca sistem yöneticisi tarafından yönetilebilir."
+          : "Bu kulübü yönetme yetkiniz bulunmuyor.",
+      );
       onBack();
     }
-  }, [authorized, onBack]);
+  }, [authorized, passiveBlocked, onBack]);
 
   // Telefonun geri tuşu önce kulüp yönetim menüsüne döner.
   useEffect(() => {
@@ -195,9 +214,12 @@ export default function ClubManageScreen({
 
       {!isClubManager && profile?.is_admin === true && (
         <View className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 mb-5">
-          <Text className="text-amber-600 dark:text-amber-400 text-[11px] font-bold">
-            🛡️ Sistem yöneticisi yetkisiyle işlem yapıyorsunuz
-          </Text>
+          <View className="flex-row items-center">
+            <AppIcon name="shield-checkmark-outline" size={14} tone="warning" />
+            <Text className="text-amber-600 dark:text-amber-400 text-[11px] font-bold ml-1.5">
+              Sistem yöneticisi yetkisiyle işlem yapıyorsunuz
+            </Text>
+          </View>
           <Text className="text-slate-600 dark:text-slate-400 text-[11px] mt-1 leading-4">
             Bu kulübün yöneticisi değilsiniz. Kulüp etkinliği ve duyurusu oluşturamazsınız; üye
             başvurularını yalnızca görüntüleyebilir, üye durumlarını ve rolleri yönetebilirsiniz.
@@ -209,11 +231,13 @@ export default function ClubManageScreen({
 
       {/* 1. Kulüp Bilgilerini Düzenle */}
       <TouchableOpacity onPress={() => setActiveTab("edit-info")}>
-        <Card className="mb-4 border border-emerald-500/40 flex-row items-center justify-between p-4">
+        <Card className="mb-4 flex-row items-center justify-between p-4">
           <View className="flex-row items-center flex-1 mr-2">
-            <Text className="text-2xl mr-3">⚙️</Text>
+            <View className="w-10 h-10 rounded-xl bg-slate-500/10 items-center justify-center mr-3">
+              <AppIcon name="create-outline" size={22} />
+            </View>
             <View className="flex-1">
-              <Text className="text-emerald-600 dark:text-emerald-400 font-bold text-base">
+              <Text className="text-slate-900 dark:text-white font-bold text-base">
                 Kulüp Bilgilerini Düzenle
               </Text>
               <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
@@ -221,18 +245,20 @@ export default function ClubManageScreen({
               </Text>
             </View>
           </View>
-          <Text className="text-slate-600 dark:text-slate-400 text-lg font-bold">→</Text>
+          <AppIcon name="chevron-forward" size={18} tone="muted" />
         </Card>
       </TouchableOpacity>
 
       {/* 2. Etkinlik Yönetimi — şartname: etkinlik oluşturma/yayınlama Admin ✘ */}
       {!isAdminView && (
         <TouchableOpacity onPress={() => setActiveTab("events")}>
-          <Card className="mb-4 border border-indigo-500/40 flex-row items-center justify-between p-4">
+          <Card className="mb-4 flex-row items-center justify-between p-4">
             <View className="flex-row items-center flex-1 mr-2">
-              <Text className="text-2xl mr-3">🗓️</Text>
+              <View className="w-10 h-10 rounded-xl bg-slate-500/10 items-center justify-center mr-3">
+                <AppIcon name="calendar-outline" size={22} />
+              </View>
               <View className="flex-1">
-                <Text className="text-indigo-600 dark:text-indigo-400 font-bold text-base">
+                <Text className="text-slate-900 dark:text-white font-bold text-base">
                   Etkinlik İşlemleri
                 </Text>
                 <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
@@ -240,7 +266,7 @@ export default function ClubManageScreen({
                 </Text>
               </View>
             </View>
-            <Text className="text-slate-600 dark:text-slate-400 text-lg font-bold">→</Text>
+            <AppIcon name="chevron-forward" size={18} tone="muted" />
           </Card>
         </TouchableOpacity>
       )}
@@ -248,11 +274,13 @@ export default function ClubManageScreen({
       {/* 3. Duyuru Yönetimi — şartname: kulüp duyurusu yayınlama Admin ✘ */}
       {!isAdminView && (
         <TouchableOpacity onPress={() => setActiveTab("announcements")}>
-          <Card className="mb-4 border border-indigo-500/40 flex-row items-center justify-between p-4">
+          <Card className="mb-4 flex-row items-center justify-between p-4">
             <View className="flex-row items-center flex-1 mr-2">
-              <Text className="text-2xl mr-3">📢</Text>
+              <View className="w-10 h-10 rounded-xl bg-slate-500/10 items-center justify-center mr-3">
+                <AppIcon name="megaphone-outline" size={22} />
+              </View>
               <View className="flex-1">
-                <Text className="text-indigo-600 dark:text-indigo-400 font-bold text-base">
+                <Text className="text-slate-900 dark:text-white font-bold text-base">
                   Kulüp Duyuruları
                 </Text>
                 <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
@@ -260,18 +288,20 @@ export default function ClubManageScreen({
                 </Text>
               </View>
             </View>
-            <Text className="text-slate-600 dark:text-slate-400 text-lg font-bold">→</Text>
+            <AppIcon name="chevron-forward" size={18} tone="muted" />
           </Card>
         </TouchableOpacity>
       )}
 
       {/* 4. Üye ve Davet Yönetimi */}
       <TouchableOpacity onPress={() => setActiveTab("members")}>
-        <Card className="mb-4 border border-amber-500/40 flex-row items-center justify-between p-4">
+        <Card className="mb-4 flex-row items-center justify-between p-4">
           <View className="flex-row items-center flex-1 mr-2">
-            <Text className="text-2xl mr-3">👥</Text>
+            <View className="w-10 h-10 rounded-xl bg-slate-500/10 items-center justify-center mr-3">
+              <AppIcon name="people-outline" size={22} />
+            </View>
             <View className="flex-1">
-              <Text className="text-amber-600 dark:text-amber-400 font-bold text-base">
+              <Text className="text-slate-900 dark:text-white font-bold text-base">
                 Üyeler ve Davetler
               </Text>
               <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
@@ -281,17 +311,19 @@ export default function ClubManageScreen({
               </Text>
             </View>
           </View>
-          <Text className="text-slate-600 dark:text-slate-400 text-lg font-bold">→</Text>
+          <AppIcon name="chevron-forward" size={18} tone="muted" />
         </Card>
       </TouchableOpacity>
 
       {/* 5. Devamsızlık Takibi */}
       <TouchableOpacity onPress={() => setActiveTab("discipline")}>
-        <Card className="mb-6 border border-indigo-500/40 flex-row items-center justify-between p-4">
+        <Card className="mb-6 flex-row items-center justify-between p-4">
           <View className="flex-row items-center flex-1 mr-2">
-            <Text className="text-2xl mr-3">📊</Text>
+            <View className="w-10 h-10 rounded-xl bg-slate-500/10 items-center justify-center mr-3">
+              <AppIcon name="stats-chart-outline" size={22} />
+            </View>
             <View className="flex-1">
-              <Text className="text-indigo-600 dark:text-indigo-400 font-bold text-base">
+              <Text className="text-slate-900 dark:text-white font-bold text-base">
                 Devamsızlık Takibi
               </Text>
               <Text className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
@@ -299,7 +331,7 @@ export default function ClubManageScreen({
               </Text>
             </View>
           </View>
-          <Text className="text-slate-600 dark:text-slate-400 text-lg font-bold">→</Text>
+          <AppIcon name="chevron-forward" size={18} tone="muted" />
         </Card>
       </TouchableOpacity>
 
@@ -312,7 +344,9 @@ export default function ClubManageScreen({
           <TouchableOpacity onPress={handleDeleteClub} disabled={deletingClub} activeOpacity={0.7}>
             <Card className="mb-10 border border-rose-600/50 flex-row items-center justify-between p-4">
               <View className="flex-row items-center flex-1 mr-2">
-                <Text className="text-2xl mr-3">🗑️</Text>
+                <View className="w-10 h-10 rounded-xl bg-rose-500/10 items-center justify-center mr-3">
+                  <AppIcon name="trash-outline" size={22} tone="danger" />
+                </View>
                 <View className="flex-1">
                   <Text className="text-rose-600 dark:text-rose-400 font-bold text-base">
                     Kulübü Sil
@@ -325,7 +359,7 @@ export default function ClubManageScreen({
               {deletingClub ? (
                 <ActivityIndicator color="#f43f5e" size="small" />
               ) : (
-                <Text className="text-rose-600 dark:text-rose-400 text-lg font-bold">→</Text>
+                <AppIcon name="chevron-forward" size={18} tone="danger" />
               )}
             </Card>
           </TouchableOpacity>

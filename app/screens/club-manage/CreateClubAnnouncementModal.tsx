@@ -1,7 +1,9 @@
 import React, { useState } from "react";
-import { View, Text, Modal, Alert, ScrollView, TouchableOpacity } from "react-native";
+import { View, Text, Modal, Alert, TouchableOpacity, KeyboardAvoidingView } from "react-native";
 import { Input } from "../../components/Input";
+import { AppIcon } from "../../components/AppIcon";
 import { Button } from "../../components/Button";
+import KeyboardAwareScrollView from "../../components/KeyboardAwareScrollView";
 import AnnouncementAttachmentPicker from "../../components/AnnouncementAttachmentPicker";
 import DateRangePickerModal from "../../components/DateRangePickerModal";
 import { announcementService, endOfDayIso } from "../../services/announcementService";
@@ -88,12 +90,19 @@ export default function CreateClubAnnouncementModal({
 
   return (
     <Modal visible={visible} animationType="slide" transparent={true} onRequestClose={handleClose}>
-      <View className="flex-1 justify-center items-center bg-slate-950/80 px-4">
+      <KeyboardAvoidingView
+        behavior="padding"
+        className="flex-1 justify-center items-center bg-slate-950/80 px-4"
+      >
         <View
           className="bg-slate-50 dark:bg-slate-900 border border-slate-900/10 dark:border-white/10 w-full rounded-2xl p-5 shadow-xl"
           style={{ maxHeight: "92%" }}
         >
-          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+          <KeyboardAwareScrollView
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            bottomOffset={24}
+          >
             <Text className="text-xl font-bold text-slate-900 dark:text-white mb-4">
               {clubName} - Yeni Duyuru
             </Text>
@@ -143,7 +152,7 @@ export default function CreateClubAnnouncementModal({
                   >
                     {bitisEtiketi}
                   </Text>
-                  <Text className="text-slate-600 dark:text-slate-500 text-xs">📅</Text>
+                  <AppIcon name="calendar-outline" size={16} tone="muted" />
                 </TouchableOpacity>
 
                 {bitisTarihi != null && (
@@ -167,7 +176,7 @@ export default function CreateClubAnnouncementModal({
               <Button title="İptal" variant="secondary" onPress={handleClose} className="flex-1" />
               <Button title="Yayınla" onPress={handleCreate} loading={loading} className="flex-1" />
             </View>
-          </ScrollView>
+          </KeyboardAwareScrollView>
         </View>
 
         <DateRangePickerModal
@@ -182,7 +191,7 @@ export default function CreateClubAnnouncementModal({
           }}
           onClear={() => setBitisTarihi(null)}
         />
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
