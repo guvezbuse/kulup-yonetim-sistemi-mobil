@@ -7,6 +7,7 @@ import {
   sendPasswordResetEmail,
   onAuthStateChanged,
   updateEmail,
+  updatePassword as updateAuthPassword,
   updateProfile as updateAuthDisplayName,
   deleteUser,
   EmailAuthProvider,
@@ -40,6 +41,7 @@ interface AuthState {
   resendVerificationEmail: () => Promise<void>;
   refreshEmailVerification: () => Promise<boolean>;
   updateProfile: (data: UserProfileUpdate) => Promise<void>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   deleteAccount: (password: string) => Promise<void>;
   clearError: () => void;
 }
@@ -255,6 +257,28 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       },
       error: null,
     });
+  },
+
+  // Giriş yapmış kullanıcının şifresini değiştirir. Firebase yakın zamanda
+  // giriş yapılmış olmayı istediği için önce mevcut şifreyle yeniden kimlik
+  // doğrulama yapılır; hatalar ekrana olduğu gibi iletilir.
+  changePassword: async (currentPassword: string, newPassword: string) => {
+    const currentUser = auth.currentUser;
+    if (!currentUser?.email) {
+      throw new Error("Oturum bulunamadı. Lütfen tekrar giriş yapın.");
+    }
+
+    if (!currentPassword) {
+      throw new Error("Mevcut şifrenizi girin.");
+    }
+
+    if (newPassword.length < 6) {
+      throw new Error("Yeni şifre en az 6 karakter olmalıdır.");
+    }
+
+    const credential = EmailAuthProvider.credential(currentUser.email, currentPassword);
+    await reauthenticateWithCredential(currentUser, credential);
+    await updateAuthPassword(currentUser, newPassword);
   },
 
   // Hesabı kalıcı olarak siler.

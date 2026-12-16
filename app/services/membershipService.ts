@@ -212,24 +212,19 @@ export const membershipService = {
 
   // 5. ClubDetailScreen için üyelik ve rol durumunu getirme
   getUserMembership: async (clubId: string, userId: string) => {
-    try {
-      const q = query(
-        collection(db, COLLECTIONS.memberships),
-        where("club_id", "==", clubId),
-        where("user_id", "==", userId),
-      );
-      const snap = await getDocs(q);
-      if (snap.empty) return null;
-      const docData = snap.docs[0].data();
-      return {
-        id: snap.docs[0].id,
-        role: (docData.role || CLUB_ROLE.MEMBER) as ClubRole,
-        status: (docData.status || MEMBERSHIP_STATUS.PENDING) as MembershipStatus,
-      };
-    } catch (error) {
-      console.log("getUserMembership hatası:", error);
-      return null;
-    }
+    const q = query(
+      collection(db, COLLECTIONS.memberships),
+      where("club_id", "==", clubId),
+      where("user_id", "==", userId),
+    );
+    const snap = await getDocs(q);
+    if (snap.empty) return null;
+    const docData = snap.docs[0].data();
+    return {
+      id: snap.docs[0].id,
+      role: (docData.role || CLUB_ROLE.MEMBER) as ClubRole,
+      status: (docData.status || MEMBERSHIP_STATUS.PENDING) as MembershipStatus,
+    };
   },
 
   // 6. Kullanıcının kulüpteki mevcut üyelik durumunu sorgulama (Tip güvenli)
@@ -338,6 +333,98 @@ export const membershipService = {
     await deleteDoc(doc(db, COLLECTIONS.memberships, membershipId));
   },
 
+  // 10b. Üyenin kendi isteğiyle kulüpten ayrılması.
+  // Kulübün tek yöneticisi ayrılamaz; böylece kulüp yöneticisiz kalmaz.
+  // Birden fazla yönetici varsa yönetici de ayrılabilir.
+  leaveClub: async (clubId: string, userId: string) => {
+    const snap = await getDocs(
+      query(
+        collection(db, COLLECTIONS.memberships),
+        where("club_id", "==", clubId),
+        where("user_id", "==", userId),
+      ),
+    );
+
+    if (snap.empty) {
+      throw new Error("Bu kulüpte üyeliğiniz bulunamadı.");
+    }
+
+    const activeMemberships = snap.docs.filter(
+      (membershipDoc) => membershipDoc.data().status === MEMBERSHIP_STATUS.ACTIVE,
+    );
+
+    if (activeMemberships.length === 0) {
+      throw new Error("Yalnızca aktif üyeler kulüpten ayrılabilir.");
+    }
+
+    const isManager = activeMemberships.some((membershipDoc) =>
+      isClubManagerRole(membershipDoc.data().role),
+    );
+
+    if (isManager) {
+      const managerSnap = await getDocs(
+        query(
+          collection(db, COLLECTIONS.memberships),
+          where("club_id", "==", clubId),
+          where("role", "==", CLUB_ROLE.MANAGER),
+          where("status", "==", MEMBERSHIP_STATUS.ACTIVE),
+        ),
+      );
+
+      // Mükerrer belgeler aynı kişiyi iki kez saymasın.
+      const otherManagerIds = new Set(
+        managerSnap.docs
+          .map((managerDoc) => managerDoc.data().user_id as string)
+          .filter((managerUserId) => managerUserId !== userId),
+      );
+
+      if (otherManagerIds.size === 0) {
+        throw new Error(
+          "Kulübün tek yöneticisi olduğunuz için ayrılamazsınız. Önce başka bir üyeyi yönetici yapın.",
+        );
+      }
+    }
+
+    // Mükerrer kayıt kalmışsa üyeliğin tamamı temizlenir; yeniden başvuru engellenmez.
+    for (const membershipDoc of snap.docs) {
+      await deleteDoc(doc(db, COLLECTIONS.memberships, membershipDoc.id));
+    }
+  },
+
+  // 10c. Üyenin bekleyen katılım başvurusunu geri çekmesi.
+  cancelJoinRequest: async (clubId: string, userId: string) => {
+    const [requestSnap, membershipSnap] = await Promise.all([
+      getDocs(
+        query(
+          collection(db, COLLECTIONS.joinRequests),
+          where("club_id", "==", clubId),
+          where("user_id", "==", userId),
+          where("durum", "==", JOIN_REQUEST_STATUS.PENDING),
+        ),
+      ),
+      getDocs(
+        query(
+          collection(db, COLLECTIONS.memberships),
+          where("club_id", "==", clubId),
+          where("user_id", "==", userId),
+          where("status", "==", MEMBERSHIP_STATUS.PENDING),
+        ),
+      ),
+    ]);
+
+    if (requestSnap.empty && membershipSnap.empty) {
+      throw new Error("İptal edilecek bekleyen bir başvurunuz bulunamadı.");
+    }
+
+    for (const requestDoc of requestSnap.docs) {
+      await deleteDoc(doc(db, COLLECTIONS.joinRequests, requestDoc.id));
+    }
+
+    for (const membershipDoc of membershipSnap.docs) {
+      await deleteDoc(doc(db, COLLECTIONS.memberships, membershipDoc.id));
+    }
+  },
+
   // 11. Kullanıcı bu kulübün aktif yöneticisi mi?
   isClubManager: async (clubId: string, userId: string): Promise<boolean> => {
     const q = query(
@@ -349,6 +436,19 @@ export const membershipService = {
     );
     const snap = await getDocs(q);
     return !snap.empty;
+  },
+
+  // 11b. Kulüpteki aktif yönetici sayısı (benzersiz kişi).
+  // Yöneticinin kulüpten ayrılıp ayrılamayacağını belirlemek için kullanılır.
+  getClubActiveManagerCount: async (clubId: string): Promise<number> => {
+    const q = query(
+      collection(db, COLLECTIONS.memberships),
+      where("club_id", "==", clubId),
+      where("role", "==", CLUB_ROLE.MANAGER),
+      where("status", "==", MEMBERSHIP_STATUS.ACTIVE),
+    );
+    const snap = await getDocs(q);
+    return new Set(snap.docs.map((managerDoc) => managerDoc.data().user_id as string)).size;
   },
 
   // 12. Kullanıcının aktif yönetici olduğu kulüpler

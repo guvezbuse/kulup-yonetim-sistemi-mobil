@@ -48,6 +48,7 @@ export default function ClubsScreen({
   const [filter, setFilter] = useState<ClubFilter>("all");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState("");
 
   // Kulüp Oluşturma Modal Durumu
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -88,8 +89,10 @@ export default function ClubsScreen({
         ]);
         setClubs(allClubs);
         setMyClubs(userClubs);
+        setLoadError("");
       } catch (e) {
         console.log("Kulüpler yüklenirken hata oluştu:", e);
+        setLoadError(getErrorMessage(e, "Kulüpler yüklenemedi. Bağlantınızı kontrol edin."));
       } finally {
         setLoading(false);
         setRefreshing(false);
@@ -368,6 +371,29 @@ export default function ClubsScreen({
           className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs"
         />
       </View>
+
+      {!!loadError && (
+        <View className="mb-4 bg-rose-500/10 border border-rose-500/35 rounded-xl p-3">
+          <View className="flex-row items-center">
+            <AppIcon name="alert-circle-outline" size={15} tone="danger" />
+            <Text className="text-rose-600 dark:text-rose-400 font-bold text-xs ml-1.5">
+              Kulüpler yüklenemedi
+            </Text>
+          </View>
+          <Text className="text-slate-700 dark:text-slate-300 text-[11px] mt-1 leading-4">
+            {loadError}
+          </Text>
+          <TouchableOpacity
+            onPress={() => loadClubs()}
+            activeOpacity={0.8}
+            className="mt-2.5 self-start bg-rose-500/15 border border-rose-500/40 px-3 py-1.5 rounded-lg"
+          >
+            <Text className="text-rose-600 dark:text-rose-400 text-[11px] font-bold">
+              Tekrar Dene
+            </Text>
+          </TouchableOpacity>
+        </View>
+      )}
 
       {/* KULÜPLER LİSTESİ */}
       {loading ? (

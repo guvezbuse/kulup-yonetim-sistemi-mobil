@@ -57,6 +57,12 @@ const chunkArray = <T>(items: T[], size: number): T[][] => {
   return chunks;
 };
 
+export type NotificationPermissionStatus =
+  | "granted"
+  | "denied"
+  | "undetermined"
+  | "unavailable";
+
 const PUSH_BATCH_SIZE = 100; // Expo Push API tek istekte en fazla 100 mesaj kabul eder
 const FIRESTORE_BATCH_SIZE = 500; // writeBatch tek commit'te en fazla 500 işlem
 const IN_QUERY_BATCH_SIZE = 30; // Firestore "in" sorgusu en fazla 30 değer kabul eder
@@ -97,6 +103,33 @@ export const notificationService = {
       console.log("Token kaydı atlandı (Expo Go modunda normaldir):", err);
     }
     return token;
+  },
+
+  // 1b. Bildirim izni durumu — profil ekranındaki uyarı için.
+  // "undetermined": izin henüz sorulmamış veya yeniden sorulabilir.
+  // "denied": kullanıcı kalıcı olarak reddetmiş, yalnızca sistem ayarlarından açılabilir.
+  getNotificationPermissionStatus: async (): Promise<NotificationPermissionStatus> => {
+    if (!Notifications) return "unavailable";
+
+    try {
+      const { status, canAskAgain } = await Notifications.getPermissionsAsync();
+      if (status === "granted") return "granted";
+      if (status === "denied" && !canAskAgain) return "denied";
+      return "undetermined";
+    } catch {
+      return "unavailable";
+    }
+  },
+
+  requestNotificationPermission: async (): Promise<NotificationPermissionStatus> => {
+    if (!Notifications) return "unavailable";
+
+    try {
+      const { status } = await Notifications.requestPermissionsAsync();
+      return status === "granted" ? "granted" : "denied";
+    } catch {
+      return "unavailable";
+    }
   },
 
   // 2. Expo Push API Gönderimi + Firestore Bildirim Geçmişi Kaydı

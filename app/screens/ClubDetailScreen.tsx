@@ -43,6 +43,10 @@ export default function ClubDetailScreen({ club, onBack, onManage }: ClubDetailS
   const [membershipStatus, setMembershipStatus] = useState<MembershipStatus | null>(null);
   const [myRole, setMyRole] = useState<string | null>(null);
   const [motivationMessage, setMotivationMessage] = useState("");
+  const [membershipError, setMembershipError] = useState("");
+  // Yöneticinin ayrılıp ayrılamayacağını belirlemek için kulüpteki aktif
+  // yönetici sayısı. null: henüz bilinmiyor veya okunamadı.
+  const [managerCount, setManagerCount] = useState<number | null>(null);
 
   // Kullanıcı ID'si (Firebase Auth 'uid' veya Firestore Profil 'id/uid')
   const currentUserId = user?.uid || profile?.uid || "";
@@ -59,20 +63,43 @@ export default function ClubDetailScreen({ club, onBack, onManage }: ClubDetailS
       setLoading(false);
       return;
     }
+    setMembershipError("");
     try {
       const data = await membershipService.getUserMembership(club.id, currentUserId);
       if (data) {
         setMembershipStatus(data.status);
         setMyRole(data.role);
+
+        if (isClubManagerRole(data.role)) {
+          try {
+            setManagerCount(await membershipService.getClubActiveManagerCount(club.id));
+          } catch {
+            // Sayı okunamazsa butonu gizlemek yerine göster; ayrılma anında
+            // servis tek yönetici kontrolünü yeniden yapar.
+            setManagerCount(null);
+          }
+        } else {
+          setManagerCount(null);
+        }
       } else {
         setMembershipStatus(null);
         setMyRole(null);
+        setManagerCount(null);
       }
     } catch (e) {
-      console.log("Üyelik sorgulama hatası:", e);
+      // Üyelik durumu okunamazsa kullanıcıya "üye değil" gibi yanlış bir
+      // ekran göstermek yerine durumu açıkça bildir ve tekrar deneme sun.
+      setMembershipError(
+        getErrorMessage(e, "Üyelik durumunuz kontrol edilemedi. Bağlantınızı kontrol edin."),
+      );
     } finally {
       setLoading(false);
     }
+  };
+
+  const retryMembership = () => {
+    setLoading(true);
+    loadMembership();
   };
 
   const handleApply = async () => {
@@ -114,8 +141,77 @@ export default function ClubDetailScreen({ club, onBack, onManage }: ClubDetailS
     }
   };
 
+  // Kulüpten ayrılma. Kulübün tek yöneticisi ayrılamaz; birden fazla
+  // yönetici varsa yönetici de ayrılabilir. Nihai kontrol servis tarafında
+  // ayrılma anında yeniden yapılır.
+  const handleLeaveClub = () => {
+    if (!currentUserId) return;
+
+    Alert.alert(
+      "Kulüpten Ayrıl",
+      `"${club.ad}" kulübünden ayrılmak istediğinize emin misiniz?${
+        isClubManager ? "\n\nYöneticilik yetkiniz de sona erecek." : ""
+      }`,
+      [
+        { text: "Vazgeç", style: "cancel" },
+        {
+          text: "Ayrıl",
+          style: "destructive",
+          onPress: async () => {
+            setSubmitting(true);
+            try {
+              await membershipService.leaveClub(club.id, currentUserId);
+              setMembershipStatus(null);
+              setMyRole(null);
+              setManagerCount(null);
+              Alert.alert("Ayrıldınız", "Kulüp üyeliğiniz sonlandırıldı.");
+            } catch (err) {
+              Alert.alert("Hata", getErrorMessage(err, "Kulüpten ayrılamadınız."));
+            } finally {
+              setSubmitting(false);
+            }
+          },
+        },
+      ],
+    );
+  };
+
+  // Bekleyen başvuruyu geri çekme.
+  const handleCancelApplication = () => {
+    if (!currentUserId) return;
+
+    Alert.alert(
+      "Başvuruyu İptal Et",
+      `"${club.ad}" kulübüne yaptığınız katılım başvurusu geri çekilecek. Onaylıyor musunuz?`,
+      [
+        { text: "Vazgeç", style: "cancel" },
+        {
+          text: "İptal Et",
+          style: "destructive",
+          onPress: async () => {
+            setSubmitting(true);
+            try {
+              await membershipService.cancelJoinRequest(club.id, currentUserId);
+              setMembershipStatus(null);
+              setMyRole(null);
+              Alert.alert("İptal Edildi", "Katılım başvurunuz geri çekildi.");
+            } catch (err) {
+              Alert.alert("Hata", getErrorMessage(err, "Başvuru iptal edilemedi."));
+            } finally {
+              setSubmitting(false);
+            }
+          },
+        },
+      ],
+    );
+  };
+
   // Kulüp içi yönetici yetkisi kontrolü
   const isClubManager = isClubManagerRole(myRole);
+
+  // Tek yönetici ayrılırsa kulüp yöneticisiz kalır; yalnızca bu durumda
+  // ayrılma butonu gizlenir. Birden fazla yönetici varsa ayrılabilir.
+  const isSoleManager = isClubManager && managerCount === 1;
 
   // Kulübün Firestore'daki kapak görseli veya varsayılan banner
   const bannerUrl = club.gorselUrl || DEFAULT_BANNER;
@@ -166,6 +262,29 @@ export default function ClubDetailScreen({ club, onBack, onManage }: ClubDetailS
           <ActivityIndicator color="#5C8FD9" className="mt-6" />
         ) : (
           <>
+            {!!membershipError && (
+              <Card className="mb-4 border border-rose-500/40 bg-rose-950/20">
+                <View className="flex-row items-center">
+                  <AppIcon name="alert-circle-outline" size={14} tone="danger" />
+                  <Text className="text-rose-600 dark:text-rose-400 font-bold text-sm ml-1.5">
+                    Üyelik Durumu Alınamadı
+                  </Text>
+                </View>
+                <Text className="text-slate-700 dark:text-slate-300 text-xs mt-1 leading-5">
+                  {membershipError}
+                </Text>
+                <TouchableOpacity
+                  onPress={retryMembership}
+                  activeOpacity={0.8}
+                  className="mt-3 self-start bg-rose-500/15 border border-rose-500/40 px-3 py-1.5 rounded-lg"
+                >
+                  <Text className="text-rose-600 dark:text-rose-400 text-[11px] font-bold">
+                    Tekrar Dene
+                  </Text>
+                </TouchableOpacity>
+              </Card>
+            )}
+
             {/* 1. KULÜP YÖNETİCİ KARTI */}
             {isClubManager && !isSystemAdmin && (
               <Card className="mb-4 border border-indigo-500/40 bg-indigo-950/20">
@@ -217,7 +336,9 @@ export default function ClubDetailScreen({ club, onBack, onManage }: ClubDetailS
                   className={`font-bold text-xs ${
                     isSystemAdmin
                       ? "text-amber-600 dark:text-amber-400"
-                      : membershipStatus === MEMBERSHIP_STATUS.ACTIVE
+                      : membershipError
+                        ? "text-rose-600 dark:text-rose-400"
+                        : membershipStatus === MEMBERSHIP_STATUS.ACTIVE
                         ? "text-emerald-600 dark:text-emerald-400"
                         : membershipStatus === MEMBERSHIP_STATUS.PENDING
                           ? "text-amber-600 dark:text-amber-400"
@@ -226,8 +347,10 @@ export default function ClubDetailScreen({ club, onBack, onManage }: ClubDetailS
                 >
                   {isSystemAdmin
                     ? "SİSTEM YÖNETİCİSİ"
-                    : isClubManager
-                      ? "YÖNETİCİ (AKTİF)"
+                    : membershipError
+                      ? "KONTROL EDİLEMEDİ"
+                      : isClubManager
+                        ? "YÖNETİCİ (AKTİF)"
                       : membershipStatus === MEMBERSHIP_STATUS.ACTIVE
                         ? "AKTİF ÜYE"
                         : membershipStatus === MEMBERSHIP_STATUS.PENDING
@@ -238,7 +361,8 @@ export default function ClubDetailScreen({ club, onBack, onManage }: ClubDetailS
             </Card>
 
             {/* 4. BAŞVURU VEYA ÜYELİK DURUM KARTLARI */}
-            {isSystemAdmin ? (
+            {/* Üyelik durumu okunamadıysa başvuru/ayrılma aksiyonu gösterilmez. */}
+            {membershipError ? null : isSystemAdmin ? (
               <Card className="mb-4 border border-amber-500/30 bg-amber-950/20">
                 <View className="flex-row items-center">
                   <AppIcon name="shield-checkmark-outline" size={14} tone="warning" />
@@ -265,6 +389,30 @@ export default function ClubDetailScreen({ club, onBack, onManage }: ClubDetailS
                   Bu kulübün özel duyurularını, etkinliklerini takip edebilir ve organizasyonlarda
                   rol alabilirsiniz.
                 </Text>
+
+                {isSoleManager ? (
+                  <Text className="text-slate-600 dark:text-slate-400 text-[11px] mt-3 leading-4">
+                    Kulübün tek yöneticisi olduğunuz için bu ekrandan ayrılamazsınız. Ayrılmadan
+                    önce yönetim ekranından başka bir üyeyi yönetici yapın.
+                  </Text>
+                ) : (
+                  <TouchableOpacity
+                    onPress={handleLeaveClub}
+                    disabled={submitting}
+                    activeOpacity={0.8}
+                    accessibilityRole="button"
+                    className={`mt-3 border border-rose-500/40 bg-rose-500/10 py-2.5 rounded-xl items-center ${
+                      submitting ? "opacity-50" : ""
+                    }`}
+                  >
+                    <View className="flex-row items-center">
+                      <AppIcon name="log-out-outline" size={14} tone="danger" />
+                      <Text className="text-rose-600 dark:text-rose-400 font-bold text-xs ml-1.5">
+                        Kulüpten Ayrıl
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                )}
               </Card>
             ) : membershipStatus === MEMBERSHIP_STATUS.PENDING ? (
               <Card className="mb-4 border border-amber-500/30 bg-amber-950/20">
@@ -278,6 +426,22 @@ export default function ClubDetailScreen({ club, onBack, onManage }: ClubDetailS
                   Kulübe katılma talebiniz ve ilettiğiniz mesaj kulüp yöneticisi tarafından
                   incelenmektedir.
                 </Text>
+                <TouchableOpacity
+                  onPress={handleCancelApplication}
+                  disabled={submitting}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  className={`mt-3 border border-rose-500/40 bg-rose-500/10 py-2.5 rounded-xl items-center ${
+                    submitting ? "opacity-50" : ""
+                  }`}
+                >
+                  <View className="flex-row items-center">
+                    <AppIcon name="close-circle-outline" size={14} tone="danger" />
+                    <Text className="text-rose-600 dark:text-rose-400 font-bold text-xs ml-1.5">
+                      Başvuruyu İptal Et
+                    </Text>
+                  </View>
+                </TouchableOpacity>
               </Card>
             ) : (
               <Card className="mb-4">

@@ -51,6 +51,7 @@ export default function ClubMembersManageScreen({
   const [members, setMembers] = useState<ClubMemberDetail[]>([]);
   const [invitations, setInvitations] = useState<InvitationItem[]>([]);
   const [loadingData, setLoadingData] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   // Davet oluşturma state'leri
   const [email, setEmail] = useState("");
@@ -104,8 +105,13 @@ export default function ClubMembersManageScreen({
       }
 
       setInvitations(validInvitations);
+      setLoadError("");
     } catch (e) {
-      console.log("Veri çekme hatası:", e);
+      // Başvuru/üye listesi alınamazsa yönetici boş liste görüp yanlış karar
+      // vermesin: hata açıkça gösterilir ve yeniden deneme sunulur.
+      setLoadError(
+        getErrorMessage(e, "Başvurular ve üyeler yüklenemedi. Bağlantınızı kontrol edin."),
+      );
     } finally {
       setLoadingData(false);
     }
@@ -393,6 +399,32 @@ export default function ClubMembersManageScreen({
           Üye ve Davet Yönetimi
         </Text>
       </View>
+
+      {!!loadError && (
+        <View className="bg-rose-500/10 border border-rose-500/35 rounded-xl p-3 mb-4">
+          <View className="flex-row items-center">
+            <AppIcon name="alert-circle-outline" size={15} tone="danger" />
+            <Text className="text-rose-600 dark:text-rose-400 font-bold text-xs ml-1.5">
+              Veriler yüklenemedi
+            </Text>
+          </View>
+          <Text className="text-slate-700 dark:text-slate-300 text-[11px] mt-1 leading-4">
+            {loadError}
+          </Text>
+          <TouchableOpacity
+            onPress={() => {
+              setLoadingData(true);
+              loadData();
+            }}
+            activeOpacity={0.8}
+            className="mt-2.5 self-start bg-rose-500/15 border border-rose-500/40 px-3 py-1.5 rounded-lg"
+          >
+            <Text className="text-rose-600 dark:text-rose-400 text-[11px] font-bold">
+              Tekrar Dene
+            </Text>
+          </TouchableOpacity>
+        </View>
+      )}
 
       {isAdminView && (
         <View className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 mb-4">

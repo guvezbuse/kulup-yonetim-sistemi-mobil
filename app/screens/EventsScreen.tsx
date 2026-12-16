@@ -72,8 +72,16 @@ export default function EventsScreen({
       try {
         setUserClubs(await membershipService.getUserClubs(user.uid));
       } catch (error) {
-        console.log("Üyelik listesi alınamadı:", error);
+        // Üyelikler okunamazsa kulüp etkinlikleri ve yönetici aksiyonları
+        // gizli kalır; kullanıcı bunu "etkinlik yok" sanmasın.
         setUserClubs([]);
+        Alert.alert(
+          "Üyelikler Yüklenemedi",
+          getErrorMessage(
+            error,
+            "Kulüp üyelikleriniz alınamadı. Etkinlik listesi eksik görünebilir.",
+          ),
+        );
       }
     };
 

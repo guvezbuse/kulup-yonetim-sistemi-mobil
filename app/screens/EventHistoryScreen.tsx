@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import { AppIcon } from "../components/AppIcon";
 import { getErrorMessage } from "../lib/errors";
-import { formatEventDate, isEventExpired, nowMs, toDate, toMillis } from "../lib/eventDate";
+import { formatEventDate, nowMs, toDate, toMillis } from "../lib/eventDate";
 import { attendanceService } from "../services/attendanceService";
 import { getEvents } from "../services/eventService";
 import { useAuthStore } from "../store/authStore";
@@ -42,11 +42,12 @@ export default function EventHistoryScreen({ onBack }: EventHistoryScreenProps) 
 
       const attendedEventIds = new Set(attendance.map((record) => record.event_id));
 
+      // Geçmiş ekranı yalnızca kullanıcının katıldığı etkinlikleri gösterir;
+      // süresi dolmuş etkinlikler de geçmişin parçası olduğu için filtrelenmez.
       const history = allEvents
         .filter(
           (event) =>
-            !isEventExpired(event.bitis_tarihi) &&
-            (event.katilimcilar.includes(user.uid) || attendedEventIds.has(event.id)),
+            event.katilimcilar.includes(user.uid) || attendedEventIds.has(event.id),
         )
         .map((event) => ({
           ...event,
@@ -132,7 +133,16 @@ export default function EventHistoryScreen({ onBack }: EventHistoryScreenProps) 
 
   return (
     <View className="flex-1 bg-slate-50 dark:bg-slate-900 p-4">
-      <View className="flex-row items-center justify-end mb-4">
+      <View className="flex-row items-center justify-between mb-4">
+        <TouchableOpacity
+          onPress={onBack}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel="Geri"
+          className="w-9 h-9 rounded-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 items-center justify-center"
+        >
+          <AppIcon name="arrow-back" size={18} tone="muted" />
+        </TouchableOpacity>
         <Text className="text-slate-600 dark:text-slate-400 text-xs font-bold uppercase">
           Kişisel Geçmiş
         </Text>

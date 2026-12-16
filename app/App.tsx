@@ -29,6 +29,8 @@ import ClubDetailScreen from "./screens/ClubDetailScreen";
 import InviteAcceptScreen from "./screens/InviteAcceptScreen";
 import ProfileScreen from "./screens/ProfileScreen";
 import EditProfileScreen from "./screens/EditProfileScreen";
+import ChangePasswordScreen from "./screens/ChangePasswordScreen";
+import EventHistoryScreen from "./screens/EventHistoryScreen";
 import MemberIdCardScreen from "./screens/MemberIdCardScreen";
 import EventsScreen from "./screens/EventsScreen";
 import DraftsScreen from "./screens/DraftsScreen";
@@ -36,6 +38,7 @@ import AttendanceScreen from "./screens/AttendanceScreen";
 import NotificationsScreen from "./screens/NotificationsScreen";
 import AnnouncementsScreen from "./screens/AnnouncementsScreen";
 import ManageUsersScreen from "./screens/admin/ManageUsersScreen";
+import OfflineBanner from "./components/OfflineBanner";
 import { useAuthStore } from "./store/authStore";
 import { useThemeStore } from "./store/themeStore";
 import { statusBarStyle, themeColors } from "./lib/themeColors";
@@ -56,6 +59,8 @@ type ScreenType =
   | "home"
   | "profile"
   | "edit-profile"
+  | "change-password"
+  | "event-history"
   | "id-card"
   | "clubs"
   | "announcements"
@@ -110,6 +115,8 @@ const TAB_BY_SCREEN: Partial<Record<ScreenType, TabScreen>> = {
   announcements: "announcements",
   profile: "profile",
   "edit-profile": "profile",
+  "change-password": "profile",
+  "event-history": "profile",
   "id-card": "profile",
   "manage-users": "profile",
 };
@@ -413,6 +420,7 @@ function AppContent() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.page }}>
       <StatusBar barStyle={statusBarStyle(isDark)} />
+      <OfflineBanner />
 
       {/* SAYFA YÖNLENDİRİCİ */}
       <View style={{ flex: 1 }} {...panResponder.panHandlers}>
@@ -468,10 +476,19 @@ function AppContent() {
         )}
 
         {currentScreen === "profile" && (
-          <ProfileScreen onEditProfile={() => navigateTo("edit-profile")} onLogout={handleLogout} />
+          <ProfileScreen
+            onEditProfile={() => navigateTo("edit-profile")}
+            onChangePassword={() => navigateTo("change-password")}
+            onOpenEventHistory={() => navigateTo("event-history")}
+            onLogout={handleLogout}
+          />
         )}
 
         {currentScreen === "edit-profile" && <EditProfileScreen onBack={goBack} />}
+
+        {currentScreen === "change-password" && <ChangePasswordScreen onBack={goBack} />}
+
+        {currentScreen === "event-history" && <EventHistoryScreen onBack={goBack} />}
 
         {currentScreen === "id-card" && <MemberIdCardScreen onBack={goBack} />}
 

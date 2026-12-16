@@ -45,6 +45,10 @@ try {
 
 const db = (() => {
   try {
+    // Not: Firestore JS SDK'nın kalıcı yerel önbelleği IndexedDB'ye dayanır ve
+    // React Native'de bulunmaz. Bu yüzden çevrimdışıyken okumalar hata verir;
+    // OfflineBanner bağlantı durumunu, ekranlar da anlaşılır hata mesajlarını
+    // gösterir.
     // Bazı ağlar (okul/kurum Wi-Fi, proxy) Firestore'un WebChannel akışını engelliyor.
     // Long polling'e zorlayınca istekler dakikalarca askıda kalmak yerine normal sürede döner.
     return initializeFirestore(app, {

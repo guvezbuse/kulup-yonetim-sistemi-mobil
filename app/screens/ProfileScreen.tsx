@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  AppState,
   Image,
+  Linking,
   ScrollView,
   Text,
   TouchableOpacity,
@@ -17,6 +19,10 @@ import { useAuthStore } from "../store/authStore";
 import { useThemeStore, ThemeMode } from "../store/themeStore";
 import DeleteAccountModal from "../components/DeleteAccountModal";
 import { AppIcon, AppIconName } from "../components/AppIcon";
+import {
+  notificationService,
+  NotificationPermissionStatus,
+} from "../services/notificationService";
 
 const THEME_OPTIONS: Array<{
   value: ThemeMode;
@@ -30,7 +36,17 @@ const THEME_OPTIONS: Array<{
 
 interface ProfileScreenProps {
   onEditProfile?: () => void;
+  onChangePassword?: () => void;
+  onOpenEventHistory?: () => void;
   onLogout?: () => void;
+}
+
+interface MenuRowProps {
+  icon: AppIconName;
+  label: string;
+  description: string;
+  onPress: () => void;
+  tone?: "default" | "warning";
 }
 
 interface InfoRowProps {
@@ -53,7 +69,44 @@ const InfoRow = ({ icon, label, value }: InfoRowProps) => (
   </View>
 );
 
-export default function ProfileScreen({ onEditProfile, onLogout }: ProfileScreenProps) {
+const MenuRow = ({ icon, label, description, onPress, tone = "default" }: MenuRowProps) => {
+  const isWarning = tone === "warning";
+
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      activeOpacity={0.7}
+      accessibilityRole="button"
+      className="flex-row items-center py-3 border-b border-slate-300/50 dark:border-slate-700/50 last:border-b-0"
+    >
+      <View className="w-8">
+        <AppIcon name={icon} size={18} tone={isWarning ? "warning" : "muted"} />
+      </View>
+      <View className="flex-1">
+        <Text
+          className={`font-semibold text-sm ${
+            isWarning
+              ? "text-amber-700 dark:text-amber-300"
+              : "text-slate-800 dark:text-slate-200"
+          }`}
+        >
+          {label}
+        </Text>
+        <Text className="text-slate-600 dark:text-slate-500 text-[11px] mt-0.5">
+          {description}
+        </Text>
+      </View>
+      <AppIcon name="chevron-forward" size={16} tone="muted" />
+    </TouchableOpacity>
+  );
+};
+
+export default function ProfileScreen({
+  onEditProfile,
+  onChangePassword,
+  onOpenEventHistory,
+  onLogout,
+}: ProfileScreenProps) {
   const user = useAuthStore((state) => state.user);
   const profile = useAuthStore((state) => state.profile);
   const updateProfile = useAuthStore((state) => state.updateProfile);
@@ -66,10 +119,45 @@ export default function ProfileScreen({ onEditProfile, onLogout }: ProfileScreen
   const [avatarUri, setAvatarUri] = useState<string | null>(profile?.avatarUrl || null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [notificationPermission, setNotificationPermission] =
+    useState<NotificationPermissionStatus | null>(null);
 
   useEffect(() => {
     setAvatarUri(profile?.avatarUrl || null);
   }, [profile?.avatarUrl]);
+
+  // Bildirim izni durumunu oku; kullanıcı sistem ayarlarından dönünce tazele.
+  const refreshNotificationPermission = useCallback(async () => {
+    setNotificationPermission(await notificationService.getNotificationPermissionStatus());
+  }, []);
+
+  useEffect(() => {
+    refreshNotificationPermission();
+
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") refreshNotificationPermission();
+    });
+
+    return () => subscription.remove();
+  }, [refreshNotificationPermission]);
+
+  const handleEnableNotifications = async () => {
+    if (notificationPermission === "undetermined") {
+      const next = await notificationService.requestNotificationPermission();
+      setNotificationPermission(next);
+
+      if (next === "granted") {
+        if (user?.uid) {
+          await notificationService.registerForPushNotificationsAsync(user.uid);
+        }
+        Alert.alert("Bildirimler Açıldı", "Duyuru ve etkinlik bildirimlerini almaya başlayacaksınız.");
+        return;
+      }
+    }
+
+    // Kalıcı olarak reddedilmişse yalnızca sistem ayarlarından açılabilir.
+    await Linking.openSettings();
+  };
 
   const isSystemAdmin = profile?.is_admin === true;
   const roleText = isSystemAdmin ? "Admin" : "Üye";
@@ -236,6 +324,31 @@ export default function ProfileScreen({ onEditProfile, onLogout }: ProfileScreen
         </TouchableOpacity>
       </View>
 
+      {notificationPermission !== null &&
+        notificationPermission !== "granted" &&
+        notificationPermission !== "unavailable" && (
+          <View className="bg-amber-500/10 border border-amber-500/35 rounded-2xl p-4 mb-4">
+            <View className="flex-row items-center">
+              <AppIcon name="notifications-off-outline" size={16} tone="warning" />
+              <Text className="text-amber-700 dark:text-amber-300 font-bold text-xs ml-1.5">
+                Bildirimler kapalı
+              </Text>
+            </View>
+            <Text className="text-slate-700 dark:text-slate-300 text-[11px] mt-1.5 leading-4">
+              Duyuru, etkinlik ve başvuru bildirimlerini almak için bildirim izni vermeniz gerekiyor.
+            </Text>
+            <TouchableOpacity
+              onPress={handleEnableNotifications}
+              activeOpacity={0.8}
+              className="mt-3 bg-amber-500/20 border border-amber-500/40 py-2.5 rounded-xl items-center"
+            >
+              <Text className="text-amber-700 dark:text-amber-300 font-bold text-xs">
+                {notificationPermission === "undetermined" ? "İzin Ver" : "Ayarları Aç"}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
       <View className="bg-white dark:bg-slate-800 px-4 py-1 rounded-2xl border border-slate-300 dark:border-slate-700 mb-4">
         <InfoRow icon="person-outline" label="Ad Soyad" value={fullName || "Belirtilmedi"} />
         <InfoRow icon="mail-outline" label="E-posta" value={email} />
@@ -244,6 +357,45 @@ export default function ProfileScreen({ onEditProfile, onLogout }: ProfileScreen
         {!isSystemAdmin && profile?.bolum ? (
           <InfoRow icon="school-outline" label="Bölüm" value={profile.bolum} />
         ) : null}
+      </View>
+
+      <View className="bg-white dark:bg-slate-800 px-4 py-1 rounded-2xl border border-slate-300 dark:border-slate-700 mb-4">
+        <Text className="text-slate-600 dark:text-slate-500 text-[10px] font-semibold uppercase py-2">
+          Hesap
+        </Text>
+        {onOpenEventHistory && (
+          <MenuRow
+            icon="time-outline"
+            label="Etkinlik Geçmişim"
+            description="Katıldığınız etkinlikler ve yoklama kayıtlarınız"
+            onPress={onOpenEventHistory}
+          />
+        )}
+        {onChangePassword && (
+          <MenuRow
+            icon="lock-closed-outline"
+            label="Şifre Değiştir"
+            description="Hesabınızın giriş şifresini güncelleyin"
+            onPress={onChangePassword}
+          />
+        )}
+        <MenuRow
+          icon={
+            notificationPermission === "granted"
+              ? "notifications-outline"
+              : "notifications-off-outline"
+          }
+          label="Bildirimler"
+          description={
+            notificationPermission === "granted"
+              ? "Açık — sistem ayarlarından yönetin"
+              : notificationPermission === "unavailable"
+                ? "Bu cihazda kullanılamıyor"
+                : "Kapalı — bildirim almak için izin verin"
+          }
+          onPress={handleEnableNotifications}
+          tone={notificationPermission === "granted" ? "default" : "warning"}
+        />
       </View>
 
       <View className="bg-white dark:bg-slate-800 px-4 py-4 rounded-2xl border border-slate-300 dark:border-slate-700 mb-4">

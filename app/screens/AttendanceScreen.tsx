@@ -132,8 +132,16 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
         const isManager = await membershipService.isClubManager(clubId, user.uid);
         if (active) setAuthorized(isManager);
       } catch (error) {
-        console.log("Yoklama yetki kontrolü hatası:", error);
-        if (active) setAuthorized(false);
+        if (active) {
+          setAuthorized(false);
+          Alert.alert(
+            "Yetki Doğrulanamadı",
+            getErrorMessage(
+              error,
+              "Yoklama yetkiniz kontrol edilemedi. Bağlantınızı kontrol edip tekrar deneyin.",
+            ),
+          );
+        }
       }
     };
 
@@ -149,7 +157,10 @@ export default function AttendanceScreen({ eventId, eventTitle, onBack }: Attend
     try {
       setRoster(await attendanceService.getEventRoster(eventId));
     } catch (error) {
-      console.log("Katılım listesi hatası:", error);
+      Alert.alert(
+        "Katılım Listesi Yüklenemedi",
+        getErrorMessage(error, "Katılım listesi alınamadı. Bağlantınızı kontrol edip tekrar deneyin."),
+      );
     } finally {
       setLoadingRoster(false);
     }
